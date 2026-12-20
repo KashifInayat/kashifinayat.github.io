@@ -1,0 +1,97 @@
+name: Day Trader Automation
+
+on:
+  schedule:
+    # Every ~10 min Mon-Fri 12:00-22:59 UTC (covers 08:45-16:15 ET in both EST and EDT)
+    - cron: "*/10 12-22 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "Pipeline command to run"
+        required: true
+        default: "cron-tick"
+        type: choice
+        options:
+          - cron-tick
+          - phase1
+          - phase23
+          - alerts-only
+      force:
+        description: "Force Phase 2/3 even when market is closed (phase23 only)"
+        required: false
+        default: false
+        type: boolean
+      refresh_sec:
+        description: "Force refresh SEC XBRL financials (phase1 only)"
+        required: false
+        default: false
+        type: boolean
+      send_email:
+        description: "Send Gmail alerts"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: day-trader-pipeline
+  cancel-in-progress: false
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Day Trader pipeline
+        env:
+          SMTP_HOST: smtp.gmail.com
+          SMTP_PORT: "465"
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_TO: ${{ secrets.SMTP_TO }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: |
+          if [ -z "${SEC_USER_AGENT:-}" ] && [ -n "${SMTP_USER:-}" ]; then
+            export SEC_USER_AGENT="DayTraderDashboard ${SMTP_USER}"
+          fi
+
+          CMD="${{ inputs.command || 'cron-tick' }}"
+          ARGS=("--no-push")
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "${{ inputs.send_email }}" != "true" ]; then
+              ARGS+=("--no-email")
+            fi
+            if [ "$CMD" = "phase23" ] && [ "${{ inputs.force }}" = "true" ]; then
+              ARGS+=("--force")
+            fi
+            if [ "$CMD" = "phase1" ] && [ "${{ inputs.refresh_sec }}" = "true" ]; then
+              ARGS+=("--refresh-sec")
+            fi
+          fi
+
+          python3 Day-Trader_Dashboard/pipeline/pipeline.py "$CMD" "${ARGS[@]}"
+
+      - name: Commit and push updated dashboard data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Day-Trader_Dashboard/data
+          if git diff --cached --quiet -- Day-Trader_Dashboard/data; then
+            echo "No data changes to commit."
+            exit 0
+          fi
+          git commit -m "Automated Day Trader update ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+          git pull --rebase origin master
+          git push origin master

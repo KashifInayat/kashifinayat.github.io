@@ -1,0 +1,1336 @@
+#!/usr/bin/env python3
+"""Automated daily trading pipeline for day-trader-skill. Standard library only.
+
+Coordinates Phase 1 (96-company scan, quotes, news/8-Ks, SEC XBRL financials,
+Congress PTRs) and Phase 2/3 (US scanner-hit ORB entry, exit plan, 10,000-run
+Time Machine + 60-day history backtest, price/flat-by alerts), syncs the
+GitHub Pages dashboard, commits & pushes, and sends Gmail SMTP notifications.
+
+Commands:
+  python3 pipeline.py phase1 [--no-push] [--no-email] [--refresh-sec]
+  python3 pipeline.py phase23 [--now "..."] [--force] [--no-push] [--no-email]
+  python3 pipeline.py alerts-only [--now "..."] [--no-email]
+  python3 pipeline.py cron-tick [--now "..."] [--no-push] [--no-email]
+"""
+
+import argparse
+import datetime
+import fcntl
+import html
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import time
+from decimal import Decimal
+
+DASHBOARD_DIR = os.path.dirname(os.path.abspath(__file__))
+SKILL_ROOT = os.path.dirname(DASHBOARD_DIR)
+if os.environ.get("DAY_TRADER_DATA_DIR"):
+    TRADER_DIR = os.path.abspath(os.environ["DAY_TRADER_DATA_DIR"])
+elif os.path.isdir(os.path.join(SKILL_ROOT, "trader")):
+    TRADER_DIR = os.path.join(SKILL_ROOT, "trader")
+else:
+    TRADER_DIR = os.path.join(SKILL_ROOT, "data")
+
+CATALOG_PATH = os.path.join(TRADER_DIR, "companies_96.json")
+CONFIG_PATH = os.path.join(TRADER_DIR, "config.json")
+WATCHLIST_PATH = os.path.join(TRADER_DIR, "watchlist.json")
+PRICES_PATH = os.path.join(TRADER_DIR, "prices.json")
+METRICS_PATH = os.path.join(TRADER_DIR, "metrics.json")
+PELOSI_PATH = os.path.join(TRADER_DIR, "pelosi_index.json")
+NEWS_STATE_PATH = os.path.join(TRADER_DIR, "state", "news.json")
+ALERTS_RULES_PATH = os.path.join(TRADER_DIR, "alerts.json")
+ALERTS_STATE_PATH = os.path.join(TRADER_DIR, "state", "alerts.json")
+PHASE23_PATH = os.path.join(TRADER_DIR, "phase23_data.json")
+DASHBOARD_DATA_PATH = os.path.join(TRADER_DIR, "dashboard_data.json")
+CRON_STATE_PATH = os.path.join(TRADER_DIR, "state", "cron_state.json")
+CRON_LOCK_PATH = os.path.join(TRADER_DIR, "state", "cron.lock")
+
+if os.path.isdir(os.path.join(SKILL_ROOT, "data")) and os.path.isfile(os.path.join(SKILL_ROOT, "index.html")):
+    PAGES_DASHBOARD_DIR = SKILL_ROOT
+    REPO_PAGES_DIR = os.path.dirname(SKILL_ROOT)
+else:
+    REPO_PAGES_DIR = os.path.join(os.path.dirname(SKILL_ROOT), "kashifinayat.github.io")
+    PAGES_DASHBOARD_DIR = os.path.join(REPO_PAGES_DIR, "Day-Trader_Dashboard")
+PAGES_DATA_DIR = os.path.join(PAGES_DASHBOARD_DIR, "data")
+DASHBOARD_URL = "https://kashifinayat.github.io/Day-Trader_Dashboard/"
+
+NON_US_SUFFIXES = (".DE", ".PA", ".MC", ".F", ".L", ".AS", ".SW", ".IL", ".MI", ".TO", ".HK")
+US_EXCHANGES = {"NMS", "NYQ", "NGM", "NCM", "PCX", "ASE", "BTS", "BATS", "NYS", "NAS", "PNK", "OQX", "OQB"}
+
+
+def _load_mod(name, rel_path):
+    for path in (
+        os.path.join(DASHBOARD_DIR, rel_path),
+        os.path.join(DASHBOARD_DIR, os.path.basename(rel_path)),
+        os.path.join(SKILL_ROOT, rel_path),
+    ):
+        if os.path.isfile(path):
+            spec = importlib.util.spec_from_file_location(name, path)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
+    raise FileNotFoundError(f"Could not locate module {rel_path}")
+
+
+alerts_mod = _load_mod("dts_alerts", os.path.join("trader-alerts", "alerts.py"))
+scan_mod = _load_mod("dts_scan", os.path.join("trader-scanner", "scan.py"))
+news_mod = _load_mod("dts_news", os.path.join("trader-news", "news.py"))
+facts_mod = _load_mod("dts_facts", os.path.join("trader-analyst", "facts.py"))
+ptr_mod = _load_mod("dts_ptr", os.path.join("trader-pelosi", "ptr.py"))
+entry_mod = _load_mod("dts_entry", os.path.join("trader-entry", "entry.py"))
+exit_mod = _load_mod("dts_exit", os.path.join("trader-exit", "exit.py"))
+tm_mod = _load_mod("dts_tm", os.path.join("trader-timemachine", "timemachine.py"))
+mailer_mod = _load_mod("dts_mailer", os.path.join("dashboard", "mailer.py"))
+
+
+def log(msg):
+    ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    print(f"[{ts}] {msg}", flush=True)
+
+
+def read_json(path, default=None):
+    if not os.path.isfile(path):
+        return default
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return default
+
+
+def write_json(path, data, compact=False):
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        if compact:
+            json.dump(data, fh, separators=(",", ":"))
+        else:
+            json.dump(data, fh, indent=2)
+            fh.write("\n")
+    os.replace(tmp, path)
+
+
+def is_us_symbol(sym, exchange=None):
+    s = (sym or "").upper()
+    if any(s.endswith(suf) for suf in NON_US_SUFFIXES):
+        return False
+    if exchange and exchange not in US_EXCHANGES:
+        return False
+    return True
+
+
+def format_market_clock(now_utc):
+    st = alerts_mod.market_status(now_utc)
+    lines = [
+        f"New York {st['now_new_york']} ({st['weekday']}): NYSE "
+        f"{'OPEN' if st['open'] else 'closed'}, {st['reason']}."
+    ]
+    if st.get("opens"):
+        ec = f" (early close: {st['early_close']})" if st.get("early_close") else ""
+        lines.append(f"Today's session: {st['opens']} to {st['closes']}{ec}.")
+    if not st["open"] and st.get("next_open"):
+        lines.append(f"Next open: {st['next_open']} New York.")
+    return "\n".join(lines)
+
+
+def load_catalog():
+    cat = read_json(CATALOG_PATH)
+    if cat:
+        return cat
+    dash = read_json(DASHBOARD_DATA_PATH, {})
+    companies = dash.get("companies") or []
+    cat = [
+        {
+            "category": c["category"],
+            "company": c["company"],
+            "input_ticker": c["input_ticker"],
+            "symbol": c["symbol"],
+            "yahoo_name": c.get("yahoo_name"),
+            "exchange": c.get("exchange"),
+            "currency": c.get("currency"),
+            "instrument_type": c.get("instrument_type"),
+            "cik": c.get("cik"),
+        }
+        for c in companies
+    ]
+    if cat:
+        write_json(CATALOG_PATH, cat)
+    return cat
+
+
+# ------------------------------------------------------------------ Phase 1
+
+def _build_spark_and_quotes(symbols, now_utc):
+    """Fetch 3mo/1d Yahoo spark bars in batches of 20 for scanner + quote data."""
+    spark_data = {}
+    wanted_map = {scan_mod.to_yahoo(s): s for s in symbols}
+    for i in range(0, len(symbols), 20):
+        batch = symbols[i:i + 20]
+        if i:
+            time.sleep(0.35)
+        try:
+            raw = scan_mod.yahoo_get(scan_mod.spark_path(batch, "3mo", "1d"))
+            spark_data.update(scan_mod.parse_spark(raw, wanted=wanted_map))
+        except Exception as exc:
+            log(f"spark batch {i} error: {exc}")
+    return spark_data
+
+
+def _extract_quote_from_series(sym, series):
+    meta = series.get("meta") or {}
+    bars = [
+        (ts, c)
+        for ts, c in zip(series.get("t") or [], series.get("c") or [])
+        if c is not None
+    ]
+    price = meta.get("regularMarketPrice")
+    if price is None and bars:
+        price = bars[-1][1]
+    prev_close = meta.get("previousClose") or meta.get("chartPreviousClose")
+    if prev_close is None and len(bars) >= 2:
+        prev_close = bars[-2][1]
+    vol = meta.get("regularMarketVolume")
+    if vol is None and series.get("v"):
+        vols = [v for v in series["v"] if v is not None]
+        if vols:
+            vol = vols[-1]
+    t = meta.get("regularMarketTime")
+    when = (
+        datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        if t else ""
+    )
+    if price is None:
+        return None
+    price_f = round(float(price), 4)
+    prev_f = round(float(prev_close), 4) if prev_close else None
+    chg_pct = round((price_f / prev_f - 1.0) * 100.0, 2) if prev_f else None
+    return {
+        "symbol": sym,
+        "price": price_f,
+        "prev_close": prev_f,
+        "change_pct": chg_pct,
+        "moving": (abs(chg_pct) >= 3.0) if chg_pct is not None else False,
+        "volume": int(vol) if vol is not None else None,
+        "as_of": when,
+        "currency": meta.get("currency"),
+    }
+
+
+def _run_scanner_for_catalog(catalog, spark_data, now_utc):
+    hits = []
+    scanner_by_sym = {}
+    dates = {}
+    scanned = 0
+    failed = 0
+    for item in catalog:
+        sym = item["symbol"]
+        s = spark_data.get(sym)
+        if not s:
+            failed += 1
+            continue
+        bars = scan_mod.daily_closes(s, now_utc)
+        if len(bars) < scan_mod.MIN_DAILY_BARS:
+            failed += 1
+            continue
+        scanned += 1
+        d_last = bars[-1][0]
+        dates[d_last] = dates.get(d_last, 0) + 1
+        closes = [c for _, c in bars]
+        tags, nums = scan_mod.find_setups(closes)
+        meta = s.get("meta") or {}
+        vol = meta.get("regularMarketVolume")
+        if vol is None and s.get("v"):
+            vols = [v for v in s["v"] if v is not None]
+            vol = vols[-1] if vols else None
+        sparkline = [{"date": d.isoformat(), "close": round(c, 2)} for d, c in bars[-30:]]
+        sc_obj = {
+            "setups": tags,
+            "rsi": round(nums["rsi"], 2) if nums.get("rsi") is not None else None,
+            "rsi_prev": round(nums["rsi_prev"], 2) if nums.get("rsi_prev") is not None else None,
+            "high20": round(nums["high20"], 2),
+            "ma20": round(nums["ma20"], 4),
+            "run_pct": round(nums["run_pct"], 2),
+            "range5_pct": round(nums["range5_pct"], 2),
+            "last_close": round(closes[-1], 2),
+            "close_date": d_last.isoformat(),
+            "volume": int(vol) if vol is not None else None,
+            "sparkline": sparkline,
+        }
+        scanner_by_sym[sym] = sc_obj
+        if tags:
+            hits.append({
+                "symbol": sym,
+                "setups": tags,
+                "price": round(closes[-1], 2),
+                "close_date": d_last.isoformat(),
+                "rsi": round(nums["rsi"], 1) if nums.get("rsi") is not None else None,
+                "ma20": round(nums["ma20"], 2),
+                "high20": round(nums["high20"], 2),
+                "volume": int(vol) if vol is not None else None,
+                "dollar_volume": round(closes[-1] * (vol or 0), 1) if vol is not None else None,
+            })
+    hits.sort(key=lambda h: (-(h["price"] * (h["volume"] or 0)), h["symbol"]))
+    last_date = max(dates, key=lambda d: (dates[d], d)) if dates else None
+    uni_count = 0
+    uni_path = os.path.join(TRADER_DIR, "universe.txt")
+    if os.path.isfile(uni_path):
+        with open(uni_path, encoding="utf-8") as fh:
+            uni_count = sum(1 for _ in fh)
+    watchlist_doc = {
+        "created_by": "trader-scanner",
+        "created_at": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "mode": "daily",
+        "as_of": f"{last_date.isoformat()} close" if last_date else "",
+        "universe": uni_count or len(catalog),
+        "scanned": scanned,
+        "failed": failed,
+        "source": "yahoo",
+        "filters": {"min_price": 0.0, "min_volume": 0},
+        "note": "A scan is a list of charts that match a rule, not a list of stocks to buy.",
+        "hits": hits,
+        "requested": len(catalog),
+    }
+    return watchlist_doc, scanner_by_sym
+
+
+def _run_news_for_catalog(catalog, now_utc):
+    """Collect 7d RSS headlines + SEC 8-K filings for all 96 companies."""
+    syms = [c["symbol"] for c in catalog]
+    watch = {c["symbol"]: news_mod.clean_company_name(c["company"]) for c in catalog}
+    state = news_mod.load_json(NEWS_STATE_PATH) or {"seen": {}, "cik": {}}
+    # Pre-seed CIKs we already know
+    for c in catalog:
+        if c.get("cik"):
+            state.setdefault("cik", {})[c["symbol"]] = c["cik"]
+    ua = news_mod.sec_user_agent(config=CONFIG_PATH)
+    fetcher = news_mod.Fetcher(sec_ua=ua, offline=None)
+    errors = []
+    rss_items = news_mod.collect(fetcher, watch, state, sec=False, errors=errors)
+    sec_items = []
+    if ua:
+        ciks = state.get("cik") or {}
+        for c in catalog:
+            sym = c["symbol"]
+            cik = c.get("cik") or ciks.get(sym)
+            if not cik or not is_us_symbol(sym, c.get("exchange")):
+                continue
+            try:
+                data = fetcher.get(news_mod.SEC_FEED % (cik, "8-K", 10), f"sec-8-K-{cik}.xml", sec=True)
+                sec_items += news_mod.parse_sec_atom(data, sym)
+            except Exception as exc:
+                errors.append(f"SEC 8-K for {sym}: {exc}")
+    items = news_mod.tag(rss_items + sec_items, watch)
+    items = [it for it in items if it["ticker"] or it["touches"]]
+    items = news_mod.dedupe(items)
+    now_aware = now_utc.replace(tzinfo=datetime.timezone.utc) if now_utc.tzinfo is None else now_utc
+    selected = news_mod.select(items, state, now_aware, hours=168, show_all=True)
+    news_mod.remember(items, state, now_aware)
+    write_json(NEWS_STATE_PATH, state)
+
+    by_sym = {s: [] for s in syms}
+    for it in news_mod._json_ready(selected):
+        t = it.get("ticker")
+        targets = {t} if t in by_sym else set()
+        for touch in it.get("touches") or []:
+            if touch in by_sym:
+                targets.add(touch)
+        for sym in targets:
+            by_sym[sym].append(it)
+    return by_sym, errors
+
+
+def _run_sec_metrics(catalog, prev_dash, refresh_sec=False):
+    """Refresh SEC XBRL financials for US CIK companies (reuses <20h cache unless refresh_sec)."""
+    prev_companies = {c["symbol"]: c for c in (prev_dash or {}).get("companies") or []}
+    metrics_doc = read_json(METRICS_PATH, {})
+    metrics_age_hours = 999.0
+    if metrics_doc and metrics_doc.get("as_of"):
+        try:
+            d = datetime.date.fromisoformat(metrics_doc["as_of"])
+            metrics_age_hours = (datetime.date.today() - d).days * 24.0
+        except ValueError:
+            pass
+
+    if not refresh_sec and metrics_age_hours < 20 and prev_companies:
+        return {s: c.get("analyst") for s, c in prev_companies.items() if c.get("analyst")}, metrics_doc
+
+    ua = facts_mod.user_agent(config=CONFIG_PATH)
+    fetcher = facts_mod.Fetcher(ua=ua)
+    ciks_by_sym = {c["symbol"]: c["cik"] for c in catalog if c.get("cik") and is_us_symbol(c["symbol"], c.get("exchange"))}
+    analyst_by_sym = {}
+    metrics_rows = []
+    for sym, cik in ciks_by_sym.items():
+        try:
+            cf = fetcher.json(
+                f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",
+                f"companyfacts-CIK{cik}.json",
+            )
+            res = facts_mod.analyse(cf, quarters=8)
+            row = facts_mod.metrics_row(sym, res)
+            metrics_rows.append(row)
+            analyst_by_sym[sym] = {
+                "summary": row,
+                "detail": {
+                    "entity": res.get("entity"),
+                    "cik": cik,
+                    "rows": res.get("rows") or [],
+                    "ttm": res.get("ttm") or {},
+                    "concepts": res.get("concepts") or {},
+                },
+            }
+        except Exception as exc:
+            log(f"SEC facts skip {sym}: {exc}")
+            if sym in prev_companies and prev_companies[sym].get("analyst"):
+                analyst_by_sym[sym] = prev_companies[sym]["analyst"]
+                if prev_companies[sym]["analyst"].get("summary"):
+                    metrics_rows.append(prev_companies[sym]["analyst"]["summary"])
+    metrics_rows.sort(key=lambda r: r["ticker"])
+    new_metrics = {"as_of": datetime.date.today().isoformat(), "companies": metrics_rows}
+    if metrics_rows:
+        write_json(METRICS_PATH, new_metrics)
+    return analyst_by_sym, new_metrics
+
+
+def _run_congress_ptrs(now_utc):
+    year = alerts_mod.to_eastern(now_utc).year
+    since = (alerts_mod.to_eastern(now_utc).date() - datetime.timedelta(days=45)).isoformat()
+    try:
+        rows = ptr_mod.load_index(year)
+        pelosi = ptr_mod.select(rows, members=["pelosi"], kind="P")
+        recent = ptr_mod.select(rows, kind="P", since=since)
+        pelosi_doc = {
+            "as_of": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "pelosi_2026": pelosi,
+            "recent_house_ptrs_45d": recent,
+            "since": since,
+            "note": (
+                "Public STOCK Act Periodic Transaction Reports from the U.S. House Clerk "
+                "(disclosed within 30-45 days of trades; amounts are ranges)."
+            ),
+        }
+        write_json(PELOSI_PATH, pelosi_doc)
+        return pelosi_doc
+    except Exception as exc:
+        log(f"PTR fetch error (keeping previous): {exc}")
+        return read_json(PELOSI_PATH, {"pelosi_2026": [], "recent_house_ptrs_45d": [], "since": since})
+
+
+def run_phase1(now_utc=None, refresh_sec=False, push=True, send_mail=True):
+    now_utc = now_utc or alerts_mod.parse_now(None)
+    ny_now = alerts_mod.to_eastern(now_utc)
+    log(f"Starting Phase 1 for {ny_now.strftime('%Y-%m-%d %H:%M ET')}")
+
+    catalog = load_catalog()
+    prev_dash = read_json(DASHBOARD_DATA_PATH, {})
+    prev_companies = {c["symbol"]: c for c in prev_dash.get("companies") or []}
+    symbols = [c["symbol"] for c in catalog]
+
+    # 1. Yahoo spark (3mo/1d) for scanner + quotes
+    spark_data = _build_spark_and_quotes(symbols, now_utc)
+    watchlist_doc, scanner_by_sym = _run_scanner_for_catalog(catalog, spark_data, now_utc)
+    write_json(WATCHLIST_PATH, watchlist_doc)
+
+    quotes_by_sym = {}
+    prices_doc_quotes = {}
+    for sym in symbols:
+        s = spark_data.get(sym)
+        if s:
+            q = _extract_quote_from_series(sym, s)
+            if q:
+                quotes_by_sym[sym] = {
+                    "price": q["price"],
+                    "prev_close": q["prev_close"],
+                    "change_pct": q["change_pct"],
+                    "moving": q["moving"],
+                    "volume": q["volume"],
+                    "as_of": q["as_of"],
+                }
+                prices_doc_quotes[sym] = {
+                    "symbol": sym,
+                    "price": q["price"],
+                    "prev_close": q["prev_close"],
+                    "time": q["as_of"],
+                    "currency": q["currency"],
+                    "source": "yahoo",
+                }
+    if prices_doc_quotes:
+        write_json(PRICES_PATH, {
+            "created_by": "trader-alerts",
+            "updated_at": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "source": "yahoo",
+            "quotes": prices_doc_quotes,
+        })
+
+    # 2. News & 8-Ks
+    news_by_sym, news_errors = _run_news_for_catalog(catalog, now_utc)
+    if news_errors:
+        log(f"News warnings: {len(news_errors)} (first: {news_errors[0]})")
+
+    # 3. SEC Financials
+    analyst_by_sym, _ = _run_sec_metrics(catalog, prev_dash, refresh_sec=refresh_sec)
+
+    # 4. Congress PTRs
+    congress_ptrs = _run_congress_ptrs(now_utc)
+
+    # 5. Consolidate dashboard_data.json
+    categories = []
+    for c in catalog:
+        if c["category"] not in categories:
+            categories.append(c["category"])
+
+    phase23_doc = read_json(PHASE23_PATH)
+    phase23_by_sym = {
+        item["symbol"]: item
+        for item in (phase23_doc or {}).get("items") or []
+    }
+
+    companies = []
+    for c in catalog:
+        sym = c["symbol"]
+        prev = prev_companies.get(sym, {})
+        comp = {
+            "category": c["category"],
+            "company": c["company"],
+            "input_ticker": c["input_ticker"],
+            "symbol": sym,
+            "yahoo_name": c.get("yahoo_name") or prev.get("yahoo_name"),
+            "exchange": c.get("exchange") or prev.get("exchange"),
+            "currency": c.get("currency") or prev.get("currency"),
+            "instrument_type": c.get("instrument_type") or prev.get("instrument_type"),
+            "cik": c.get("cik") or prev.get("cik"),
+            "quote": quotes_by_sym.get(sym) or prev.get("quote") or {},
+            "scanner": scanner_by_sym.get(sym) or prev.get("scanner") or {},
+            "news": news_by_sym.get(sym) if news_by_sym.get(sym) is not None else (prev.get("news") or []),
+            "analyst": analyst_by_sym.get(sym) or prev.get("analyst"),
+        }
+        if sym in phase23_by_sym:
+            comp["phase23"] = _compact_phase23_summary(phase23_by_sym[sym])
+        companies.append(comp)
+
+    counts = {
+        "total_entries": len(companies),
+        "unique_symbols": len({c["symbol"] for c in companies}),
+        "with_quotes": sum(1 for c in companies if c.get("quote", {}).get("price") is not None),
+        "with_scanner_signals": len(watchlist_doc["hits"]),
+        "with_news_7d": sum(1 for c in companies if c.get("news")),
+        "with_sec_metrics": sum(1 for c in companies if (c.get("analyst") or {}).get("summary")),
+        "pelosi_2026_ptrs": len(congress_ptrs.get("pelosi_2026") or []),
+        "recent_house_ptrs_45d": len(congress_ptrs.get("recent_house_ptrs_45d") or []),
+    }
+
+    dash = {
+        "generated_at": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "market_clock": format_market_clock(now_utc),
+        "counts": counts,
+        "categories": categories,
+        "companies": companies,
+        "watchlist_hits": watchlist_doc["hits"],
+        "congress_ptrs": congress_ptrs,
+        "phase23": phase23_doc,
+    }
+    write_json(DASHBOARD_DATA_PATH, dash, compact=True)
+    log(
+        f"Phase 1 complete: {counts['with_scanner_signals']}/{counts['total_entries']} scanner hits, "
+        f"{counts['with_quotes']} quotes, {counts['with_news_7d']} news."
+    )
+
+    if push:
+        sync_and_push_dashboard(f"Daily Phase 1 update ({ny_now.strftime('%Y-%m-%d %H:%M ET')})")
+
+    if send_mail:
+        _email_phase1_summary(ny_now, watchlist_doc, companies)
+
+    return dash
+
+
+# ------------------------------------------------------------------ Phase 2/3 & Time Machine
+
+def _slim_tm(doc):
+    """Strip sample_paths (160x75 array) so each ticker stays ~12 KB instead of ~150 KB."""
+    if not doc:
+        return None
+    mc = {k: v for k, v in (doc.get("mc") or {}).items() if k != "sample_paths"}
+    return {
+        "created_at": doc.get("created_at"),
+        "source": doc.get("source"),
+        "data": doc.get("data"),
+        "plan": doc.get("plan"),
+        "mc": mc,
+        "history": doc.get("history"),
+        "verdict": doc.get("verdict"),
+        "verdict_notes": doc.get("verdict_notes"),
+        "warnings": doc.get("warnings"),
+        "note": doc.get("note"),
+    }
+
+
+def _compact_phase23_summary(item):
+    tm = item.get("timemachine") or {}
+    mc = tm.get("mc") or {}
+    hist = tm.get("history") or item.get("history") or {}
+    return {
+        "date": item.get("date"),
+        "entry_status": item.get("entry_status"),
+        "entry_phase": item.get("entry_phase"),
+        "entry_price": (item.get("plan") or {}).get("entry"),
+        "entry_time": (item.get("plan") or {}).get("entry_time"),
+        "stop": (item.get("plan") or {}).get("stop"),
+        "target": (item.get("plan") or {}).get("target"),
+        "reward_risk": (item.get("plan") or {}).get("reward_risk"),
+        "projected": bool((item.get("plan") or {}).get("projected")),
+        "p_target": mc.get("p_target"),
+        "p_stop": mc.get("p_stop"),
+        "p_neither": mc.get("p_neither"),
+        "p_green": mc.get("p_green"),
+        "avg_R": mc.get("avg_R"),
+        "verdict": tm.get("verdict"),
+        "hist_triggered": hist.get("triggered"),
+        "hist_sessions": hist.get("sessions"),
+        "hist_target": hist.get("target"),
+        "hist_stop": hist.get("stop"),
+        "hist_avg_R": hist.get("avg_R"),
+    }
+
+
+def _tm_cache_key(sym, day_str, entry_bar, entry, stop, target):
+    return f"{sym}|{day_str}|{entry_bar}|{entry:.2f}|{stop:.2f}|{target:.2f}"
+
+
+def _build_projected_plan(sym, day_str, or_high, or_low, cfg, day_obj):
+    """Build a projected ORB plan (stop=or_mid, target=2R) while waiting for a breakout."""
+    if or_high is None or or_low is None or or_high <= or_low:
+        return None
+    or_h_d = exit_mod.cents(or_high)
+    or_l_d = exit_mod.cents(or_low)
+    entry_d = or_h_d + Decimal("0.01")
+    try:
+        comp = exit_mod.compute(entry_d, "or_mid", None, "r", Decimal("2"), float(or_h_d), float(or_l_d))
+        flat_by, _ = exit_mod.resolve_flat_by(day_obj, None, cfg, None)
+    except Exception:
+        return None
+    return {
+        "created_by": "trader-exit",
+        "symbol": sym,
+        "side": "buy",
+        "date": day_str,
+        "setup": "orb",
+        "projected": True,
+        "entry": float(comp["entry"]),
+        "entry_time": None,
+        "entry_bar": None,
+        "interval": "5m",
+        "opening_range": {"high": float(or_h_d), "low": float(or_l_d), "minutes": 15},
+        "stop": float(comp["stop"]),
+        "stop_rule": "or_mid",
+        "stop_label": comp["stop_label"],
+        "target": float(comp["target"]),
+        "target_r": 2.0,
+        "target_label": comp["target_label"],
+        "risk_per_share": float(comp["risk"]),
+        "reward_risk": float(comp["reward_risk"]),
+        "flat_by": flat_by,
+    }
+
+
+def _register_plan_alerts(plan, cfg):
+    """Register per-symbol stop, target, and flat-by alerts in trader/alerts.json."""
+    doc = alerts_mod._read(ALERTS_RULES_PATH, {"rules": []})
+    doc.setdefault("rules", [])
+    sym = plan["symbol"].upper()
+    slug = sym.lower()
+    flat_by = plan.get("flat_by") or (cfg or {}).get("flat_by") or "15:55"
+    day_str = plan["date"]
+    new_rules = [
+        {
+            "id": f"{slug}-plan-stop",
+            "symbol": sym,
+            "type": "stop",
+            "price": float(plan["stop"]),
+            "date": day_str,
+            "note": f"exit plan stop ({plan['stop_label']})",
+        },
+        {
+            "id": f"{slug}-plan-target",
+            "symbol": sym,
+            "type": "target",
+            "price": float(plan["target"]),
+            "date": day_str,
+            "note": f"exit plan target ({plan.get('target_label', '2R')})",
+        },
+        {
+            "id": f"{slug}-plan-flat",
+            "symbol": sym,
+            "type": "time",
+            "at": flat_by,
+            "before_close": True,
+            "date": day_str,
+            "label": f"flat by close ({sym})",
+        },
+    ]
+    ids = {r["id"] for r in new_rules}
+    # Keep existing rules unless same id or stale plan rules from an earlier date
+    kept = [
+        r for r in doc["rules"]
+        if r.get("id") not in ids and not (
+            str(r.get("id", "")).endswith(("-plan-stop", "-plan-target", "-plan-flat"))
+            and r.get("date") and r.get("date") < day_str
+        )
+    ]
+    doc["rules"] = kept + new_rules
+    alerts_mod._write(ALERTS_RULES_PATH, doc)
+
+
+def run_phase23(now_utc=None, force=False, push=True, send_mail=True):
+    now_utc = now_utc or alerts_mod.parse_now(None)
+    ny_now = alerts_mod.to_eastern(now_utc)
+    day_obj = ny_now.date()
+    day_str = day_obj.isoformat()
+    status = alerts_mod.market_status(now_utc)
+
+    if not force and not status["open"] and ny_now.time() < datetime.time(9, 45):
+        log(f"Phase 2/3 skipped: market closed ({status['reason']}) at {status['now_new_york']} ET.")
+        return None
+
+    watchlist = read_json(WATCHLIST_PATH)
+    if not watchlist or not watchlist.get("hits"):
+        log("Phase 2/3 skipped: no watchlist hits found.")
+        return None
+
+    catalog = load_catalog()
+    cat_by_sym = {c["symbol"]: c for c in catalog}
+    cfg = read_json(CONFIG_PATH, {}) or {}
+    entry_cfg = entry_mod.read_config(CONFIG_PATH)
+
+    prev_p23 = read_json(PHASE23_PATH, {}) or {}
+    prev_same_day = prev_p23.get("date") == day_str
+    prev_items_by_sym = {it["symbol"]: it for it in (prev_p23.get("items") or [])} if prev_same_day else {}
+
+    hits = watchlist["hits"]
+    us_hits = []
+    skipped_non_us = []
+    for h in hits:
+        sym = h["symbol"].upper()
+        meta = cat_by_sym.get(sym, {})
+        if is_us_symbol(sym, meta.get("exchange")):
+            us_hits.append((h, meta))
+        else:
+            skipped_non_us.append({
+                "symbol": sym,
+                "company": meta.get("company", sym),
+                "exchange": meta.get("exchange"),
+                "currency": meta.get("currency"),
+                "setups": h.get("setups") or [],
+                "reason": "Non-US listing (outside NYSE 09:30-16:00 ET session)",
+            })
+
+    log(f"Starting Phase 2/3 for {len(us_hits)} US scanner hits (date {day_str}, {ny_now.strftime('%H:%M ET')})")
+
+    items = []
+    newly_triggered = []
+    latest_quotes = {}
+    errors = []
+
+    for idx, (hit, meta) in enumerate(us_hits):
+        sym = hit["symbol"].upper()
+        if idx:
+            time.sleep(0.5)
+        try:
+            chart_text = tm_mod.fetch_chart(sym)
+            chart_raw = json.loads(chart_text)
+        except Exception as exc:
+            msg = f"{sym}: fetch error ({exc})"
+            errors.append(msg)
+            log(msg)
+            if sym in prev_items_by_sym:
+                items.append(prev_items_by_sym[sym])
+            continue
+
+        # Parse 5m chart for entry.py
+        try:
+            chart_parsed = entry_mod.parse_chart(chart_text, sym)
+        except Exception as exc:
+            msg = f"{sym}: parse_chart error ({exc})"
+            errors.append(msg)
+            log(msg)
+            if sym in prev_items_by_sym:
+                items.append(prev_items_by_sym[sym])
+            continue
+
+        # Capture latest price for alerts.py
+        res_meta = ((chart_raw.get("chart") or {}).get("result") or [{}])[0].get("meta") or {}
+        if res_meta.get("regularMarketPrice") is not None:
+            latest_quotes[sym] = {
+                "symbol": sym,
+                "price": float(res_meta["regularMarketPrice"]),
+                "prev_close": res_meta.get("previousClose") or res_meta.get("chartPreviousClose"),
+                "open": None,
+                "high": res_meta.get("regularMarketDayHigh"),
+                "low": res_meta.get("regularMarketDayLow"),
+                "time": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "currency": res_meta.get("currency"),
+                "source": "yahoo",
+            }
+
+        eval_res = entry_mod.evaluate(
+            chart_parsed, now_utc, setup="orb", or_minutes=15, interval="5m", cfg=entry_cfg
+        )
+        entry_pub = entry_mod.public(eval_res)
+        orr = entry_pub.get("opening_range") or {}
+        or_high = orr.get("high")
+        or_low = orr.get("low")
+
+        prev_it = prev_items_by_sym.get(sym, {})
+        prev_tm = prev_it.get("timemachine")
+        prev_hist = prev_it.get("history")
+
+        plan_doc = None
+        tm_doc = None
+        history_doc = None
+        tm_error = None
+
+        if entry_pub["status"] == "triggered":
+            trig = entry_pub["trigger"]
+            try:
+                or_h_d = exit_mod.cents(or_high)
+                or_l_d = exit_mod.cents(or_low)
+                comp = exit_mod.compute(trig["price"], "or_mid", None, "r", Decimal("2"), float(or_h_d), float(or_l_d))
+                t_obj = exit_mod.parse_clock(trig["time"], "entry_time")
+                flat_by, _ = exit_mod.resolve_flat_by(day_obj, None, cfg, t_obj)
+                plan_doc = {
+                    "created_by": "trader-exit",
+                    "symbol": sym,
+                    "side": "buy",
+                    "date": day_str,
+                    "setup": "orb",
+                    "projected": False,
+                    "entry": float(comp["entry"]),
+                    "entry_time": exit_mod.ampm(t_obj),
+                    "entry_bar": trig["bar_index"],
+                    "interval": "5m",
+                    "opening_range": {"high": float(or_h_d), "low": float(or_l_d), "minutes": 15},
+                    "stop": float(comp["stop"]),
+                    "stop_rule": "or_mid",
+                    "stop_label": comp["stop_label"],
+                    "target": float(comp["target"]),
+                    "target_r": float(comp["target_r"]),
+                    "target_label": comp["target_label"],
+                    "risk_per_share": float(comp["risk"]),
+                    "reward_risk": float(comp["reward_risk"]),
+                    "flat_by": flat_by,
+                }
+            except Exception as exc:
+                tm_error = f"exit plan error: {exc}"
+
+            if plan_doc:
+                cache_key = _tm_cache_key(
+                    sym, day_str, plan_doc["entry_bar"], plan_doc["entry"], plan_doc["stop"], plan_doc["target"]
+                )
+                if prev_tm and prev_it.get("tm_cache_key") == cache_key:
+                    tm_doc = prev_tm
+                    history_doc = prev_tm.get("history")
+                else:
+                    try:
+                        tm_norm = tm_mod.normalize_plan(plan_doc, src="pipeline")
+                        full_tm = tm_mod.time_machine(
+                            chart_text, tm_norm, now_utc, replays=10000, seed=19, window=2,
+                            until=plan_doc["flat_by"], source="yahoo"
+                        )
+                        tm_doc = _slim_tm(full_tm)
+                        history_doc = tm_doc.get("history")
+                    except Exception as exc:
+                        tm_error = f"timemachine error: {exc}"
+                _register_plan_alerts(plan_doc, cfg)
+                if prev_it.get("entry_status") != "triggered":
+                    newly_triggered.append(sym)
+        else:
+            # Waiting / expired / no-data: build projected plan if OR formed & compute 60-day ORB history
+            if or_high is not None and or_low is not None:
+                plan_doc = _build_projected_plan(sym, day_str, or_high, or_low, cfg, day_obj)
+            if prev_hist and prev_hist.get("sessions"):
+                history_doc = prev_hist
+            else:
+                try:
+                    result = tm_mod.chart_result(chart_text, sym)
+                    _, bars, _ = tm_mod.parse_bars(result, now_utc)
+                    days = tm_mod.split_sessions(bars)
+                    sessions, _ = tm_mod.full_sessions(days, day_str)
+                    if len(sessions) >= tm_mod.MIN_SESSIONS:
+                        flat_hm = (cfg.get("flat_by") or "15:55")
+                        end_min = tm_mod.EARLY_MIN if day_str in tm_mod.NYSE_EARLY_CLOSE else tm_mod.CLOSE_MIN
+                        until_min = min(tm_mod.parse_clock(flat_hm, "flat_by"), end_min)
+                        last_idx = (until_min - tm_mod.OPEN_MIN) // 5 - 1
+                        rule = {"setup": "orb", "or_minutes": 15, "stop_rule": "or_mid", "target_r": 2.0}
+                        history_doc = tm_mod.history_replay(sessions, rule, last_idx, side="buy")
+                except Exception as exc:
+                    tm_error = f"history error: {exc}"
+
+        item = {
+            "symbol": sym,
+            "company": meta.get("company", sym),
+            "category": meta.get("category", ""),
+            "exchange": meta.get("exchange", ""),
+            "currency": meta.get("currency", "USD"),
+            "date": day_str,
+            "scanner_setups": hit.get("setups") or [],
+            "scanner_rsi": hit.get("rsi"),
+            "entry_status": entry_pub["status"],
+            "entry_phase": entry_pub.get("phase"),
+            "entry_reason": entry_pub.get("reason"),
+            "opening_range": orr,
+            "trigger": entry_pub.get("trigger"),
+            "last": entry_pub.get("last"),
+            "plan": plan_doc,
+            "timemachine": tm_doc,
+            "history": history_doc,
+            "tm_cache_key": (
+                _tm_cache_key(sym, day_str, plan_doc["entry_bar"], plan_doc["entry"], plan_doc["stop"], plan_doc["target"])
+                if (plan_doc and not plan_doc.get("projected")) else None
+            ),
+            "error": tm_error,
+        }
+        items.append(item)
+
+    # Sort: triggered first (by avg_R desc), then waiting (closest to OR high), then expired/other
+    def _sort_key(it):
+        st = it["entry_status"]
+        if st == "triggered":
+            avg_r = ((it.get("timemachine") or {}).get("mc") or {}).get("avg_R")
+            return (0, -(avg_r if avg_r is not None else -999.0), it["symbol"])
+        if st == "waiting":
+            vs = (it.get("last") or {}).get("vs_level_pct")
+            return (1, -(vs if vs is not None else -999.0), it["symbol"])
+        return (2, 0.0, it["symbol"])
+
+    items.sort(key=_sort_key)
+
+    # Evaluate alerts against fresh quotes
+    rings = check_alerts_now(now_utc, quotes_override=latest_quotes, send_mail=send_mail)
+
+    counts = {
+        "scanner_hits": len(hits),
+        "us_candidates": len(us_hits),
+        "non_us_skipped": len(skipped_non_us),
+        "triggered": sum(1 for it in items if it["entry_status"] == "triggered"),
+        "waiting": sum(1 for it in items if it["entry_status"] == "waiting"),
+        "expired": sum(1 for it in items if it["entry_status"] == "expired"),
+        "no_data": sum(1 for it in items if it["entry_status"] == "no-data"),
+        "timemachine_ready": sum(1 for it in items if it.get("timemachine")),
+        "history_ready": sum(1 for it in items if (it.get("history") or {}).get("sessions")),
+        "positive_edge": sum(
+            1 for it in items
+            if (((it.get("timemachine") or {}).get("mc") or {}).get("avg_R") or 0) > 0
+        ),
+    }
+
+    phase23_doc = {
+        "generated_at": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "ny_time": ny_now.strftime("%Y-%m-%d %H:%M ET"),
+        "date": day_str,
+        "market_open": status["open"],
+        "counts": counts,
+        "items": items,
+        "skipped_non_us": skipped_non_us,
+        "alerts_rung": rings,
+        "errors": errors,
+    }
+    write_json(PHASE23_PATH, phase23_doc, compact=True)
+
+    # Merge into dashboard_data.json
+    dash = read_json(DASHBOARD_DATA_PATH)
+    if dash:
+        p23_map = {it["symbol"]: _compact_phase23_summary(it) for it in items}
+        for c in dash.get("companies") or []:
+            sym = c["symbol"]
+            if sym in p23_map:
+                c["phase23"] = p23_map[sym]
+            else:
+                c.pop("phase23", None)
+            if sym in latest_quotes:
+                q = latest_quotes[sym]
+                prev_c = q.get("prev_close") or c.get("quote", {}).get("prev_close")
+                chg = round((q["price"] / prev_c - 1.0) * 100.0, 2) if prev_c else c.get("quote", {}).get("change_pct")
+                c["quote"] = {
+                    "price": q["price"],
+                    "prev_close": prev_c,
+                    "change_pct": chg,
+                    "moving": (abs(chg) >= 3.0) if chg is not None else False,
+                    "volume": c.get("quote", {}).get("volume"),
+                    "as_of": q["time"],
+                }
+        dash["generated_at"] = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+        dash["market_clock"] = format_market_clock(now_utc)
+        dash["phase23"] = phase23_doc
+        write_json(DASHBOARD_DATA_PATH, dash, compact=True)
+
+    log(
+        f"Phase 2/3 complete: {counts['triggered']} triggered, {counts['waiting']} waiting, "
+        f"{counts['timemachine_ready']} Time Machine MC runs, {counts['history_ready']} 60d histories."
+    )
+
+    if push:
+        sync_and_push_dashboard(
+            f"Phase 2/3 & Time Machine update ({ny_now.strftime('%Y-%m-%d %H:%M ET')}: "
+            f"{counts['triggered']} triggered)"
+        )
+
+    if send_mail and newly_triggered:
+        trig_items = [it for it in items if it["symbol"] in set(newly_triggered)]
+        _email_new_triggers(ny_now, trig_items)
+
+    return phase23_doc
+
+
+def check_alerts_now(now_utc=None, quotes_override=None, send_mail=True):
+    """Evaluate trader/alerts.json rules and email any newly rung alerts."""
+    now_utc = now_utc or alerts_mod.parse_now(None)
+    doc = alerts_mod._read(ALERTS_RULES_PATH, None)
+    if not doc or not doc.get("rules"):
+        return []
+    rules = doc["rules"]
+    status = alerts_mod.market_status(now_utc)
+    watched = [r for r in rules if alerts_mod.active(r, status["date"])]
+    if not watched:
+        return []
+    syms = alerts_mod._dedupe(
+        [str(r.get("symbol", "")).upper() for r in watched if r.get("type") not in alerts_mod.NO_QUOTE]
+    )
+    quotes = {}
+    missing_syms = []
+    for s in syms:
+        if quotes_override and s in quotes_override:
+            quotes[s] = quotes_override[s]
+        else:
+            missing_syms.append(s)
+    if missing_syms:
+        fetched, _ = alerts_mod.get_quotes(missing_syms, "yahoo", None)
+        quotes.update(fetched)
+
+    state = alerts_mod._read(ALERTS_STATE_PATH, {})
+    rings, state = alerts_mod.evaluate(rules, quotes, status, state, now_utc)
+    alerts_mod._write(ALERTS_STATE_PATH, state)
+    if quotes:
+        alerts_mod.write_prices(PRICES_PATH, quotes, now_utc, "yahoo")
+
+    if rings:
+        for r in rings:
+            log(f"ALERT RUNG: {r['message']}")
+        if send_mail:
+            _email_alert_rings(alerts_mod.to_eastern(now_utc), rings)
+    return rings
+
+
+# ------------------------------------------------------------------ Git Sync
+
+def sync_and_push_dashboard(commit_msg):
+    """Copy updated JSON files into kashifinayat.github.io/Day-Trader_Dashboard/data/ and push."""
+    if os.path.abspath(TRADER_DIR) == os.path.abspath(PAGES_DATA_DIR):
+        log("Git sync: already writing directly to Pages data directory; skipping copy.")
+        return False
+    if not os.path.isdir(PAGES_DASHBOARD_DIR):
+        log(f"Git sync skipped: {PAGES_DASHBOARD_DIR} not found")
+        return False
+    os.makedirs(os.path.join(PAGES_DATA_DIR, "state"), exist_ok=True)
+    copies = [
+        (DASHBOARD_DATA_PATH, os.path.join(PAGES_DATA_DIR, "dashboard_data.json")),
+        (WATCHLIST_PATH, os.path.join(PAGES_DATA_DIR, "watchlist.json")),
+        (PRICES_PATH, os.path.join(PAGES_DATA_DIR, "prices.json")),
+        (METRICS_PATH, os.path.join(PAGES_DATA_DIR, "metrics.json")),
+        (PELOSI_PATH, os.path.join(PAGES_DATA_DIR, "pelosi_index.json")),
+        (PHASE23_PATH, os.path.join(PAGES_DATA_DIR, "phase23_data.json")),
+        (ALERTS_RULES_PATH, os.path.join(PAGES_DATA_DIR, "alerts.json")),
+        (NEWS_STATE_PATH, os.path.join(PAGES_DATA_DIR, "state", "news.json")),
+        (os.path.join(TRADER_DIR, "universe.txt"), os.path.join(PAGES_DATA_DIR, "universe.txt")),
+    ]
+    for src, dst in copies:
+        if os.path.isfile(src):
+            with open(src, "rb") as rf:
+                data = rf.read()
+            with open(dst, "wb") as wf:
+                wf.write(data)
+
+    # Stage ONLY Day-Trader_Dashboard/data so unrelated local edits are untouched
+    rel_data = os.path.relpath(PAGES_DATA_DIR, REPO_PAGES_DIR)
+    subprocess.run(["git", "-C", REPO_PAGES_DIR, "add", rel_data], check=True)
+    diff = subprocess.run(
+        ["git", "-C", REPO_PAGES_DIR, "diff", "--cached", "--quiet", "--", rel_data]
+    )
+    if diff.returncode == 0:
+        log("Git sync: no changes in Day-Trader_Dashboard/data to commit.")
+        return False
+    subprocess.run(
+        ["git", "-C", REPO_PAGES_DIR, "commit", "-m", commit_msg, "--", rel_data],
+        check=True,
+    )
+    res = subprocess.run(
+        ["git", "-C", REPO_PAGES_DIR, "push", "origin", "master"],
+        capture_output=True, text=True,
+    )
+    if res.returncode != 0:
+        log(f"Git push error: {res.stderr.strip()}")
+        return False
+    log(f"Git pushed to origin master: {commit_msg}")
+    return True
+
+
+# ------------------------------------------------------------------ Emails
+
+def _email_phase1_summary(ny_now, watchlist_doc, companies):
+    hits = watchlist_doc.get("hits") or []
+    us_hits = [h for h in hits if is_us_symbol(h["symbol"])]
+    movers = sorted(
+        [c for c in companies if (c.get("quote") or {}).get("moving")],
+        key=lambda c: abs((c["quote"] or {}).get("change_pct") or 0),
+        reverse=True,
+    )
+    imp_8k = []
+    for c in companies:
+        for n in c.get("news") or []:
+            if n.get("important"):
+                imp_8k.append((c["symbol"], n.get("title", ""), n.get("time", "")))
+
+    subject = f"[Day Trader] Phase 1 Pre-Market: {len(hits)}/{len(companies)} Scanner Hits ({ny_now.strftime('%Y-%m-%d')})"
+    lines = [
+        f"Phase 1 Daily Scan ({ny_now.strftime('%Y-%m-%d %H:%M ET')})",
+        f"Scanner Hits: {len(hits)} / {len(companies)} companies ({len(us_hits)} US-listed for Phase 2/3)",
+        f"Dashboard: {DASHBOARD_URL}",
+        "",
+        "Top Scanner Hits:",
+    ]
+    for h in hits[:20]:
+        lines.append(
+            f"  - {h['symbol']:<7} ${h['price']:<8.2f} RSI {str(h.get('rsi')):<5} [{', '.join(h.get('setups') or [])}]"
+        )
+    if movers:
+        lines += ["", f"Big Movers (>=3%): {len(movers)}"]
+        for c in movers[:10]:
+            q = c["quote"]
+            lines.append(f"  - {c['symbol']:<7} {q.get('change_pct'):+.2f}% (${q.get('price')})")
+    if imp_8k:
+        lines += ["", f"Important SEC 8-K Filings (7d): {len(imp_8k)}"]
+        for sym, title, ts in imp_8k[:10]:
+            lines.append(f"  - {sym}: {title} ({ts[:16]})")
+
+    rows_html = "".join(
+        f"<tr><td><b>{html.escape(h['symbol'])}</b></td><td>${h['price']:.2f}</td>"
+        f"<td>{h.get('rsi') if h.get('rsi') is not None else '--'}</td>"
+        f"<td>{html.escape(', '.join(h.get('setups') or []))}</td></tr>"
+        for h in hits[:25]
+    )
+    html_body = f"""
+    <html><body style="font-family:Arial,sans-serif;color:#111827">
+      <h2>Phase 1 Daily Scan — {ny_now.strftime('%Y-%m-%d %H:%M ET')}</h2>
+      <p><b>{len(hits)} / {len(companies)}</b> scanner hits ({len(us_hits)} US tickers queued for Phase 2/3 ORB + Time Machine).</p>
+      <p><a href="{DASHBOARD_URL}">Open Live Dashboard &rarr;</a></p>
+      <table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:13px">
+        <tr style="background:#f3f4f6"><th>Symbol</th><th>Price</th><th>RSI-14</th><th>Setups</th></tr>
+        {rows_html}
+      </table>
+    </body></html>
+    """
+    ok, msg = mailer_mod.send_email(subject, "\n".join(lines), html_body=html_body)
+    log(msg)
+
+
+def _email_new_triggers(ny_now, trig_items):
+    syms = ", ".join(it["symbol"] for it in trig_items[:6])
+    extra = f" +{len(trig_items) - 6} more" if len(trig_items) > 6 else ""
+    subject = f"[Day Trader] ORB Triggered ({len(trig_items)}): {syms}{extra}"
+    lines = [
+        f"Phase 2/3 Entry Triggers + Time Machine ({ny_now.strftime('%Y-%m-%d %H:%M ET')})",
+        f"Dashboard: {DASHBOARD_URL}",
+        "",
+    ]
+    rows_html = []
+    for it in trig_items:
+        p = it.get("plan") or {}
+        tm = it.get("timemachine") or {}
+        mc = tm.get("mc") or {}
+        hist = tm.get("history") or {}
+        pt = f"{mc['p_target'] * 100:.1f}%" if mc.get("p_target") is not None else "--"
+        ps = f"{mc['p_stop'] * 100:.1f}%" if mc.get("p_stop") is not None else "--"
+        avgr = f"{mc['avg_R']:+.3f}R" if mc.get("avg_R") is not None else "--"
+        hr = (
+            f"{hist.get('target', 0)}/{hist.get('triggered', 0)} target (avg {hist['avg_R']:+.2f}R)"
+            if hist.get("triggered") else "n/a"
+        )
+        lines.append(
+            f"- {it['symbol']} @ ${p.get('entry')} ({p.get('entry_time')}) | "
+            f"Stop ${p.get('stop')} | Target ${p.get('target')} | "
+            f"TM: Target {pt} vs Stop {ps}, Avg {avgr} | Hist: {hr}"
+        )
+        if tm.get("verdict"):
+            lines.append(f"  Verdict: {tm['verdict']}")
+        rows_html.append(
+            f"<tr><td><b>{html.escape(it['symbol'])}</b></td>"
+            f"<td>${p.get('entry', 0):.2f} ({html.escape(str(p.get('entry_time') or ''))})</td>"
+            f"<td>${p.get('stop', 0):.2f}</td><td>${p.get('target', 0):.2f}</td>"
+            f"<td>{pt} / {ps}</td><td><b>{avgr}</b></td><td>{html.escape(hr)}</td>"
+            f"<td>{html.escape(str(tm.get('verdict') or '--'))}</td></tr>"
+        )
+    html_body = f"""
+    <html><body style="font-family:Arial,sans-serif;color:#111827">
+      <h2>New ORB Triggers &amp; Time Machine ({ny_now.strftime('%Y-%m-%d %H:%M ET')})</h2>
+      <p><a href="{DASHBOARD_URL}">Open Time Machine Dashboard &rarr;</a></p>
+      <table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:13px">
+        <tr style="background:#f3f4f6">
+          <th>Symbol</th><th>Entry</th><th>Stop</th><th>2R Target</th>
+          <th>TM Target/Stop</th><th>TM Avg R</th><th>60d History</th><th>Verdict</th>
+        </tr>
+        {''.join(rows_html)}
+      </table>
+      <p style="font-size:12px;color:#6b7280">Education &amp; alerts only — not financial advice. Verify live quotes at your broker.</p>
+    </body></html>
+    """
+    ok, msg = mailer_mod.send_email(subject, "\n".join(lines), html_body=html_body)
+    log(msg)
+
+
+def _email_alert_rings(ny_now, rings):
+    subject = f"[Day Trader] ALERT: {len(rings)} price/time rule(s) hit ({ny_now.strftime('%H:%M ET')})"
+    lines = [
+        f"Trader Alerts ({ny_now.strftime('%Y-%m-%d %H:%M ET')})",
+        f"Dashboard: {DASHBOARD_URL}",
+        "",
+    ] + [f"- {r['message']}" for r in rings]
+    html_items = "".join(f"<li>{html.escape(r['message'])}</li>" for r in rings)
+    html_body = f"""
+    <html><body style="font-family:Arial,sans-serif;color:#111827">
+      <h2>Trader Alerts — {ny_now.strftime('%Y-%m-%d %H:%M ET')}</h2>
+      <ul>{html_items}</ul>
+      <p><a href="{DASHBOARD_URL}">Open Dashboard &rarr;</a></p>
+    </body></html>
+    """
+    ok, msg = mailer_mod.send_email(subject, "\n".join(lines), html_body=html_body)
+    log(msg)
+
+
+def _email_eod_summary(ny_now, phase23_doc):
+    c = (phase23_doc or {}).get("counts") or {}
+    items = (phase23_doc or {}).get("items") or []
+    trig = [it for it in items if it.get("entry_status") == "triggered"]
+    subject = f"[Day Trader] EOD Summary ({ny_now.strftime('%Y-%m-%d')}): {c.get('triggered', 0)} ORB Triggers"
+    lines = [
+        f"End-of-Day Summary ({ny_now.strftime('%Y-%m-%d %H:%M ET')})",
+        f"Triggered: {c.get('triggered', 0)} / {c.get('us_candidates', 0)} US candidates "
+        f"(Positive TM edge: {c.get('positive_edge', 0)})",
+        f"Dashboard: {DASHBOARD_URL}",
+        "",
+    ]
+    for it in trig[:20]:
+        mc = ((it.get("timemachine") or {}).get("mc") or {})
+        p = it.get("plan") or {}
+        lines.append(
+            f"- {it['symbol']}: entry ${p.get('entry')} ({p.get('entry_time')}), "
+            f"TM avg_R={mc.get('avg_R')}, p_target={mc.get('p_target')}"
+        )
+    ok, msg = mailer_mod.send_email(subject, "\n".join(lines))
+    log(msg)
+
+
+# ------------------------------------------------------------------ US-ET Cron Dispatcher
+
+def run_cron_tick(now_utc=None, push=True, send_mail=True):
+    """Run from Linux cron every 5 minutes; routes work purely on US Eastern Time."""
+    os.makedirs(os.path.dirname(CRON_LOCK_PATH), exist_ok=True)
+    with open(CRON_LOCK_PATH, "w") as lock_fh:
+        try:
+            fcntl.flock(lock_fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            log("cron-tick: another instance is already running, skipping.")
+            return 0
+
+        now_utc = now_utc or alerts_mod.parse_now(None)
+        ny_now = alerts_mod.to_eastern(now_utc)
+        d = ny_now.date()
+        d_str = d.isoformat()
+        ok_day, why = alerts_mod.trading_day(d)
+        if not ok_day:
+            return 0  # Weekend or NYSE holiday
+
+        sess = alerts_mod.session(d)
+        open_t, close_t = sess
+        t = ny_now.time()
+        early = d_str in alerts_mod.NYSE_EARLY_CLOSE
+        entry_cutoff = datetime.time(12, 30) if early else datetime.time(15, 30)
+        eod_t = datetime.time(13, 5) if early else datetime.time(16, 5)
+
+        state = read_json(CRON_STATE_PATH, {}) or {}
+        changed = False
+
+        # 1. Pre-market Phase 1 (>= 08:45 ET, once per trading day)
+        if t >= datetime.time(8, 45) and state.get("phase1_date") != d_str:
+            run_phase1(now_utc=now_utc, refresh_sec=False, push=push, send_mail=send_mail)
+            state["phase1_date"] = d_str
+            changed = True
+
+        # 2. Intraday Phase 2/3 + Time Machine (09:50 ET .. entry_cutoff, every ~10 minutes)
+        if datetime.time(9, 50) <= t <= entry_cutoff:
+            last_ts = float(state.get("last_phase23_ts") or 0)
+            now_ts = now_utc.replace(tzinfo=datetime.timezone.utc).timestamp()
+            if now_ts - last_ts >= 480:  # >= 8 min since last run (absorbs GitHub Actions cron jitter)
+                run_phase23(now_utc=now_utc, force=False, push=push, send_mail=send_mail)
+                state["last_phase23_ts"] = now_ts
+                state["last_phase23_date"] = d_str
+                changed = True
+
+        # 3. Late-session alerts check (entry_cutoff .. close_t, catches 15:55 flat-by & stops/targets)
+        elif entry_cutoff < t <= close_t:
+            check_alerts_now(now_utc=now_utc, send_mail=send_mail)
+
+        # 4. End-of-day wrap (>= eod_t, once per trading day)
+        if t >= eod_t and state.get("eod_date") != d_str:
+            p23 = run_phase23(now_utc=now_utc, force=True, push=push, send_mail=False)
+            if send_mail and p23:
+                _email_eod_summary(ny_now, p23)
+            state["eod_date"] = d_str
+            changed = True
+
+        if changed:
+            write_json(CRON_STATE_PATH, state)
+        return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Automated Day Trader pipeline & US-ET cron runner.")
+    sub = ap.add_subparsers(dest="cmd")
+
+    for name in ("phase1", "phase23", "alerts-only", "cron-tick"):
+        p = sub.add_parser(name)
+        p.add_argument("--now", help='Override clock ("YYYY-MM-DD HH:MM" New York or ISO Z)')
+        p.add_argument("--no-push", action="store_true", help="Do not git commit/push to GitHub")
+        p.add_argument("--no-email", action="store_true", help="Do not send Gmail notifications")
+        if name == "phase1":
+            p.add_argument("--refresh-sec", action="store_true", help="Force refresh SEC XBRL metrics")
+        if name == "phase23":
+            p.add_argument("--force", action="store_true", help="Run even when market is closed")
+
+    a = ap.parse_args(argv)
+    if not a.cmd:
+        ap.print_help()
+        return 1
+
+    now_utc = alerts_mod.parse_now(a.now) if a.now else None
+    push = not a.no_push
+    send_mail = not a.no_email
+
+    if a.cmd == "phase1":
+        run_phase1(now_utc=now_utc, refresh_sec=a.refresh_sec, push=push, send_mail=send_mail)
+        return 0
+    if a.cmd == "phase23":
+        run_phase23(now_utc=now_utc, force=a.force, push=push, send_mail=send_mail)
+        return 0
+    if a.cmd == "alerts-only":
+        check_alerts_now(now_utc=now_utc, send_mail=send_mail)
+        return 0
+    if a.cmd == "cron-tick":
+        return run_cron_tick(now_utc=now_utc, push=push, send_mail=send_mail)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

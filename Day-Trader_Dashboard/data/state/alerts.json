@@ -1,0 +1,16 @@
+{
+  "rung": {
+    "msft-plan-target": "2026-12-18T20:00:00Z",
+    "intc-plan-target": "2026-12-18T20:00:00Z",
+    "asml-plan-target": "2026-12-18T20:00:00Z",
+    "txn-plan-target": "2026-12-18T20:00:00Z",
+    "pins-plan-stop": "2026-12-18T20:00:00Z",
+    "nvda-plan-target": "2026-12-18T20:00:00Z",
+    "brk.b-plan-target": "2026-12-18T20:00:00Z",
+    "panw-plan-stop": "2026-12-18T20:00:00Z",
+    "rtx-plan-target": "2026-12-18T20:00:00Z",
+    "gd-plan-target": "2026-12-18T20:00:00Z",
+    "f-plan-target": "2026-12-18T20:00:00Z"
+  },
+  "last_check": "2026-12-18T20:00:00Z"
+}
