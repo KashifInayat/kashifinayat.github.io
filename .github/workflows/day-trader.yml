@@ -62,6 +62,7 @@ jobs:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         run: |
+          echo "Secret check -> SMTP_USER: $([ -n "${SMTP_USER:-}" ] && echo set || echo EMPTY), SMTP_TO: $([ -n "${SMTP_TO:-}" ] && echo set || echo EMPTY), SMTP_PASSWORD: $([ -n "${SMTP_PASSWORD:-}" ] && echo set || echo EMPTY), SEC_USER_AGENT: $([ -n "${SEC_USER_AGENT:-}" ] && echo set || echo EMPTY)"
           if [ -z "${SEC_USER_AGENT:-}" ] && [ -n "${SMTP_USER:-}" ]; then
             export SEC_USER_AGENT="DayTraderDashboard ${SMTP_USER}"
           fi
