@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-20T04:45:47Z",
+  "as_of": "2026-12-20T11:44:21Z",
   "pelosi_2026": [
     {
       "doc_id": "20037991",
@@ -914,20 +914,8 @@
       "year": 2026,
       "filed": "2026-11-05",
       "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20035662.pdf"
-    },
-    {
-      "doc_id": "20035765",
-      "type": "P",
-      "type_name": "Periodic Transaction Report",
-      "last": "Kelly",
-      "first": "Mike",
-      "name": "Hon. Mike Kelly",
-      "district": "PA16",
-      "year": 2026,
-      "filed": "2026-11-04",
-      "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20035765.pdf"
     }
   ],
-  "since": "2026-11-04",
+  "since": "2026-11-05",
   "note": "Public STOCK Act Periodic Transaction Reports from the U.S. House Clerk (disclosed within 30-45 days of trades; amounts are ranges)."
 }
