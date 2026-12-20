@@ -169,6 +169,19 @@ When you pick one stock from the dashboard and decide to plan an actual trade wi
 | **Bracket Order** | One entry order paired with a `take_profit_limit_price` and `stop_loss_stop_price` (OCO — one cancels the other). | Automates both exit boundaries at the broker once filled. |
 | **PASS / BLOCK (`trader-risk`)** | Mandatory pre-order gate checking stop presence, max loss per trade, daily loss limit, max trades/day, entry window (`09:45–15:30` ET), blocked tickers, and cash buffer. | Protects you from overtrading and revenge trading. Only exits (closing what you hold) bypass daily limits. |
 
+### G. Phase 2/3 Tab, Time Machine Fan Chart & Automated Pipeline
+
+| Term | Meaning | How It Helps You Trade |
+| --- | --- | --- |
+| **Phase 2/3 US Candidates (`phase23_data.json`)** | All US-listed stocks selected by Phase 1 `Scanner Hits`. Non-US listings (`.DE`, `.PA`, `.L`, `.MC`, `.F`, etc.) are listed under *Excluded* because they trade outside NYSE `09:30–16:00` ET. | Automatically narrows the 96-company catalog down to actionable US intraday ORB setups. |
+| **`TRIGGERED` / `WAITING` / `EXPIRED`** | `TRIGGERED` = completed 5m bar after `09:45` ET closed above the 15m OR high; `WAITING` = below OR high with live distance %; `EXPIRED` = no trigger by `15:30` ET (`12:30` on early closes). | Confirms actual bar-close breakouts instead of chasing wicks. |
+| **Projected Plan (`proj`)** | While `WAITING` after `09:45` ET, displays projected Entry (`ORH + $0.01`), `or-mid` Stop, `2R` Target, and 60-day historical ORB backtest. | Lets you review risk/reward levels before a breakout fires. |
+| **Time Machine Fan Chart (SVG)** | Plots 10,000 Monte Carlo replay quantiles from entry to `flat_by`: outer shaded band = `P5–P95` (90% range), inner band = `P25–P75` (middle 50%), solid blue line = Median (`P50`), dashed lines = `TGT` / `ENT` / `STP`. | Visualizes the expected intraday price cone relative to your stop and 2R target. |
+| **Outcome Breakdown & `Avg R`** | `Target First %` vs `Stop First %` vs `Neither %` (still open at `flat_by`), `Green %` (target first or above entry at `flat_by`), and mean `Avg R` across all 10,000 paths. | Compares real target odds against break-even (`1 / (1 + R)`, `33.3%` at `2R`) to filter out negative-expectancy setups. |
+| **Time Machine Verdict** | Gap between `Target / (Target + Stop)` and break-even: `< 5 pts` = Close to break-even/coin flip, `5–15 pts` = Leans toward target/stop, `>= 15 pts` = Strongly toward target/stop. | One-line edge indicator (`TM +EV` filter chip highlights positive `Avg R` setups). |
+| **60-Day Historical ORB Backtest** | Re-runs the exact 15m ORB + `or-mid` stop + `2R` target rule across up to 60 full 78-bar NYSE sessions (`Insufficient 5m data` appears for sparse OTC tickers with `< 20` full sessions). | Grounds the Monte Carlo simulation in real recent session outcomes. |
+| **Automated US-ET Cron & Gmail Alerts** | `dashboard/pipeline.py cron-tick` runs Mon–Fri on US Eastern Time (handling EST/EDT, NYSE holidays, and 1:00 p.m. early closes): `08:45 ET` Phase 1, `09:50–15:30 ET` Phase 2/3 every ~10 min, `15:31–16:00 ET` stop/target/`15:55` flat-by checks, `16:05 ET` EOD wrap. | Syncs & pushes `Day-Trader_Dashboard/data/` to GitHub Pages and emails Phase 1 summaries, new ORB triggers with Time Machine odds, and stop/target/flat-by alerts via `~/.config/day-trader-skill/email.env`. |
+
 ---
 
 ## 3. Daily Trading Playbook: How to Use This Dashboard

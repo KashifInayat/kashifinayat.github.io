@@ -614,6 +614,20 @@ function renderGuide() {
         ["PASS / BLOCK (trader-risk)", "Hard pre-trade check on stop, max loss, daily loss, max trades/day, time window, and cash.", "Prevents overtrading and emotional sizing mistakes."],
       ],
     },
+    {
+      id: "g-phase23",
+      title: "G. Phase 2/3, Time Machine Fan Chart & Daily Cron Automation",
+      rows: [
+        ["Phase 2/3 US Candidates", "All US-listed stocks selected by Phase 1 Scanner Hits (non-US listings such as .DE, .PA, .L, .MC, .F are logged under Excluded because they trade outside NYSE 09:30–16:00 ET).", "Automatically narrows the 96-company universe down to actionable US intraday ORB setups."],
+        ["TRIGGERED / WAITING / EXPIRED", "TRIGGERED = completed 5m bar after 09:45 ET closed above 15m OR high; WAITING = below OR high with live distance %; EXPIRED = no trigger by 15:30 ET (12:30 on early closes).", "Confirms actual bar-close breakouts instead of chasing wicks."],
+        ["Projected Plan (proj)", "While WAITING after 09:45 ET, shows projected Entry (ORH + $0.01), or-mid Stop, and 2R Target plus 60-day historical ORB backtest.", "Lets you prepare stop/target levels before the breakout fires."],
+        ["Time Machine Fan Chart (SVG)", "Plots 10,000 Monte Carlo replay quantiles from entry to flat-by: outer shaded band = P5–P95 (90% range), inner band = P25–P75 (middle 50%), solid blue line = Median (P50), dashed lines = TGT / ENT / STP.", "Visualizes expected intraday price cone relative to your stop and 2R target."],
+        ["TM Target / Stop / Neither / Green %", "Target First % vs Stop First % vs Neither (still open at flat-by). Green % = target first or finishing above entry at flat-by. Avg R = mean R-multiple across all 10,000 paths.", "Compares real target odds against break-even (1 / (1 + R), 33.3% at 2R) to spot +EV vs coin-flip setups."],
+        ["Time Machine Verdict", "Gap between Target/(Target+Stop) and break-even: <5 pts = Close to break-even/coin flip, 5–15 pts = Leans toward target/stop, >=15 pts = Strongly toward target/stop.", "One-line edge filter so you focus on +EV setups and skip negative-expectancy charts."],
+        ["60-Day Historical ORB Backtest", "Re-runs the exact 15m ORB + or-mid stop + 2R target rule across up to 60 past full 78-bar NYSE sessions (Insufficient 5m data shown for sparse OTC tickers with <20 full sessions).", "Shows real historical hit rate, stop-outs, and average R alongside the Monte Carlo simulation."],
+        ["Automated US-ET Cron & Gmail Alerts", "Linux cron runs Mon–Fri on US Eastern Time (handling EST/EDT, weekends, NYSE holidays, and 1:00 p.m. early closes): 08:45 ET Phase 1, 09:50–15:30 ET Phase 2/3 every ~10m, 15:31–16:00 ET stop/target/15:55 flat-by alerts, 16:05 ET EOD wrap.", "Updates GitHub Pages data automatically and emails Phase 1 summaries, new ORB triggers with Time Machine odds, and stop/target/flat-by alerts."],
+      ],
+    },
   ];
 
   const pipeHtml = pipeline
@@ -668,6 +682,7 @@ function renderGuide() {
         <a href="#g-analyst">D. SEC Financials</a>
         <a href="#g-pelosi">E. Congress PTRs</a>
         <a href="#g-exec">F. Execution &amp; Risk</a>
+        <a href="#g-phase23">G. Phase 2/3 &amp; Automation</a>
         <a href="#g-playbook">Daily Trading Playbook</a>
       </aside>
       <div class="guide-content">
@@ -684,8 +699,8 @@ function renderGuide() {
             <li><strong>Filter Technical Setups:</strong> Click <code>Scanner Hits</code>, <code>20D Breakout</code>, or <code>Moving &gt;=3%</code> to narrow 96 names down to active charts.</li>
             <li><strong>Screen Out Traps (News &amp; 8-Ks):</strong> Click a stock to open its drawer. Check for <code>! IMPORTANT 8-K</code>, upcoming <code>earnings</code>, <code>capital</code> offerings, or <code>regulatory</code> risk. Never trust a chart blind to news.</li>
             <li><strong>Check Fundamental Health:</strong> Review <code>TTM Revenue</code>, <code>Rev YoY %</code>, and margins in <em>SEC Financials</em>. Avoid holding day trades overnight into an earnings report.</li>
-            <li><strong>Confirm Intraday Trigger &amp; Plan Exits:</strong> On your chosen ticker, run <code>/trader-entry</code> (wait for a closed bar after 09:45 ET), then <code>/trader-exit</code> (set stop, 1R/2R target, and 15:55 ET flat-by time).</li>
-            <li><strong>Reality-Check &amp; Size Risk:</strong> Run <code>/trader-timemachine</code> (10,000 replays + 60-day history), <code>/trader-budget</code> (whole shares capped by max dollar loss), and <code>/trader-risk</code> (PASS/BLOCK). Only execute via <code>/trader-broker</code> in paper mode after reviewing the ticket, and monitor with <code>/trader-alerts</code>.</li>
+            <li><strong>Review Automated Phase 2/3 &amp; Time Machine Tab:</strong> After <code>09:50 ET</code>, open the <em>Phase 2/3 &amp; Time Machine</em> tab (or check your Gmail trigger alerts). Sort/filter by <code>Triggered</code> or <code>TM +EV</code> and click a row to inspect the SVG Fan Chart, <code>Avg R</code>, Verdict, and 60-day historical ORB trades.</li>
+            <li><strong>Size Risk &amp; Execute Carefully:</strong> For top +EV setups, run <code>/trader-budget</code> (whole shares capped by max dollar loss) and <code>/trader-risk</code> (PASS/BLOCK). Only execute via <code>/trader-broker</code> in paper mode after reviewing the ticket, and let <code>/trader-alerts</code> watch stop, target, and <code>15:55 ET</code> flat-by.</li>
           </ol>
         </div>
       </div>
