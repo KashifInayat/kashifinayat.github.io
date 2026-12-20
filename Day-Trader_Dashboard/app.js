@@ -936,7 +936,7 @@ function renderPhase23() {
         ? `<span class="${mc.avg_R >= 0 ? "pos" : "neg"}">${mc.avg_R >= 0 ? "+" : ""}${mc.avg_R.toFixed(3)}R</span>`
         : `<span class="muted">--</span>`;
       const histStr = hist?.triggered
-        ? `${hist.target}/${hist.triggered} (${hist.avg_R >= 0 ? "+" : ""}${hist.avg_R.toFixed(2)}R)`
+        ? `${hist.target}/${hist.triggered} (${hist.avg_R != null ? (hist.avg_R >= 0 ? "+" : "") + hist.avg_R.toFixed(2) + "R" : "--"})`
         : hist?.sessions
           ? `0/${hist.sessions}`
           : "--";
@@ -1275,7 +1275,7 @@ async function loadDashboard(username) {
   document.getElementById("loginView").hidden = true;
   document.getElementById("dashboardView").hidden = false;
 
-  const res = await fetch("./data/dashboard_data.json");
+  const res = await fetch(`./data/dashboard_data.json?t=${Date.now()}`, { cache: "no-store" });
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}`);
   }
