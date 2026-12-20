@@ -1,0 +1,208 @@
+# Day Trader Skill — Dashboard & Trading Manual
+
+A complete reference to every term, metric, setup rule, and skill output shown in the **Day Trader Skill Dashboard**, plus how to use this information responsibly in a structured trading workflow.
+
+> **Important Notice:** This toolkit is educational software that reads public market, SEC, and congressional data and performs arithmetic. **It is not financial advice.** Most people who day trade lose money. Nothing here predicts future prices or guarantees a profit. Paper trading (`"paper": true`) is the default.
+
+---
+
+## Launching the Dashboard
+
+From the repository root, start the standard-library HTTP server:
+
+```bash
+python3 dashboard/server.py
+```
+
+Then open **http://127.0.0.1:8080** in your browser (press `Ctrl+C` to stop).
+
+Optional flags:
+- `--host` — bind address (default: `127.0.0.1`)
+- `--port` — bind port (default: `8080`)
+
+Example on a custom port:
+
+```bash
+python3 dashboard/server.py --port 8888
+```
+
+---
+
+## 1. How the 11 Skills Fit Together
+
+The system is built as a step-by-step pipeline where each skill produces data for the next step:
+
+```text
+1. trader-scanner      (Find charts matching technical rules -> watchlist.json)
+        ↓
+2. trader-news         (Check headlines, % moves, and SEC 8-K filings -> state/news.json)
+        ↓
+3. trader-analyst      (Check SEC quarterly financials, margins, and earnings context -> metrics.json)
+        ↓
+4. trader-entry        (Wait for a completed bar to confirm the breakout -> entry.json)
+        ↓
+5. trader-exit         (Set entry, stop-loss, target, and flat-by time BEFORE entering -> plan.json)
+        ↓
+6. trader-timemachine  (Replay 10,000 simulated days + 60-day history -> timemachine.json)
+        ↓
+7. trader-budget       (Calculate whole shares inside max-loss and cash limits -> orders.json)
+        ↓
+8. trader-risk         (Enforce daily loss, R:R, and time-window rules: PASS or BLOCK -> state/risk.json)
+        ↓
+9. trader-broker       (Show order ticket; requires explicit "yes" + broker approval -> state/broker.json)
+        ↓
+10. trader-alerts      (Watch stop, target, and 15:55 ET flat-by exit -> prices.json, alerts.json)
+
+Supporting intelligence:
+11. trader-pelosi      (Track House Clerk STOCK Act Periodic Transaction Reports -> pelosi_index.json)
+```
+
+Your dashboard currently aggregates the **5 data-gathering skills** (`trader-scanner`, `trader-alerts`, `trader-news`, `trader-analyst`, and `trader-pelosi`) across your 96 tracked company entries.
+
+---
+
+## 2. Dashboard Glossary: Every Term Explained
+
+### A. Quote & Price Terms (`trader-alerts`)
+
+| Term | Meaning | How It Helps You Trade |
+| --- | --- | --- |
+| **Last Price** | Latest delayed price reported by Yahoo Finance (`USD`, `EUR`, `GBP`, `GBp`, `CHF`). | Gives a quick reference level for the stock. **Note:** Yahoo quotes are free, unofficial, and delayed—always verify live bid/ask on your broker before placing an order. |
+| **1D Change %** | Percentage difference between `Last Price` and `prev_close` (the prior session's close). | Shows today's relative strength or weakness compared to peers in the same sector. |
+| **MOVING (`>= 3%`)** | Automatic flag applied when a stock moves **3.0% or more** up or down from its previous close. | High-momentum moves carry both opportunity and elevated risk (wider spreads, sudden reversals). Check **News & 8-Ks** immediately whenever a ticker is `MOVING`—especially if it is moving with no obvious headline. |
+| **Exchange / Currency** | Listing exchange (e.g., `NMS` Nasdaq, `NYQ` NYSE, `GER` Xetra, `PAR` Paris, `LSE` London, `EBS` Swiss) and quote currency. Note: `GBp` on London (`BA.L`) is **pence** (100 GBp = £1.00). | Prevents currency or exchange-hours confusion. The scanner's intraday ORB and `trader-risk` session rules follow **NYSE New York time (ET)**. |
+| **NYSE Clock** | Current New York market status (`OPEN` or `closed`, session hours `09:30–16:00` ET, early closes at `13:00` ET, and NYSE holidays). | Ensures you only plan day-trade entries during liquid market hours and flatten positions before the close. |
+
+---
+
+### B. Chart Scanner Terms (`trader-scanner`)
+
+The scanner reads daily closing prices from the last ~3 months and computes technical indicators. **A matched rule means a chart fits a mathematical pattern—not that the stock is a "buy" or a "winner."**
+
+| Term | Formula / Definition | How It Helps You Trade |
+| --- | --- | --- |
+| **30D Trend (Sparkline)** | Line chart of the last 30 completed daily closing prices (green if latest close >= 30 days ago, red if lower). | Lets you spot uptrends, downtrends, or sideways consolidations at a glance before inspecting individual charts. |
+| **RSI-14** | **Wilder's 14-day Relative Strength Index** (`0` to `100`), computed on daily closes. | Measures momentum and short-term stretch:<br>• **`< 30` (Oversold):** Stock has dropped sharply relative to recent sessions (potential bounce watch, or falling knife—check news first).<br>• **`30–70` (Neutral):** Normal trading range.<br>• **`> 70` (Strong / Overbought):** Strong uptrend, but may be extended for chasing late entries. |
+| **20D MA (`ma20`)** | Simple average of the last 20 daily closing prices. | Widely watched short-term trend baseline. Stocks trading above a rising 20D MA are generally in short-term uptrends. |
+| **20D High (`high20`)** | Highest daily closing price over the 20 sessions *prior* to the latest close. | Key resistance reference. Breaking above `high20` shows buyers absorbing prior supply. |
+| **10D Run % (`run_pct`)** | Percentage price change over the 10 sessions immediately preceding the last 5 sessions (`close[-6] / close[-16] - 1`). | Identifies stocks that recently had a strong impulse rally (`> +10%`) before pausing. |
+| **5D Range % (`range5_pct`)** | `(max_5d - min_5d) / last_close` across the last 5 closes. | Measures how tightly price is coiling. Tight ranges (`< 5%`) after a strong run can precede a continuation move. |
+
+#### The 5 Daily Scanner Setup Tags
+
+1. **`20D Breakout` (`breakout_20d`)** — The latest daily close is higher than every close in the prior 20 sessions.
+   *Use:* Identifies stocks making 1-month closing highs (momentum continuation watch).
+2. **`Bull Flag` (`bull_flag`)** — Price gained `> 10%` during the prior 10-day impulse (`run_pct > 10%`) and then consolidated within a tight `< 5%` band over the last 5 closes (`range5_pct < 5%`).
+   *Use:* Classic momentum-pause setup; traders look for a breakout above the 5-day consolidation.
+3. **`Reclaim MA20` (`reclaim_ma20`)** — Yesterday's close was below the 20-day moving average, and the latest close finished back above it.
+   *Use:* Signals a potential shift from pullback back to short-term trend support.
+4. **`Oversold` (`oversold`)** — `RSI-14 < 30`.
+   *Use:* Highlights heavily beaten-down names. Never assume "oversold means cheap"—check SEC 8-Ks and earnings news first to make sure there is no structural impairment.
+5. **`Oversold Bounce` (`oversold_bounce`)** — `RSI-14` was below `30` yesterday, and today's session closed higher than yesterday.
+   *Use:* Early sign that selling pressure may be easing after an oversold stretch.
+
+#### Intraday Concept: Opening-Range Breakout (ORB)
+When running `trader-scanner` (`orb`) or `trader-entry` during live US market hours:
+- **Opening Range (`OR`):** High and low of the first 15 minutes (`09:30`, `09:35`, and `09:40` 5-minute bars).
+- **Trigger Rule:** Only a **completed** bar that *closes* above the opening-range high triggers an entry. A mid-bar price spike (wick) does **not** count until the bar closes.
+
+---
+
+### C. News & SEC 8-K Terms (`trader-news`)
+
+A chart can look textbook and still gap against you on an earnings announcement, secondary offering, or regulatory headline.
+
+| Term | Meaning | How It Helps You Trade |
+| --- | --- | --- |
+| **Headlines (Yahoo RSS)** | Recent financial news articles linked to the ticker, timestamped and de-duplicated. | Remember: **headlines are leads, not facts.** Always open and read the source link before acting. |
+| **News Tags** | Auto-classified keywords:<br>`earnings`, `analyst`, `deal`, `legal`, `capital`, `people`, `risk`, `halt`, `regulatory`, `macro`. | Lets you filter immediately for catalyst types. Watch out especially for **`earnings`**, **`halt`**, **`capital`** (share offerings/dilution), **`legal`**, and **`regulatory`**. |
+| **SEC Form 8-K** | Official current report filed with the SEC when a material event occurs. | **Filings beat headlines.** If a news headline and an 8-K disagree, the 8-K is what the company legally reported. |
+| **`! IMPORTANT 8-K`** | Marks high-impact SEC 8-K item codes:<br>• `2.02`: Results of Operations (Earnings)<br>• `5.02`: Officer / Director change (CEO/CFO)<br>• `2.06`: Material impairment<br>• `3.01`: Delisting notice<br>• `4.02`: Prior financials no longer reliable (restatement)<br>• `1.03`: Bankruptcy<br>• `1.05`: Cybersecurity incident | Mandatory red/yellow-flag review before taking any trade in that ticker. |
+
+---
+
+### D. SEC Financials / Earnings Analyst Terms (`trader-analyst`)
+
+Reads official **SEC EDGAR XBRL** (`CIK`) facts from `10-Q` (quarterly) and `10-K` (annual) filings.
+
+| Term | Meaning | How It Helps You Trade |
+| --- | --- | --- |
+| **CIK** | Central Index Key — the company's unique 10-digit SEC identifier. | Links directly to official US regulatory filings. |
+| **TTM Revenue / Net Income / EPS** | **Trailing Twelve Months** — sum of the last 4 reported quarters. | Shows actual scale and profitability over a full annual cycle without seasonal distortion. |
+| **Rev YoY / Net Inc YoY / EPS YoY** | Year-over-Year percentage change compared against the **same quarter a year earlier** (not just last quarter). | Prevents misreading seasonal businesses (e.g., Q4 retail spikes vs Q1). Accelerating YoY revenue and EPS growth supports strong momentum setups. |
+| **Gross Margin %** | `(Revenue - Cost of Goods Sold) / Revenue`. | Measures pricing power and product profitability. Sudden margin compression often explains why a stock sells off after an earnings beat. |
+| **Operating Margin %** | `Operating Income / Revenue`. | Core business profitability after R&D and SG&A expenses. |
+| **Net Margin %** | `Net Income / Revenue`. | Bottom-line profitability. **Watch out:** if `Net Margin > Operating Margin`, one-off non-operating gains (e.g., investment markups or tax items) boosted net income. |
+| **`derived` Quarter (Q4)** | Companies file an annual `10-K` instead of a Q4 `10-Q`, so Q4 is computed as `10-K minus (Q1 + Q2 + Q3)`. | Marks Q4 figures transparently as derived (and derived EPS is approximate). |
+| **Foreign / IFRS Issuers** | Non-US companies filing Form `20-F` under IFRS (e.g., `TSM`, `ASML`, `SAP`, `SHEL`, `BABA`, `TM`, `RACE`, `STM`) or newly listed companies may show `--` for SEC XBRL metrics. | Signals that you should inspect their annual/semi-annual IR releases or `20-F` filings rather than assuming missing SEC US-GAAP tags means missing revenue. |
+
+**Why fundamentals matter for day traders:** Knowing whether a company reports earnings this week protects you from holding through an overnight gap that can jump right past a stop-loss order.
+
+---
+
+### E. Congress PTR Terms (`trader-pelosi`)
+
+Tracks **Periodic Transaction Reports (PTRs)** filed publicly with the U.S. House Clerk under the **STOCK Act**.
+
+| Term | Meaning | How It Helps You Trade |
+| --- | --- | --- |
+| **PTR (`Doc ID`)** | Official House Clerk filing PDF for trades over `$1,000`. | Primary source document—far more reliable than third-party social trackers, which sometimes shift trade dates. |
+| **Disclosure Delay (30–45 Days)** | Lawmakers have up to 30 days after learning of a trade (and at most 45 days after the trade date) to file. | **Fast is not early.** A PTR tells you what a member (or spouse `SP` / joint `JT` / child `DC`) traded weeks ago. Treat it as a prompt to inspect the chart today—not a signal to blindly copy. |
+| **Amount Ranges** | Disclosed in bands (e.g., `$1,000,001 - $5,000,000`), never exact dollar amounts. | Gives rough conviction scale without over-interpreting exact share counts. |
+
+---
+
+### F. Trade Execution & Risk Terms (Skills 4–10)
+
+When you pick one stock from the dashboard and decide to plan an actual trade with the agent, these terms govern execution:
+
+| Term | Meaning | Why It Exists |
+| --- | --- | --- |
+| **Entry (`trader-entry`)** | Exact trigger price from the first **closed** bar above the opening-range high (or target level). | Stops impulsive chasing mid-candle. |
+| **Stop-Loss (`trader-exit`)** | Price where the trade idea has failed (`or-mid` = midpoint of opening range, `or-low` = range low, `pct:X`, `atr:K`, or `price:X`). | **Defined before entry.** Note: a stop is an order plan, not a guarantee—fast markets or gaps can fill worse than your stop price. |
+| **Risk per Share** | `Entry Price - Stop Price` (long-side only in v2). | Exact dollar loss per share if filled at the stop. |
+| **Target & `R` (`1R`, `2R`)** | Profit target expressed as multiples of risk (`Target = Entry + R × Risk_per_share`). `2R` means aiming for $2 per $1 risked. | Frames every trade objectively around risk-adjusted payoff. |
+| **Reward:Risk (`R:R`)** | `(Target - Entry) / (Entry - Stop)`. | `trader-risk` blocks trades below your `min_reward_risk` (default `1.0`). |
+| **Flat By (`15:55` ET)** | Hard exit cutoff 5 minutes before the NYSE 16:00 close (`12:55` on 13:00 early closes). | Prevents day trades from turning into accidental overnight holds exposed to after-hours news/earnings gaps. |
+| **Time Machine (`trader-timemachine`)** | 10,000 Monte Carlo replays built from the stock's own last 60 days of 5-minute bars + historical replay of the same setup rule. | Reality-checks whether your `R:R` and stop placement actually have favorable historical odds (`break-even = 1 / (1 + R)`, e.g. `50%` at `1R`, `33%` at `2R`). |
+| **Position Sizing (`trader-budget`)** | Whole shares = minimum of 4 limits:<br>1. `max_loss_per_trade_usd / risk_per_share`<br>2. `(budget × max_position_pct) / entry`<br>3. `max_order_usd / entry`<br>4. `(cash - cash_buffer) / entry` | Guarantees a wide stop automatically forces fewer shares (or a refusal) so one bad trade never wrecks your account. |
+| **Bracket Order** | One entry order paired with a `take_profit_limit_price` and `stop_loss_stop_price` (OCO — one cancels the other). | Automates both exit boundaries at the broker once filled. |
+| **PASS / BLOCK (`trader-risk`)** | Mandatory pre-order gate checking stop presence, max loss per trade, daily loss limit, max trades/day, entry window (`09:45–15:30` ET), blocked tickers, and cash buffer. | Protects you from overtrading and revenge trading. Only exits (closing what you hold) bypass daily limits. |
+
+---
+
+## 3. Daily Trading Playbook: How to Use This Dashboard
+
+### Step 1: Pre-Market & Morning Scan (10–15 minutes)
+1. Open the **Companies & Screener** tab and scan the **Category Cards** (`CPU_GPU`, `Memories`, `Semicon`, `EDA`, `Automobile`, `Software`, `Malls/Pumps`) to see which sectors are leading or lagging today.
+2. Click the **`Scanner Hits`** or **`20D Breakout`** filter chips (or open the **Scanner Setups** tab) to see which tickers triggered technical setups (`breakout_20d`, `bull_flag`, `reclaim_ma20`, `oversold_bounce`).
+3. Sort by **1D Change** or filter **`Moving >= 3%`** to spot unusual momentum.
+
+### Step 2: Filter Out Traps with News & SEC Fundamentals
+1. Click any candidate row to open its **Company Detail Drawer** (or check the **News & 8-Ks** tab).
+2. Look for **`! IMPORTANT 8-K`** badges or **`earnings` / `capital` / `halt` / `regulatory`** tags:
+   - Is the company reporting earnings today or this week? (Avoid holding overnight across earnings.)
+   - Did a stock jump or drop on an M&A deal, secondary offering, or guidance cut?
+3. Check the **SEC Financials** section in the drawer (or the **SEC Financials** tab):
+   - Are `TTM Revenue` and `Rev YoY` growing?
+   - Are `Gross %`, `Operating %`, and `Net %` margins healthy and positive?
+4. Optionally check **Congress PTRs** (`trader-pelosi`) to see recent House Clerk disclosures (remembering the 30–45 day reporting lag).
+
+### Step 3: Plan One Trade Through the Agent (Never Skip Risk Checks)
+Once you narrow your watchlist down to **1–2 clean setups**, ask the agent to run the execution pipeline on that ticker:
+1. `/trader-entry TICKER` — Wait for a completed 5-minute bar close above the opening range (after `09:45` ET).
+2. `/trader-exit` — Set stop (`or-mid` or `or-low`), target (`1R` or `2R`), and `flat_by` (`15:55` ET).
+3. `/trader-timemachine` — Run 10,000 replays + 60-day history check; skip setups that look like coin flips or worse.
+4. `/trader-budget` — Size whole shares strictly to your max dollar risk per trade.
+5. `/trader-risk` — Confirm **PASS** against your daily limits.
+6. `/trader-broker` — Review the paper-account bracket ticket and explicitly type `yes` only if you want to place it.
+7. `/trader-alerts` — Monitor stop, target, and the `15:55` ET flat-by reminder.
+
+---
+
+## 4. Safety Checklist
+
+- **Paper first:** Keep `"paper": true` in `trader/config.json` and paper API keys in Alpaca until you have verified the workflow end-to-end.
+- **No automatic trading:** Nothing in this pack can submit an order without a fresh `trader-risk` PASS, your explicit typed `yes` in chat, and your final tool-approval click.
+- **Respect the clock:** No new day-trade entries before `09:45` ET or after `15:30` ET; flatten open day trades by `15:55` ET (`12:55` ET on early closes).
+- **Verify live prices at your broker:** Free Yahoo quotes can lag and are not tick-by-tick execution prices.

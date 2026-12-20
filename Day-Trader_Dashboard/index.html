@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day Trader Skill Dashboard</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="loginView" class="login-shell">
+    <form class="login-card" id="loginForm">
+      <div class="login-brand">
+        <h1>Day Trader Skill Dashboard <span class="badge b-blue">v2</span></h1>
+        <p class="muted">Sign in to view market intelligence, scanner hits, news, and SEC filings.</p>
+      </div>
+      <div class="login-error" id="loginError" hidden></div>
+      <label class="field">
+        <span>Username</span>
+        <input id="loginUser" name="username" type="text" autocomplete="username" required />
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input id="loginPass" name="password" type="password" autocomplete="current-password" required />
+      </label>
+      <button type="submit" class="login-btn" id="loginSubmit">Sign In</button>
+    </form>
+  </div>
+
+  <div class="container" id="dashboardView" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <h1>Day Trader Skill Dashboard <span class="badge b-blue">v2</span></h1>
+        <div class="sub" id="subtitle">Loading skills data...</div>
+      </div>
+      <div class="topbar-actions">
+        <div class="clock-pill" id="marketClock">NYSE Clock: --</div>
+        <div class="user-pill">
+          <span id="userBadge">kinayat</span>
+          <button type="button" class="logout-btn" id="logoutBtn">Log out</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <nav class="tabs" id="tabBar">
+      <button class="tab-btn active" data-tab="overview">Companies &amp; Screener</button>
+      <button class="tab-btn" data-tab="scanner">Scanner Setups</button>
+      <button class="tab-btn" data-tab="news">News &amp; 8-Ks</button>
+      <button class="tab-btn" data-tab="analyst">SEC Financials</button>
+      <button class="tab-btn" data-tab="pelosi">Congress PTRs</button>
+      <button class="tab-btn" data-tab="files">Skill JSON Files</button>
+      <button class="tab-btn" data-tab="guide">Manual Guide</button>
+    </nav>
+
+    <main id="mainView"></main>
+
+    <footer class="disclaimer">
+      <strong>Note:</strong> Data generated from free public endpoints (Yahoo Finance delayed charts &amp; RSS, Nasdaq Trader symbol lists, SEC EDGAR XBRL &amp; filings, and U.S. House Clerk PTR disclosures). Education and tooling only — not financial advice.
+    </footer>
+  </div>
+
+  <div class="modal-backdrop" id="drawerBackdrop">
+    <div class="drawer" id="drawerBody"></div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

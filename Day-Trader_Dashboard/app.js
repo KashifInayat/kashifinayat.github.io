@@ -1,0 +1,999 @@
+let DATA = null;
+let ACTIVE_TAB = "overview";
+let ACTIVE_CAT = "ALL";
+let SEARCH_Q = "";
+let FILTER_CHIP = "all";
+let NEWS_TAG = "all";
+let SORT_KEY = "default";
+let SORT_DIR = "desc";
+let GUIDE_SEARCH = "";
+
+const SETUP_LABELS = {
+  breakout_20d: { label: "20D Breakout", cls: "b-green" },
+  bull_flag: { label: "Bull Flag", cls: "b-purple" },
+  reclaim_ma20: { label: "Reclaim MA20", cls: "b-blue" },
+  oversold: { label: "Oversold", cls: "b-red" },
+  oversold_bounce: { label: "Oversold Bounce", cls: "b-amber" },
+};
+
+function esc(s) {
+  return String(s ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function fmtPrice(val, currency = "USD") {
+  if (val == null || Number.isNaN(val)) return "--";
+  const symMap = { USD: "$", EUR: "€", GBP: "£", CHF: "CHF ", GBp: "GBp " };
+  const prefix = symMap[currency] || (currency ? currency + " " : "$");
+  const decimals = Math.abs(val) < 2 ? 4 : 2;
+  return `${prefix}${Number(val).toLocaleString(undefined, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  })}`;
+}
+
+function fmtCompact(val) {
+  if (val == null || Number.isNaN(val)) return "--";
+  const abs = Math.abs(val);
+  if (abs >= 1e12) return "$" + (val / 1e12).toFixed(2) + "T";
+  if (abs >= 1e9) return "$" + (val / 1e9).toFixed(2) + "B";
+  if (abs >= 1e6) return "$" + (val / 1e6).toFixed(1) + "M";
+  return "$" + Number(val).toLocaleString();
+}
+
+function fmtPct(val, plus = true) {
+  if (val == null || Number.isNaN(val)) return "--";
+  const sign = plus && val > 0 ? "+" : "";
+  return `${sign}${Number(val).toFixed(2)}%`;
+}
+
+function fmtVol(v) {
+  if (v == null || Number.isNaN(v)) return "--";
+  if (v >= 1e6) return (v / 1e6).toFixed(2) + "M";
+  if (v >= 1e3) return (v / 1e3).toFixed(1) + "K";
+  return String(v);
+}
+
+function sparkSVG(points, w = 96, h = 28) {
+  if (!points || points.length < 2) return `<span class="muted">--</span>`;
+  const vals = points.map((p) => p.close);
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+  const span = max - min || 1;
+  const coords = vals
+    .map((v, i) => {
+      const x = ((i / (vals.length - 1)) * (w - 4) + 2).toFixed(1);
+      const y = (h - 3 - ((v - min) / span) * (h - 6)).toFixed(1);
+      return `${x},${y}`;
+    })
+    .join(" ");
+  const up = vals[vals.length - 1] >= vals[0];
+  const stroke = up ? "#22c55e" : "#ef4444";
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block">
+    <polyline fill="none" stroke="${stroke}" stroke-width="1.6" points="${coords}" />
+  </svg>`;
+}
+
+function renderKPIs() {
+  const c = DATA.counts || {};
+  const movingCount = DATA.companies.filter((r) => r.quote?.moving).length;
+  const kpis = [
+    { label: "Companies", val: c.total_entries ?? 0, hint: `${c.unique_symbols ?? 0} unique symbols` },
+    { label: "Live Quotes", val: c.with_quotes ?? 0, hint: `${movingCount} moving >= 3%` },
+    { label: "Scanner Hits", val: c.with_scanner_signals ?? 0, hint: "daily close setups" },
+    { label: "News / 8-K (7d)", val: c.with_news_7d ?? 0, hint: "companies with items" },
+    { label: "SEC Financials", val: c.with_sec_metrics ?? 0, hint: "XBRL TTM metrics" },
+    { label: "Congress PTRs", val: c.recent_house_ptrs_45d ?? 0, hint: `${c.pelosi_2026_ptrs ?? 0} Pelosi in 2026` },
+  ];
+  document.getElementById("kpiGrid").innerHTML = kpis
+    .map(
+      (k) => `<div class="kpi">
+        <div class="label">${esc(k.label)}</div>
+        <div class="val">${esc(k.val)}</div>
+        <div class="hint">${esc(k.hint)}</div>
+      </div>`
+    )
+    .join("");
+}
+
+function filterCompanies() {
+  const q = SEARCH_Q.trim().toLowerCase();
+  let list = DATA.companies.filter((r) => {
+    if (ACTIVE_CAT !== "ALL" && r.category !== ACTIVE_CAT) return false;
+    if (FILTER_CHIP === "hits" && !(r.scanner?.setups?.length)) return false;
+    if (FILTER_CHIP === "moving" && !r.quote?.moving) return false;
+    if (FILTER_CHIP === "oversold" && !(r.scanner?.rsi != null && r.scanner.rsi < 30)) return false;
+    if (FILTER_CHIP === "breakout" && !(r.scanner?.setups || []).includes("breakout_20d")) return false;
+    if (FILTER_CHIP === "sec" && !r.analyst?.summary) return false;
+    if (FILTER_CHIP === "news" && !(r.news && r.news.length)) return false;
+    if (q) {
+      const hay = [
+        r.company,
+        r.symbol,
+        r.input_ticker,
+        r.yahoo_name,
+        r.category,
+        ...(r.news || []).map((n) => n.title),
+      ]
+        .join(" ")
+        .toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (SORT_KEY !== "default") {
+    const dir = SORT_DIR === "asc" ? 1 : -1;
+    list = [...list].sort((a, b) => {
+      const getVal = (r) => {
+        if (SORT_KEY === "symbol") return r.symbol || "";
+        if (SORT_KEY === "price") return r.quote?.price ?? -Infinity;
+        if (SORT_KEY === "change") return r.quote?.change_pct ?? -Infinity;
+        if (SORT_KEY === "rsi") return r.scanner?.rsi ?? -Infinity;
+        if (SORT_KEY === "rev") return r.analyst?.summary?.revenue_ttm ?? -Infinity;
+        if (SORT_KEY === "rev_yoy") return r.analyst?.summary?.revenue_growth_yoy ?? -Infinity;
+        if (SORT_KEY === "margin") return r.analyst?.summary?.net_margin ?? -Infinity;
+        if (SORT_KEY === "news") return (r.news || []).length;
+        return 0;
+      };
+      const va = getVal(a);
+      const vb = getVal(b);
+      if (typeof va === "string") return va.localeCompare(vb) * dir;
+      return (va - vb) * dir;
+    });
+  }
+  return list;
+}
+
+function renderSetupBadges(setups) {
+  if (!setups || !setups.length) return `<span class="muted">--</span>`;
+  return setups
+    .map((s) => {
+      const info = SETUP_LABELS[s] || { label: s, cls: "b-cat" };
+      return `<span class="badge ${info.cls}">${esc(info.label)}</span>`;
+    })
+    .join("");
+}
+
+function renderOverview() {
+  const cats = ["ALL", ...DATA.categories];
+  const catCards = cats
+    .map((cat) => {
+      const rows = cat === "ALL" ? DATA.companies : DATA.companies.filter((r) => r.category === cat);
+      const chgs = rows.map((r) => r.quote?.change_pct).filter((x) => x != null);
+      const avg = chgs.length ? chgs.reduce((a, b) => a + b, 0) / chgs.length : null;
+      const hits = rows.filter((r) => r.scanner?.setups?.length).length;
+      const active = ACTIVE_CAT === cat ? "active" : "";
+      const avgCls = avg == null ? "muted" : avg >= 0 ? "pos" : "neg";
+      return `<div class="cat-card ${active}" data-cat="${esc(cat)}">
+        <div class="cat-head">
+          <span>${esc(cat === "ALL" ? "All Categories" : cat)}</span>
+          <span class="${avgCls}" style="font-family:var(--mono);font-size:12px">${avg != null ? fmtPct(avg) : "--"}</span>
+        </div>
+        <div class="cat-meta">
+          <span>${rows.length} cos</span>
+          <span>${hits} setups</span>
+        </div>
+      </div>`;
+    })
+    .join("");
+
+  const chips = [
+    ["all", "All"],
+    ["hits", "Scanner Hits"],
+    ["breakout", "20D Breakout"],
+    ["oversold", "RSI < 30"],
+    ["moving", "Moving >=3%"],
+    ["sec", "Has SEC Metrics"],
+    ["news", "Has News"],
+  ]
+    .map(
+      ([k, label]) =>
+        `<button class="chip ${FILTER_CHIP === k ? "active" : ""}" data-chip="${k}">${esc(label)}</button>`
+    )
+    .join("");
+
+  const rows = filterCompanies();
+  const tableRows = rows
+    .map((r, idx) => {
+      const q = r.quote || {};
+      const sc = r.scanner || {};
+      const mt = r.analyst?.summary;
+      const chgCls = q.change_pct == null ? "muted" : q.change_pct >= 0 ? "pos" : "neg";
+      const rsiCls = sc.rsi == null ? "muted" : sc.rsi < 30 ? "neg" : sc.rsi > 70 ? "pos" : "";
+      const tickerNote =
+        r.input_ticker !== r.symbol ? `<span class="sub-tag">input: ${esc(r.input_ticker)}</span>` : "";
+      const hasImportant8k = (r.news || []).some((n) => n.important);
+      const newsBadge =
+        r.news && r.news.length
+          ? `<span class="badge b-blue">${r.news.length}</span>` +
+            (hasImportant8k ? `<span class="badge b-amber">! 8-K</span>` : "")
+          : `<span class="muted">0</span>`;
+
+      return `<tr class="clickable" data-idx="${DATA.companies.indexOf(r)}">
+        <td>
+          <div class="ticker-cell">
+            <span><span class="sym">${esc(r.symbol)}</span> <span class="sub-tag">${esc(r.exchange || "")}</span></span>
+            <span class="comp-name" title="${esc(r.yahoo_name || r.company)}">${esc(r.company)}</span>
+            ${tickerNote}
+          </div>
+        </td>
+        <td><span class="badge b-cat">${esc(r.category)}</span></td>
+        <td class="num">${fmtPrice(q.price, r.currency)}</td>
+        <td class="num ${chgCls}">${fmtPct(q.change_pct)} ${q.moving ? '<span class="badge b-amber">MOVING</span>' : ""}</td>
+        <td>${sparkSVG(sc.sparkline)}</td>
+        <td class="num ${rsiCls}">${sc.rsi != null ? sc.rsi.toFixed(1) : "--"}</td>
+        <td>${renderSetupBadges(sc.setups)}</td>
+        <td class="num">${mt ? fmtCompact(mt.revenue_ttm) : "--"}</td>
+        <td class="num ${mt?.revenue_growth_yoy >= 0 ? "pos" : "neg"}">${mt?.revenue_growth_yoy != null ? fmtPct(mt.revenue_growth_yoy) : "--"}</td>
+        <td class="num">${mt?.net_margin != null ? mt.net_margin.toFixed(1) + "%" : "--"}</td>
+        <td class="num">${newsBadge}</td>
+      </tr>`;
+    })
+    .join("");
+
+  return `
+    <div class="cat-strip">${catCards}</div>
+    <div class="toolbar">
+      <input class="search-input" id="searchInput" type="search" placeholder="Filter by company, ticker, or headline..." value="${esc(SEARCH_Q)}" />
+      <div class="chip-row">${chips}</div>
+    </div>
+    <div class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="symbol">Company / Ticker</th>
+              <th>Category</th>
+              <th class="num" data-sort="price">Price</th>
+              <th class="num" data-sort="change">1D Change</th>
+              <th>30D Trend</th>
+              <th class="num" data-sort="rsi">RSI-14</th>
+              <th>Scanner Setups</th>
+              <th class="num" data-sort="rev">TTM Rev</th>
+              <th class="num" data-sort="rev_yoy">Rev YoY</th>
+              <th class="num" data-sort="margin">Net Margin</th>
+              <th class="num" data-sort="news">News / 8-K</th>
+            </tr>
+          </thead>
+          <tbody>${tableRows || `<tr><td colspan="11" class="muted" style="text-align:center;padding:24px;">No matching companies.</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderScanner() {
+  const hits = DATA.companies.filter((r) => r.scanner?.setups?.length);
+  const oversold = [...DATA.companies]
+    .filter((r) => r.scanner?.rsi != null)
+    .sort((a, b) => a.scanner.rsi - b.scanner.rsi)
+    .slice(0, 12);
+  const momentum = [...DATA.companies]
+    .filter((r) => r.scanner?.run_pct != null)
+    .sort((a, b) => b.scanner.run_pct - a.scanner.run_pct)
+    .slice(0, 12);
+
+  const hitRows = hits
+    .map(
+      (r) => `<tr class="clickable" data-idx="${DATA.companies.indexOf(r)}">
+        <td><span class="sym">${esc(r.symbol)}</span> <span class="muted">${esc(r.company)}</span></td>
+        <td><span class="badge b-cat">${esc(r.category)}</span></td>
+        <td class="num">${fmtPrice(r.quote?.price, r.currency)}</td>
+        <td class="num">${r.scanner.rsi?.toFixed(1) ?? "--"}</td>
+        <td class="num">${fmtPrice(r.scanner.ma20, r.currency)}</td>
+        <td class="num">${fmtPrice(r.scanner.high20, r.currency)}</td>
+        <td class="num">${fmtVol(r.quote?.volume)}</td>
+        <td>${renderSetupBadges(r.scanner.setups)}</td>
+      </tr>`
+    )
+    .join("");
+
+  const miniRow = (r, extra) => `<tr class="clickable" data-idx="${DATA.companies.indexOf(r)}">
+    <td><span class="sym">${esc(r.symbol)}</span> <span class="muted">${esc(r.company)}</span></td>
+    <td class="num">${fmtPrice(r.quote?.price, r.currency)}</td>
+    <td class="num">${extra}</td>
+  </tr>`;
+
+  return `
+    <div class="panel" style="margin-bottom:16px">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Scanner Setup Hits (${hits.length})</th>
+              <th>Category</th>
+              <th class="num">Price</th>
+              <th class="num">RSI-14</th>
+              <th class="num">MA-20</th>
+              <th class="num">20D High</th>
+              <th class="num">Volume</th>
+              <th>Matched Rules</th>
+            </tr>
+          </thead>
+          <tbody>${hitRows || `<tr><td colspan="8" class="muted" style="padding:20px;text-align:center;">No setup hits today.</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">
+      <div class="panel">
+        <table>
+          <thead><tr><th>Lowest RSI-14</th><th class="num">Price</th><th class="num">RSI-14</th></tr></thead>
+          <tbody>${oversold.map((r) => miniRow(r, r.scanner.rsi.toFixed(1))).join("")}</tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <table>
+          <thead><tr><th>Strongest 10D Run</th><th class="num">Price</th><th class="num">10D Run %</th></tr></thead>
+          <tbody>${momentum.map((r) => miniRow(r, fmtPct(r.scanner.run_pct))).join("")}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderNews() {
+  const allItems = [];
+  const seenIds = new Set();
+  for (const r of DATA.companies) {
+    for (const it of r.news || []) {
+      const id = (it.id || it.title) + ":" + r.symbol;
+      if (seenIds.has(id)) continue;
+      seenIds.add(id);
+      allItems.push({ ...it, _company: r.company, _symbol: r.symbol, _cat: r.category, _idx: DATA.companies.indexOf(r) });
+    }
+  }
+  allItems.sort((a, b) => (b.time || "").localeCompare(a.time || ""));
+
+  const tags = ["all", "8-K", "earnings", "deal", "analyst", "legal", "regulatory", "macro", "people", "risk"];
+  const filtered = allItems.filter((it) => {
+    if (NEWS_TAG === "all") return true;
+    if (NEWS_TAG === "8-K") return it.kind === "filing" || it.important;
+    return (it.tags || []).includes(NEWS_TAG);
+  });
+
+  const tagChips = tags
+    .map(
+      (t) => `<button class="chip ${NEWS_TAG === t ? "active" : ""}" data-newstag="${t}">${esc(t)}</button>`
+    )
+    .join("");
+
+  const rows = filtered
+    .slice(0, 200)
+    .map((it) => {
+      const badges = (it.tags || []).map((tg) => `<span class="badge b-blue">${esc(tg)}</span>`).join("");
+      const imp = it.important ? `<span class="badge b-amber">! IMPORTANT 8-K</span>` : "";
+      const kind = it.kind === "filing" ? `<span class="badge b-purple">${esc(it.source || "SEC")}</span>` : `<span>${esc(it.source || "")}</span>`;
+      const ts = it.time ? it.time.replace("T", " ").slice(0, 19) : "--";
+      return `<div class="feed-item">
+        <div class="feed-meta">
+          <span class="sym" style="cursor:pointer" data-open-idx="${it._idx}">${esc(it._symbol)}</span>
+          <span>${esc(it._company)}</span>
+          <span>·</span>
+          <span>${esc(ts)}</span>
+          <span>·</span>
+          ${kind}
+          ${imp}
+          ${badges}
+        </div>
+        <div class="feed-title"><a href="${esc(it.link)}" target="_blank" rel="noopener noreferrer">${esc(it.title)}</a></div>
+      </div>`;
+    })
+    .join("");
+
+  return `
+    <div class="toolbar">
+      <div class="chip-row">${tagChips}</div>
+      <span class="muted" style="font-size:12px">Showing ${Math.min(filtered.length, 200)} of ${filtered.length} items</span>
+    </div>
+    <div class="panel">
+      <div class="feed-list">${rows || `<div class="feed-item muted">No news items matching filter.</div>`}</div>
+    </div>
+  `;
+}
+
+function renderAnalyst() {
+  const rows = DATA.companies
+    .filter((r) => r.analyst?.summary)
+    .sort((a, b) => (b.analyst.summary.revenue_ttm || 0) - (a.analyst.summary.revenue_ttm || 0));
+
+  const trs = rows
+    .map((r) => {
+      const m = r.analyst.summary;
+      return `<tr class="clickable" data-idx="${DATA.companies.indexOf(r)}">
+        <td><span class="sym">${esc(r.symbol)}</span> <span class="muted">${esc(m.name || r.company)}</span></td>
+        <td><span class="badge b-cat">${esc(r.category)}</span></td>
+        <td class="num">${esc(m.period_end || "--")}</td>
+        <td class="num">${fmtCompact(m.revenue_ttm)}</td>
+        <td class="num ${m.revenue_growth_yoy >= 0 ? "pos" : "neg"}">${fmtPct(m.revenue_growth_yoy)}</td>
+        <td class="num">${fmtCompact(m.net_income_ttm)}</td>
+        <td class="num">${m.eps_ttm != null ? "$" + Number(m.eps_ttm).toFixed(2) : "--"}</td>
+        <td class="num">${m.gross_margin != null ? m.gross_margin.toFixed(1) + "%" : "--"}</td>
+        <td class="num">${m.operating_margin != null ? m.operating_margin.toFixed(1) + "%" : "--"}</td>
+        <td class="num">${m.net_margin != null ? m.net_margin.toFixed(1) + "%" : "--"}</td>
+      </tr>`;
+    })
+    .join("");
+
+  return `
+    <div class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Company (SEC EDGAR XBRL Filers: ${rows.length})</th>
+              <th>Category</th>
+              <th class="num">Period End</th>
+              <th class="num">TTM Revenue</th>
+              <th class="num">Rev YoY</th>
+              <th class="num">TTM Net Inc</th>
+              <th class="num">TTM EPS</th>
+              <th class="num">Gross %</th>
+              <th class="num">Op %</th>
+              <th class="num">Net %</th>
+            </tr>
+          </thead>
+          <tbody>${trs || `<tr><td colspan="10" class="muted" style="padding:20px;text-align:center;">No SEC metrics available.</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderPelosi() {
+  const ptr = DATA.congress_ptrs || {};
+  const pelosi = ptr.pelosi_2026 || [];
+  const recent = ptr.recent_house_ptrs_45d || [];
+
+  const renderRows = (list) =>
+    list
+      .map(
+        (f) => `<tr>
+          <td class="num">${esc(f.filed)}</td>
+          <td><strong>${esc(f.name || `${f.first} ${f.last}`)}</strong></td>
+          <td><span class="badge b-cat">${esc(f.district || "--")}</span></td>
+          <td class="num">${esc(f.doc_id)}</td>
+          <td><a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">Open House Clerk PDF ↗</a></td>
+        </tr>`
+      )
+      .join("");
+
+  return `
+    <div class="disclaimer" style="margin-top:0;margin-bottom:14px">
+      ${esc(ptr.note || "Public STOCK Act PTR disclosures from the U.S. House Clerk (filed up to 45 days after trades).")}
+    </div>
+    <div class="panel" style="margin-bottom:16px">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th class="num">Filed</th><th>Member (Pelosi 2026)</th><th>District</th><th class="num">Doc ID</th><th>PTR PDF</th></tr></thead>
+          <tbody>${renderRows(pelosi) || `<tr><td colspan="5" class="muted">None found.</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th class="num">Filed</th><th>All House PTRs Since ${esc(ptr.since || "--")} (${recent.length})</th><th>District</th><th class="num">Doc ID</th><th>PTR PDF</th></tr></thead>
+          <tbody>${renderRows(recent.slice(0, 150)) || `<tr><td colspan="5" class="muted">None found.</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderFiles() {
+  const files = [
+    ["trader/dashboard_data.json", "./data/dashboard_data.json", "Consolidated 96-company dataset across all skills"],
+    ["trader/watchlist.json", "./data/watchlist.json", "trader-scanner daily setup hits"],
+    ["trader/prices.json", "./data/prices.json", "trader-alerts latest delayed quotes"],
+    ["trader/metrics.json", "./data/metrics.json", "trader-analyst SEC EDGAR TTM metrics"],
+    ["trader/pelosi_index.json", "./data/pelosi_index.json", "trader-pelosi House Clerk PTR index"],
+    ["trader/state/news.json", "./data/state/news.json", "trader-news seen state and CIK map"],
+    ["trader/universe.txt", "./data/universe.txt", "trader-scanner Nasdaq Trader US stock universe"],
+  ];
+  return `<div class="panel">
+    <table>
+      <thead><tr><th>File</th><th>Description</th><th>Endpoint</th></tr></thead>
+      <tbody>
+        ${files
+          .map(
+            ([name, url, desc]) => `<tr>
+              <td><span class="sym">${esc(name)}</span></td>
+              <td class="muted">${esc(desc)}</td>
+              <td><a href="${esc(url)}" target="_blank">${esc(url)} ↗</a></td>
+            </tr>`
+          )
+          .join("")}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function renderGuide() {
+  const q = GUIDE_SEARCH.trim().toLowerCase();
+  const match = (txt) => !q || txt.toLowerCase().includes(q);
+
+  const pipeline = [
+    ["1", "trader-scanner", "Find charts matching daily or intraday ORB rules (watchlist.json)."],
+    ["2", "trader-news", "Check Yahoo headlines, >=3% moves, and SEC 8-K filings (state/news.json)."],
+    ["3", "trader-analyst", "Read SEC EDGAR XBRL TTM & quarterly revenue, margins, EPS (metrics.json)."],
+    ["4", "trader-entry", "Wait for a completed 5m/1m bar close above range high or level (entry.json)."],
+    ["5", "trader-exit", "Set Entry, Stop, Target (1R/2R), and Flat-By 15:55 ET BEFORE entering (plan.json)."],
+    ["6", "trader-timemachine", "Run 10,000 Monte Carlo replays + 60-day history backtest (timemachine.json)."],
+    ["7", "trader-budget", "Size whole shares from max loss/trade, position cap, max order, cash (orders.json)."],
+    ["8", "trader-risk", "Enforce hard PASS/BLOCK limits (daily loss, trades/day, window, R:R)."],
+    ["9", "trader-broker", "Paper by default; requires risk PASS + typed yes + tool approval click."],
+    ["10", "trader-alerts", "Watch stop, target, and 15:55 ET flat-by reminder (prices.json, alerts.json)."],
+    ["11", "trader-pelosi", "Track House Clerk STOCK Act PTR disclosures (pelosi_index.json)."],
+  ];
+
+  const sections = [
+    {
+      id: "g-quotes",
+      title: "A. Quote, Clock & Price Terms (trader-alerts)",
+      rows: [
+        ["Last Price", "Latest delayed Yahoo Finance price (USD, EUR, GBP, GBp, CHF). Note: GBp on London (e.g. BA.L) is pence (100 GBp = £1.00).", "Quick reference level. Always check live bid/ask at your broker before ordering."],
+        ["1D Change %", "Percent change between Last Price and prev_close (prior session close).", "Shows relative strength or weakness versus sector peers."],
+        ["MOVING (>= 3%)", "Automatic flag when a ticker moves 3.0% or more up or down vs previous close.", "Signals high volatility or a catalyst. Always inspect News & 8-Ks when MOVING appears."],
+        ["NYSE Clock", "New York session hours (09:30–16:00 ET), weekends, NYSE holidays, and 13:00 ET early closes.", "Day-trade entry windows (09:45–15:30 ET) and flat-by exits (15:55 ET) follow New York time."],
+      ],
+    },
+    {
+      id: "g-scanner",
+      title: "B. Chart Scanner & Technical Terms (trader-scanner)",
+      rows: [
+        ["30D Trend (Sparkline)", "Line chart of the last 30 completed daily closes (green if up over 30d, red if down).", "Visualizes trend direction and tightness before inspecting a detailed chart."],
+        ["RSI-14", "Wilder's 14-day Relative Strength Index (0–100) on daily closes.", "< 30 = oversold (heavy selling, check news before touching); 30–70 = neutral; > 70 = strong momentum / extended."],
+        ["20D MA (ma20)", "Simple average of the last 20 daily closing prices.", "Short-term trend baseline; price above a rising 20D MA indicates uptrend support."],
+        ["20D High (high20)", "Highest daily close over the prior 20 sessions (excluding the latest close).", "Key resistance level; closing above it shows buyers absorbing prior supply."],
+        ["10D Run % (run_pct)", "Price gain over the 10 sessions before the last 5 sessions (c[-6]/c[-16] - 1).", "Measures whether a stock had a >10% impulse rally before pausing."],
+        ["5D Range % (range5_pct)", "(max_5d - min_5d) / last_close across the last 5 closes.", "Measures consolidation tightness (< 5% is tight, used for Bull Flag detection)."],
+        ["20D Breakout (breakout_20d)", "Latest close is above every close of the prior 20 sessions.", "Flags fresh 1-month closing-high momentum."],
+        ["Bull Flag (bull_flag)", "Up > 10% in the prior 10 sessions, then last 5 closes stay within a < 5% range.", "Flags strong impulse moves pausing in a tight consolidation."],
+        ["Reclaim MA20 (reclaim_ma20)", "Prior close was below 20D MA; latest close finished back above it.", "Signals potential resumption of short-term uptrend."],
+        ["Oversold / Oversold Bounce", "Oversold = RSI-14 < 30. Oversold Bounce = RSI-14 was < 30 yesterday and today closed higher.", "Highlights washed-out charts starting to stabilize; verify no bad 8-K first."],
+        ["ORB (Opening-Range Breakout)", "Intraday setup: first 15m (09:30–09:45 ET). Triggered only when a completed 5m bar CLOSES above range high.", "Prevents false entries from mid-candle wicks."],
+      ],
+    },
+    {
+      id: "g-news",
+      title: "C. News & SEC 8-K Terms (trader-news)",
+      rows: [
+        ["Headlines (Yahoo RSS)", "Recent headlines de-duplicated and tagged by topic.", "Headlines are leads, not facts—open and read the article before acting."],
+        ["Tags", "earnings, analyst, deal, legal, capital, people, risk, halt, regulatory, macro.", "Filter out dangerous catalysts like share offerings (capital), halts, or earnings gaps."],
+        ["SEC Form 8-K", "Official SEC filing for material corporate events.", "Filings beat headlines: if news and an 8-K disagree, trust the 8-K."],
+        ["! IMPORTANT 8-K", "High-impact 8-K item codes: 2.02 (earnings), 5.02 (CEO/CFO change), 2.06 (impairment), 3.01 (delisting), 4.02 (restatement), 1.03 (bankruptcy), 1.05 (cyber incident).", "Mandatory risk check before trading that stock."],
+      ],
+    },
+    {
+      id: "g-analyst",
+      title: "D. SEC Financials / Earnings Terms (trader-analyst)",
+      rows: [
+        ["CIK", "SEC Central Index Key (10-digit company ID).", "Links directly to official EDGAR filings."],
+        ["TTM Revenue / Net Inc / EPS", "Trailing Twelve Months (sum of the last 4 quarters).", "Shows full-year scale without seasonal skew."],
+        ["Rev / Net Inc / EPS YoY %", "Growth compared against the same quarter a year earlier.", "Avoids seasonal distortion (e.g. holiday Q4 vs Q1)."],
+        ["Gross / Operating / Net Margin %", "Profitability ratios over revenue. If Net Margin > Operating Margin, one-off non-operating gains are inside.", "Shows pricing power and flags non-operating accounting noise."],
+        ["derived Q4", "Q4 computed as annual 10-K minus (Q1 + Q2 + Q3) because firms don't file a Q4 10-Q.", "Transparently marks estimated Q4 figures."],
+        ["Foreign / IFRS (--) ", "Non-US 20-F IFRS filers (TSM, ASML, SAP, SHEL, BABA, TM, RACE, STM) lack US-GAAP quarterly XBRL tags.", "Check company IR / 20-F releases directly for those tickers."],
+      ],
+    },
+    {
+      id: "g-pelosi",
+      title: "E. Congress PTR Terms (trader-pelosi)",
+      rows: [
+        ["PTR (Periodic Transaction Report)", "Official U.S. House Clerk PDF disclosure under the STOCK Act (trades > $1,000).", "Primary source; more accurate than third-party trackers."],
+        ["30–45 Day Delay", "Members must file within 30 days of notice and at most 45 days after the trade.", "Fast is not early: disclosures are weeks old, never inside info."],
+        ["Owner & Amount Ranges", "SP = spouse, JT = joint, DC = dependent child; amounts are ranges (e.g. $1M–$5M).", "Use as a research prompt to inspect a chart, never as a blind buy signal."],
+      ],
+    },
+    {
+      id: "g-exec",
+      title: "F. Execution, Simulation & Risk Pipeline (Skills 4–10)",
+      rows: [
+        ["Stop-Loss (trader-exit)", "Exit price where the setup fails (or-mid, or-low, pct:X, atr:K, price:X), rounded down.", "Set BEFORE entry. Note: a stop is an order plan, not a guaranteed fill in fast gaps."],
+        ["Risk/Share & Target R", "Risk = Entry - Stop. Target = Entry + R × Risk (e.g. 2R = $2 target per $1 risked).", "Keeps every trade objective and enforces >= 1.0 Reward:Risk."],
+        ["Flat By (15:55 ET)", "Hard exit 5 minutes before market close (12:55 on early closes).", "Avoids overnight earnings/news gap risk."],
+        ["Time Machine (trader-timemachine)", "10,000 Monte Carlo replays from the stock's last 60 days of 5m bars + historical rule replay.", "Checks if your plan actually beats break-even (1 / (1 + R)) or is just a coin flip."],
+        ["Position Sizing (trader-budget)", "Whole shares = min(max_loss/risk, position_cap, max_order, cash_after_buffer).", "Wider stops automatically reduce share count so losses stay capped."],
+        ["PASS / BLOCK (trader-risk)", "Hard pre-trade check on stop, max loss, daily loss, max trades/day, time window, and cash.", "Prevents overtrading and emotional sizing mistakes."],
+      ],
+    },
+  ];
+
+  const pipeHtml = pipeline
+    .filter(([n, name, desc]) => match(`${n} ${name} ${desc}`))
+    .map(
+      ([n, name, desc]) => `<div class="pipe-step">
+        <div class="step-num">STEP ${esc(n)}</div>
+        <div class="step-name">${esc(name)}</div>
+        <div class="step-desc">${esc(desc)}</div>
+      </div>`
+    )
+    .join("");
+
+  const sectionsHtml = sections
+    .map((sec) => {
+      const filteredRows = sec.rows.filter(([term, def, use]) => match(`${sec.title} ${term} ${def} ${use}`));
+      if (!filteredRows.length) return "";
+      return `<div class="guide-card" id="${esc(sec.id)}">
+        <h2>${esc(sec.title)}</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th style="width:22%">Term</th><th style="width:42%">Definition / Formula</th><th style="width:36%">How It Helps You Trade</th></tr></thead>
+            <tbody>
+              ${filteredRows
+                .map(
+                  ([term, def, use]) => `<tr>
+                    <td><strong>${esc(term)}</strong></td>
+                    <td>${esc(def)}</td>
+                    <td class="muted">${esc(use)}</td>
+                  </tr>`
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+    })
+    .join("");
+
+  return `
+    <div class="toolbar">
+      <input class="search-input" id="guideSearch" type="search" placeholder="Search manual terms, formulas, or skills (e.g. RSI, 8-K, ORB, 2R, TTM, flat by)..." value="${esc(GUIDE_SEARCH)}" />
+      <a class="tab-btn" href="./README.md" target="_blank" rel="noopener noreferrer">Open Raw README.md ↗</a>
+    </div>
+    <div class="guide-layout">
+      <aside class="guide-toc">
+        <h3>Manual Sections</h3>
+        <a href="#g-pipeline">11-Skill Pipeline</a>
+        <a href="#g-quotes">A. Quotes &amp; Clock</a>
+        <a href="#g-scanner">B. Scanner &amp; Technicals</a>
+        <a href="#g-news">C. News &amp; SEC 8-Ks</a>
+        <a href="#g-analyst">D. SEC Financials</a>
+        <a href="#g-pelosi">E. Congress PTRs</a>
+        <a href="#g-exec">F. Execution &amp; Risk</a>
+        <a href="#g-playbook">Daily Trading Playbook</a>
+      </aside>
+      <div class="guide-content">
+        <div class="guide-card" id="g-pipeline">
+          <h2>How the 11 Skills Work Together</h2>
+          <p>Use the first 5 data skills in this dashboard to screen and filter stocks, then run skills 4–10 on 1–2 high-conviction names before risking a dollar. Paper trading is the default, and nothing places an order without a <code>trader-risk</code> PASS plus your explicit <code>yes</code>.</p>
+          <div class="pipeline-grid">${pipeHtml || `<div class="muted">No pipeline steps match search.</div>`}</div>
+        </div>
+        ${sectionsHtml}
+        <div class="guide-card" id="g-playbook">
+          <h2>Daily Trading Playbook (Step-by-Step)</h2>
+          <ol class="playbook-list">
+            <li><strong>Morning Sector Scan:</strong> Open <em>Companies &amp; Screener</em> and check the 7 sector cards (<code>CPU_GPU</code>, <code>Memories</code>, <code>Semicon</code>, <code>EDA</code>, <code>Automobile</code>, <code>Software</code>, <code>Malls/Pumps</code>) to see where strength or weakness is concentrated.</li>
+            <li><strong>Filter Technical Setups:</strong> Click <code>Scanner Hits</code>, <code>20D Breakout</code>, or <code>Moving &gt;=3%</code> to narrow 96 names down to active charts.</li>
+            <li><strong>Screen Out Traps (News &amp; 8-Ks):</strong> Click a stock to open its drawer. Check for <code>! IMPORTANT 8-K</code>, upcoming <code>earnings</code>, <code>capital</code> offerings, or <code>regulatory</code> risk. Never trust a chart blind to news.</li>
+            <li><strong>Check Fundamental Health:</strong> Review <code>TTM Revenue</code>, <code>Rev YoY %</code>, and margins in <em>SEC Financials</em>. Avoid holding day trades overnight into an earnings report.</li>
+            <li><strong>Confirm Intraday Trigger &amp; Plan Exits:</strong> On your chosen ticker, run <code>/trader-entry</code> (wait for a closed bar after 09:45 ET), then <code>/trader-exit</code> (set stop, 1R/2R target, and 15:55 ET flat-by time).</li>
+            <li><strong>Reality-Check &amp; Size Risk:</strong> Run <code>/trader-timemachine</code> (10,000 replays + 60-day history), <code>/trader-budget</code> (whole shares capped by max dollar loss), and <code>/trader-risk</code> (PASS/BLOCK). Only execute via <code>/trader-broker</code> in paper mode after reviewing the ticket, and monitor with <code>/trader-alerts</code>.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openDrawer(idx) {
+  const r = DATA.companies[idx];
+  if (!r) return;
+  const q = r.quote || {};
+  const sc = r.scanner || {};
+  const mt = r.analyst?.summary;
+  const det = r.analyst?.detail;
+  const chgCls = q.change_pct == null ? "muted" : q.change_pct >= 0 ? "pos" : "neg";
+
+  const quartersHtml = det?.rows?.length
+    ? `<div class="section-title">SEC Quarterly Financials (${esc(det.entity)} · CIK ${esc(det.cik)})</div>
+       <div class="panel"><div class="table-wrap"><table>
+         <thead><tr><th>Fiscal</th><th>Period End</th><th class="num">Revenue</th><th class="num">Rev YoY</th><th class="num">Net Inc</th><th class="num">EPS</th><th class="num">Net %</th></tr></thead>
+         <tbody>
+           ${det.rows
+             .slice(0, 8)
+             .map(
+               (row) => `<tr>
+                 <td>${esc(row.fiscal || "")} ${row.derived ? '<span class="badge b-amber">derived</span>' : ""}</td>
+                 <td>${esc(row.end)}</td>
+                 <td class="num">${fmtCompact(row.revenue)}</td>
+                 <td class="num ${row.revenue_yoy >= 0 ? "pos" : "neg"}">${fmtPct(row.revenue_yoy)}</td>
+                 <td class="num">${fmtCompact(row.net_income)}</td>
+                 <td class="num">${row.eps_diluted != null ? "$" + Number(row.eps_diluted).toFixed(2) : "--"}</td>
+                 <td class="num">${row.net_margin != null ? row.net_margin.toFixed(1) + "%" : "--"}</td>
+               </tr>`
+             )
+             .join("")}
+         </tbody>
+       </table></div></div>`
+    : `<div class="section-title">SEC Fundamentals</div><div class="muted">No SEC XBRL quarterly facts available for ${esc(r.symbol)} (foreign/IFRS or non-SEC issuer).</div>`;
+
+  const newsHtml = (r.news || []).length
+    ? `<div class="panel"><div class="feed-list">
+        ${r.news
+          .slice(0, 15)
+          .map(
+            (n) => `<div class="feed-item">
+              <div class="feed-meta">
+                <span>${esc((n.time || "").replace("T", " ").slice(0, 19))}</span>
+                <span>·</span>
+                <span>${esc(n.source || "")}</span>
+                ${(n.tags || []).map((t) => `<span class="badge b-blue">${esc(t)}</span>`).join("")}
+                ${n.important ? `<span class="badge b-amber">! 8-K</span>` : ""}
+              </div>
+              <div class="feed-title"><a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a></div>
+            </div>`
+          )
+          .join("")}
+      </div></div>`
+    : `<div class="muted">No news or 8-K items found in the last 7 days.</div>`;
+
+  document.getElementById("drawerBody").innerHTML = `
+    <div class="drawer-head">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="sym" style="font-size:20px">${esc(r.symbol)}</span>
+          <span class="badge b-cat">${esc(r.category)}</span>
+          <span class="badge b-blue">${esc(r.exchange || "--")} · ${esc(r.currency || "--")}</span>
+        </div>
+        <div style="font-size:16px;font-weight:600;margin-top:4px">${esc(r.yahoo_name || r.company)}</div>
+        <div class="muted" style="font-size:12px">Input: ${esc(r.company)} (${esc(r.input_ticker)})</div>
+      </div>
+      <button class="close-btn" id="closeDrawer">Close ✕</button>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-box"><div class="k">Last Price</div><div class="v">${fmtPrice(q.price, r.currency)}</div></div>
+      <div class="stat-box"><div class="k">1D Move</div><div class="v ${chgCls}">${fmtPct(q.change_pct)}</div></div>
+      <div class="stat-box"><div class="k">RSI-14</div><div class="v">${sc.rsi != null ? sc.rsi.toFixed(1) : "--"}</div></div>
+      <div class="stat-box"><div class="k">20D MA</div><div class="v">${fmtPrice(sc.ma20, r.currency)}</div></div>
+      <div class="stat-box"><div class="k">20D High</div><div class="v">${fmtPrice(sc.high20, r.currency)}</div></div>
+      <div class="stat-box"><div class="k">10D Run</div><div class="v">${sc.run_pct != null ? fmtPct(sc.run_pct) : "--"}</div></div>
+    </div>
+
+    <div class="section-title">30-Day Close Trend &amp; Scanner Setups</div>
+    <div class="stat-box" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+      <div>${sparkSVG(sc.sparkline, 280, 64)}</div>
+      <div>${renderSetupBadges(sc.setups)}</div>
+    </div>
+
+    ${quartersHtml}
+
+    <div class="section-title">Latest Headlines &amp; SEC 8-K Filings (7d)</div>
+    ${newsHtml}
+  `;
+  document.getElementById("drawerBackdrop").classList.add("open");
+  document.getElementById("closeDrawer").onclick = () => {
+    document.getElementById("drawerBackdrop").classList.remove("open");
+  };
+}
+
+function render() {
+  const main = document.getElementById("mainView");
+  if (ACTIVE_TAB === "overview") main.innerHTML = renderOverview();
+  else if (ACTIVE_TAB === "scanner") main.innerHTML = renderScanner();
+  else if (ACTIVE_TAB === "news") main.innerHTML = renderNews();
+  else if (ACTIVE_TAB === "analyst") main.innerHTML = renderAnalyst();
+  else if (ACTIVE_TAB === "pelosi") main.innerHTML = renderPelosi();
+  else if (ACTIVE_TAB === "files") main.innerHTML = renderFiles();
+  else if (ACTIVE_TAB === "guide") main.innerHTML = renderGuide();
+
+  // Bind dynamic events
+  main.querySelectorAll(".cat-card").forEach((el) => {
+    el.onclick = () => {
+      ACTIVE_CAT = el.dataset.cat;
+      render();
+    };
+  });
+  main.querySelectorAll(".chip[data-chip]").forEach((el) => {
+    el.onclick = () => {
+      FILTER_CHIP = el.dataset.chip;
+      render();
+    };
+  });
+  main.querySelectorAll(".chip[data-newstag]").forEach((el) => {
+    el.onclick = () => {
+      NEWS_TAG = el.dataset.newstag;
+      render();
+    };
+  });
+  const searchEl = document.getElementById("searchInput");
+  if (searchEl) {
+    searchEl.oninput = (e) => {
+      SEARCH_Q = e.target.value;
+      const pos = e.target.selectionStart;
+      render();
+      const again = document.getElementById("searchInput");
+      if (again) {
+        again.focus();
+        again.setSelectionRange(pos, pos);
+      }
+    };
+  }
+  const guideSearchEl = document.getElementById("guideSearch");
+  if (guideSearchEl) {
+    guideSearchEl.oninput = (e) => {
+      GUIDE_SEARCH = e.target.value;
+      const pos = e.target.selectionStart;
+      render();
+      const again = document.getElementById("guideSearch");
+      if (again) {
+        again.focus();
+        again.setSelectionRange(pos, pos);
+      }
+    };
+  }
+  main.querySelectorAll("th[data-sort]").forEach((el) => {
+    el.onclick = () => {
+      const k = el.dataset.sort;
+      if (SORT_KEY === k) SORT_DIR = SORT_DIR === "desc" ? "asc" : "desc";
+      else {
+        SORT_KEY = k;
+        SORT_DIR = k === "symbol" ? "asc" : "desc";
+      }
+      render();
+    };
+  });
+  main.querySelectorAll("tr.clickable[data-idx]").forEach((el) => {
+    el.onclick = () => openDrawer(Number(el.dataset.idx));
+  });
+  main.querySelectorAll("[data-open-idx]").forEach((el) => {
+    el.onclick = () => openDrawer(Number(el.dataset.openIdx));
+  });
+}
+
+const STATIC_CRED_HASH = "d926a3ee8e7ea522fffb1ea9b2f1e8eb4628f1283c7bc4c348b68e7150faddc0";
+const SESSION_KEY = "dts_auth_user";
+
+function sha256Fallback(str) {
+  const bytes = new TextEncoder().encode(str);
+  const K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ];
+  const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  const bitLen = bytes.length * 8;
+  const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+  const buf = new Uint8Array(paddedLen);
+  buf.set(bytes);
+  buf[bytes.length] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(paddedLen - 4, bitLen >>> 0, false);
+  dv.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+  const w = new Uint32Array(64);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let off = 0; off < paddedLen; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+  }
+  return H.map((v) => v.toString(16).padStart(8, "0")).join("");
+}
+
+async function hashCreds(username, password) {
+  const input = `${username}:${password}`;
+  if (window.crypto && window.crypto.subtle) {
+    const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+    return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  return sha256Fallback(input);
+}
+
+function showLogin(errorMsg = "") {
+  DATA = null;
+  document.getElementById("drawerBackdrop").classList.remove("open");
+  document.getElementById("kpiGrid").innerHTML = "";
+  document.getElementById("mainView").innerHTML = "";
+  document.getElementById("dashboardView").hidden = true;
+  document.getElementById("loginView").hidden = false;
+  const errEl = document.getElementById("loginError");
+  if (errorMsg) {
+    errEl.textContent = errorMsg;
+    errEl.hidden = false;
+  } else {
+    errEl.textContent = "";
+    errEl.hidden = true;
+  }
+  document.getElementById("loginPass").value = "";
+  document.getElementById("loginUser").focus();
+}
+
+async function loadDashboard(username) {
+  document.getElementById("userBadge").textContent = username || "kinayat";
+  document.getElementById("loginView").hidden = true;
+  document.getElementById("dashboardView").hidden = false;
+
+  const res = await fetch("./data/dashboard_data.json");
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  DATA = await res.json();
+  document.getElementById("subtitle").textContent = `Generated ${DATA.generated_at} · ${DATA.counts.total_entries} companies across 7 sectors`;
+  document.getElementById("marketClock").textContent = DATA.market_clock || "NYSE Clock";
+  renderKPIs();
+  render();
+}
+
+async function boot() {
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      ACTIVE_TAB = btn.dataset.tab;
+      if (DATA) render();
+    };
+  });
+  document.getElementById("drawerBackdrop").onclick = (e) => {
+    if (e.target.id === "drawerBackdrop") e.target.classList.remove("open");
+  };
+
+  document.getElementById("loginForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("loginSubmit");
+    const errEl = document.getElementById("loginError");
+    const username = document.getElementById("loginUser").value.trim();
+    const password = document.getElementById("loginPass").value;
+    errEl.hidden = true;
+    btn.disabled = true;
+    try {
+      const digest = await hashCreds(username, password);
+      if (digest !== STATIC_CRED_HASH) {
+        errEl.textContent = "Invalid username or password";
+        errEl.hidden = false;
+        document.getElementById("loginPass").value = "";
+        document.getElementById("loginPass").focus();
+        return;
+      }
+      sessionStorage.setItem(SESSION_KEY, username);
+      await loadDashboard(username);
+    } catch (err) {
+      errEl.textContent = `Unable to sign in: ${err.message || err}`;
+      errEl.hidden = false;
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  document.getElementById("logoutBtn").onclick = () => {
+    sessionStorage.removeItem(SESSION_KEY);
+    showLogin();
+  };
+
+  const savedUser = sessionStorage.getItem(SESSION_KEY);
+  if (savedUser === "kinayat") {
+    await loadDashboard(savedUser);
+  } else {
+    showLogin();
+  }
+}
+
+boot().catch((err) => {
+  document.getElementById("dashboardView").hidden = false;
+  document.getElementById("loginView").hidden = true;
+  document.getElementById("mainView").innerHTML = `<div class="panel" style="padding:20px;color:#ef4444;">Failed to load dashboard data: ${esc(err)}</div>`;
+});

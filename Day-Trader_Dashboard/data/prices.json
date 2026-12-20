@@ -1,0 +1,705 @@
+{
+  "as_of": "2026-12-18T00:55:46Z",
+  "source": "yahoo",
+  "note": "Delayed quotes for alerts and sizing checks. Your broker's price is the one that fills. detail.fetched is when each price was read.",
+  "prices": {
+    "AAOI": 37.24,
+    "AAPL": 328.73,
+    "ABNB": 182.45,
+    "ACHR": 2.72,
+    "ADI": 362.86,
+    "AMAT": 326.57,
+    "AMD": 507.18,
+    "AMZN": 259.43,
+    "ANT": 137.5,
+    "ARM": 192.6,
+    "ASML": 1396.2,
+    "AVAV": 133.92,
+    "AVGO": 389.05,
+    "BABA": 83.58,
+    "BRK.B": 566.62,
+    "BYDDY": 7.05,
+    "CBRS": 141.5,
+    "CDNS": 322.16,
+    "CPNG": 17.52,
+    "CRWD": 241.1,
+    "CSCO": 125.22,
+    "DPZ": 361.44,
+    "DRS": 36.79,
+    "EBAY": 99.63,
+    "F": 11.61,
+    "FINMY": 29.83,
+    "GD": 359.28,
+    "GOOGL": 279.92,
+    "GPUS": 0.1229,
+    "HMC": 33.02,
+    "IBM": 270.82,
+    "INTC": 58.59,
+    "KINS": 19.33,
+    "KTOS": 32.59,
+    "KXIAY": 6.32,
+    "LLY": 1325.0,
+    "LMT": 582.65,
+    "LRCX": 199.65,
+    "MCHP": 63.6,
+    "META": 703.8,
+    "MRVL": 176.685,
+    "MSFT": 439.2,
+    "MU": 859.81,
+    "MZDAY": 2.98,
+    "NFLX": 60.48,
+    "NOC": 546.71,
+    "NVDA": 137.77,
+    "NXPI": 272.76,
+    "ORCL": 120.01,
+    "PANW": 465.99,
+    "PEP": 136.47,
+    "PINS": 19.83,
+    "PLTR": 194.8,
+    "QCOM": 168.01,
+    "RACE": 387.62,
+    "RTX": 196.59,
+    "SAABY": 33.47,
+    "SAP": 196.03,
+    "SBUX": 102.78,
+    "SHEL": 92.35,
+    "SHOP": 166.63,
+    "SNDK": 96.55,
+    "SNPS": 474.32,
+    "SPCX": 152.41,
+    "STM": 46.48,
+    "STX": 630.78,
+    "TM": 202.36,
+    "TSM": 357.07,
+    "TXN": 290.88,
+    "UBER": 58.93,
+    "WDC": 380.03,
+    "WMT": 120.12,
+    "2FE.DE": 363.15,
+    "ABBN.SW": 68.52,
+    "AM.PA": 348.4,
+    "BA.L": 2033.0,
+    "BMW.DE": 58.26,
+    "DFNG.L": 45.45,
+    "DSY.PA": 22.95,
+    "HO.PA": 264.7,
+    "HY9H.F": 894.0,
+    "IDR.MC": 66.74,
+    "IFX.DE": 47.96,
+    "MBG.DE": 36.415,
+    "MTX.DE": 331.4,
+    "P911.DE": 45.0,
+    "R3NK.DE": 36.05,
+    "RHM.DE": 787.3,
+    "RNO.PA": 26.68,
+    "RRU.DE": 16.854,
+    "SAF.PA": 309.5,
+    "SDV1.DE": 63.1,
+    "SHELL.AS": 42.92,
+    "SIE.DE": 254.65,
+    "SMSN.IL": 3422.0,
+    "VOW.DE": 63.9
+  },
+  "detail": {
+    "AAOI": {
+      "prev_close": 33.25,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "AAPL": {
+      "prev_close": 326.57,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "ABNB": {
+      "prev_close": 182.21,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "ACHR": {
+      "prev_close": 2.62,
+      "time": "2026-12-17T21:00:02Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "ADI": {
+      "prev_close": 339.24,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "AMAT": {
+      "prev_close": 304.9,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "AMD": {
+      "prev_close": 454.45,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "AMZN": {
+      "prev_close": 250.29,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "ANT": {
+      "prev_close": 131.4,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "ARM": {
+      "prev_close": 170.79,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "ASML": {
+      "prev_close": 1329.46,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "AVAV": {
+      "prev_close": 123.46,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "AVGO": {
+      "prev_close": 360.68,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "BABA": {
+      "prev_close": 82.92,
+      "time": "2026-12-17T21:02:20Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "BRK.B": {
+      "prev_close": 558.17,
+      "time": "2026-12-17T21:00:02Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "BYDDY": {
+      "prev_close": 7.03,
+      "time": "2026-12-17T20:59:53Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "CBRS": {
+      "prev_close": 127.61,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "CDNS": {
+      "prev_close": 307.23,
+      "time": "2026-12-17T21:00:00Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "CPNG": {
+      "prev_close": 17.71,
+      "time": "2026-12-17T21:00:02Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "CRWD": {
+      "prev_close": 235.13,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "CSCO": {
+      "prev_close": 120.15,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "DPZ": {
+      "prev_close": 362.06,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "DRS": {
+      "prev_close": 35.88,
+      "time": "2026-12-17T21:00:00Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "EBAY": {
+      "prev_close": 101.2,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "F": {
+      "prev_close": 11.43,
+      "time": "2026-12-17T21:02:42Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "FINMY": {
+      "prev_close": 30.09,
+      "time": "2026-12-17T20:29:18Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "GD": {
+      "prev_close": 358.98,
+      "time": "2026-12-17T21:00:02Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "GOOGL": {
+      "prev_close": 266.0,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "GPUS": {
+      "prev_close": 0.1198,
+      "time": "2026-12-17T21:00:00Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "HMC": {
+      "prev_close": 33.13,
+      "time": "2026-12-17T21:00:02Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "IBM": {
+      "prev_close": 267.77,
+      "time": "2026-12-17T21:00:02Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "INTC": {
+      "prev_close": 53.65,
+      "time": "2026-12-17T21:00:00Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "KINS": {
+      "prev_close": 19.315,
+      "time": "2026-12-17T21:00:00Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "KTOS": {
+      "prev_close": 31.53,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "KXIAY": {
+      "prev_close": 5.69,
+      "time": "2026-12-17T20:59:59Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "LLY": {
+      "prev_close": 1331.11,
+      "time": "2026-12-17T21:02:50Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "LMT": {
+      "prev_close": 578.3,
+      "time": "2026-12-17T21:00:02Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "LRCX": {
+      "prev_close": 184.87,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "MCHP": {
+      "prev_close": 59.3,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "META": {
+      "prev_close": 677.91,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "MRVL": {
+      "prev_close": 159.15,
+      "time": "2026-12-17T21:00:00Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "MSFT": {
+      "prev_close": 422.29,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "MU": {
+      "prev_close": 801.79,
+      "time": "2026-12-17T21:00:00Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "MZDAY": {
+      "prev_close": 2.98,
+      "time": "2026-12-17T15:03:31Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "NFLX": {
+      "prev_close": 59.6,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "NOC": {
+      "prev_close": 544.36,
+      "time": "2026-12-17T21:00:02Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "NVDA": {
+      "prev_close": 123.28,
+      "time": "2026-12-17T21:00:00Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "NXPI": {
+      "prev_close": 252.66,
+      "time": "2026-12-17T21:00:00Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "ORCL": {
+      "prev_close": 112.42,
+      "time": "2026-12-17T21:04:08Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "PANW": {
+      "prev_close": 455.27,
+      "time": "2026-12-17T21:00:00Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "PEP": {
+      "prev_close": 136.1,
+      "time": "2026-12-17T21:00:00Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "PINS": {
+      "prev_close": 19.02,
+      "time": "2026-12-17T21:03:03Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "PLTR": {
+      "prev_close": 182.96,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "QCOM": {
+      "prev_close": 157.21,
+      "time": "2026-12-17T21:00:00Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "RACE": {
+      "prev_close": 386.82,
+      "time": "2026-12-17T21:00:02Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "RTX": {
+      "prev_close": 196.61,
+      "time": "2026-12-17T21:00:02Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "SAABY": {
+      "prev_close": 33.45,
+      "time": "2026-12-17T20:40:52Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "SAP": {
+      "prev_close": 193.17,
+      "time": "2026-12-17T21:00:02Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "SBUX": {
+      "prev_close": 100.61,
+      "time": "2026-12-17T21:00:00Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "SHEL": {
+      "prev_close": 89.39,
+      "time": "2026-12-17T21:00:02Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "SHOP": {
+      "prev_close": 168.26,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "SNDK": {
+      "prev_close": 92.01,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "SNPS": {
+      "prev_close": 451.12,
+      "time": "2026-12-17T21:00:00Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "SPCX": {
+      "prev_close": 147.21,
+      "time": "2026-12-17T21:00:00Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "STM": {
+      "prev_close": 43.84,
+      "time": "2026-12-17T21:00:02Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "STX": {
+      "prev_close": 567.56,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "TM": {
+      "prev_close": 202.59,
+      "time": "2026-12-17T21:00:02Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "TSM": {
+      "prev_close": 333.4,
+      "time": "2026-12-17T21:00:02Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "TXN": {
+      "prev_close": 273.26,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "UBER": {
+      "prev_close": 58.3,
+      "time": "2026-12-17T21:00:02Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "WDC": {
+      "prev_close": 347.8,
+      "time": "2026-12-17T21:00:00Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "WMT": {
+      "prev_close": 119.43,
+      "time": "2026-12-17T21:00:01Z",
+      "source": "yahoo",
+      "fetched": "2026-12-18T00:54:57Z"
+    },
+    "2FE.DE": {
+      "price": 363.15,
+      "prev_close": 362.2,
+      "time": "2026-12-17T16:35:42Z",
+      "as_of": "2026-12-18T00:55:40Z",
+      "source": "yahoo"
+    },
+    "ABBN.SW": {
+      "price": 68.52,
+      "prev_close": 66.56,
+      "time": "2026-12-17T16:30:03Z",
+      "as_of": "2026-12-18T00:55:40Z",
+      "source": "yahoo"
+    },
+    "AM.PA": {
+      "price": 348.4,
+      "prev_close": 353.0,
+      "time": "2026-12-17T16:39:36Z",
+      "as_of": "2026-12-18T00:55:41Z",
+      "source": "yahoo"
+    },
+    "BA.L": {
+      "price": 2033.0,
+      "prev_close": 2033.0,
+      "time": "2026-12-17T16:38:30Z",
+      "as_of": "2026-12-18T00:55:41Z",
+      "source": "yahoo"
+    },
+    "BMW.DE": {
+      "price": 58.26,
+      "prev_close": 58.64,
+      "time": "2026-12-17T16:35:26Z",
+      "as_of": "2026-12-18T00:55:41Z",
+      "source": "yahoo"
+    },
+    "DFNG.L": {
+      "price": 45.45,
+      "prev_close": 44.91,
+      "time": "2026-12-17T16:35:07Z",
+      "as_of": "2026-12-18T00:55:41Z",
+      "source": "yahoo"
+    },
+    "DSY.PA": {
+      "price": 22.95,
+      "prev_close": 22.58,
+      "time": "2026-12-17T16:36:33Z",
+      "as_of": "2026-12-18T00:55:41Z",
+      "source": "yahoo"
+    },
+    "HO.PA": {
+      "price": 264.7,
+      "prev_close": 265.9,
+      "time": "2026-12-17T16:35:09Z",
+      "as_of": "2026-12-18T00:55:42Z",
+      "source": "yahoo"
+    },
+    "HY9H.F": {
+      "price": 894.0,
+      "prev_close": 850.0,
+      "time": "2026-12-17T20:57:36Z",
+      "as_of": "2026-12-18T00:55:42Z",
+      "source": "yahoo"
+    },
+    "IDR.MC": {
+      "price": 66.74,
+      "prev_close": 66.12,
+      "time": "2026-12-17T16:35:24Z",
+      "as_of": "2026-12-18T00:55:42Z",
+      "source": "yahoo"
+    },
+    "IFX.DE": {
+      "price": 47.96,
+      "prev_close": 45.19,
+      "time": "2026-12-17T16:35:26Z",
+      "as_of": "2026-12-18T00:55:42Z",
+      "source": "yahoo"
+    },
+    "MBG.DE": {
+      "price": 36.415,
+      "prev_close": 36.61,
+      "time": "2026-12-17T16:38:26Z",
+      "as_of": "2026-12-18T00:55:43Z",
+      "source": "yahoo"
+    },
+    "MTX.DE": {
+      "price": 331.4,
+      "prev_close": 332.4,
+      "time": "2026-12-17T16:35:20Z",
+      "as_of": "2026-12-18T00:55:43Z",
+      "source": "yahoo"
+    },
+    "P911.DE": {
+      "price": 45.0,
+      "prev_close": 45.45,
+      "time": "2026-12-17T16:37:37Z",
+      "as_of": "2026-12-18T00:55:43Z",
+      "source": "yahoo"
+    },
+    "R3NK.DE": {
+      "price": 36.05,
+      "prev_close": 35.87,
+      "time": "2026-12-17T16:35:04Z",
+      "as_of": "2026-12-18T00:55:43Z",
+      "source": "yahoo"
+    },
+    "RHM.DE": {
+      "price": 787.3,
+      "prev_close": 790.8,
+      "time": "2026-12-17T16:39:58Z",
+      "as_of": "2026-12-18T00:55:44Z",
+      "source": "yahoo"
+    },
+    "RNO.PA": {
+      "price": 26.68,
+      "prev_close": 26.9,
+      "time": "2026-12-17T16:35:27Z",
+      "as_of": "2026-12-18T00:55:44Z",
+      "source": "yahoo"
+    },
+    "RRU.DE": {
+      "price": 16.854,
+      "prev_close": 16.548,
+      "time": "2026-12-17T16:35:39Z",
+      "as_of": "2026-12-18T00:55:44Z",
+      "source": "yahoo"
+    },
+    "SAF.PA": {
+      "price": 309.5,
+      "prev_close": 307.3,
+      "time": "2026-12-17T16:36:21Z",
+      "as_of": "2026-12-18T00:55:45Z",
+      "source": "yahoo"
+    },
+    "SDV1.DE": {
+      "price": 63.1,
+      "prev_close": 63.5,
+      "time": "2026-12-17T16:35:33Z",
+      "as_of": "2026-12-18T00:55:45Z",
+      "source": "yahoo"
+    },
+    "SHELL.AS": {
+      "price": 42.92,
+      "prev_close": 41.865,
+      "time": "2026-12-17T16:35:18Z",
+      "as_of": "2026-12-18T00:55:45Z",
+      "source": "yahoo"
+    },
+    "SIE.DE": {
+      "price": 254.65,
+      "prev_close": 245.55,
+      "time": "2026-12-17T16:35:33Z",
+      "as_of": "2026-12-18T00:55:45Z",
+      "source": "yahoo"
+    },
+    "SMSN.IL": {
+      "price": 3422.0,
+      "prev_close": 3254.0,
+      "time": "2026-12-17T16:37:51Z",
+      "as_of": "2026-12-18T00:55:46Z",
+      "source": "yahoo"
+    },
+    "VOW.DE": {
+      "price": 63.9,
+      "prev_close": 64.1,
+      "time": "2026-12-17T16:35:13Z",
+      "as_of": "2026-12-18T00:55:46Z",
+      "source": "yahoo"
+    }
+  }
+}
