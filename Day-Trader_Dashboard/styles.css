@@ -36,9 +36,10 @@ a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
 .container {
-  max-width: 1440px;
+  width: 100%;
+  max-width: none;
   margin: 0 auto;
-  padding: 16px 20px 48px;
+  padding: 18px 28px 48px;
 }
 
 /* Header */
@@ -531,6 +532,29 @@ tr.clickable:hover td {
   color: var(--accent);
 }
 
+.back-pill {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+}
+.back-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.back-tools-link {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
 /* Login Screen */
 .login-shell {
   min-height: 100vh;
@@ -614,4 +638,50 @@ tr.clickable:hover td {
 .login-btn:disabled {
   opacity: 0.6;
   cursor: wait;
+}
+
+/* Phase 2/3 & Time Machine */
+.tm-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  margin: 8px 0;
+}
+.tm-bar-target { background: var(--green); }
+.tm-bar-neither { background: #64748b; }
+.tm-bar-stop { background: var(--red); }
+
+.tm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+.tm-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+.tm-verdict-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+.tm-chart-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-top: 10px;
+  overflow-x: auto;
 }

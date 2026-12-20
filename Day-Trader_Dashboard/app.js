@@ -7,6 +7,7 @@ let NEWS_TAG = "all";
 let SORT_KEY = "default";
 let SORT_DIR = "desc";
 let GUIDE_SEARCH = "";
+let P23_FILTER = "all";
 
 const SETUP_LABELS = {
   breakout_20d: { label: "20D Breakout", cls: "b-green" },
@@ -79,11 +80,21 @@ function sparkSVG(points, w = 96, h = 28) {
 
 function renderKPIs() {
   const c = DATA.counts || {};
+  const p23c = DATA.phase23?.counts;
   const movingCount = DATA.companies.filter((r) => r.quote?.moving).length;
   const kpis = [
     { label: "Companies", val: c.total_entries ?? 0, hint: `${c.unique_symbols ?? 0} unique symbols` },
     { label: "Live Quotes", val: c.with_quotes ?? 0, hint: `${movingCount} moving >= 3%` },
     { label: "Scanner Hits", val: c.with_scanner_signals ?? 0, hint: "daily close setups" },
+    ...(p23c
+      ? [
+          {
+            label: "Phase 2/3 ORB",
+            val: `${p23c.triggered ?? 0}/${p23c.us_candidates ?? 0}`,
+            hint: `${p23c.timemachine_ready ?? 0} Time Machine · ${p23c.positive_edge ?? 0} +EV`,
+          },
+        ]
+      : []),
     { label: "News / 8-K (7d)", val: c.with_news_7d ?? 0, hint: "companies with items" },
     { label: "SEC Financials", val: c.with_sec_metrics ?? 0, hint: "XBRL TTM metrics" },
     { label: "Congress PTRs", val: c.recent_house_ptrs_45d ?? 0, hint: `${c.pelosi_2026_ptrs ?? 0} Pelosi in 2026` },
@@ -487,7 +498,9 @@ function renderPelosi() {
 function renderFiles() {
   const files = [
     ["trader/dashboard_data.json", "./data/dashboard_data.json", "Consolidated 96-company dataset across all skills"],
+    ["trader/phase23_data.json", "./data/phase23_data.json", "Phase 2/3 ORB plans, Time Machine replays & 60d histories"],
     ["trader/watchlist.json", "./data/watchlist.json", "trader-scanner daily setup hits"],
+    ["trader/alerts.json", "./data/alerts.json", "trader-alerts active stop, target & flat-by rules"],
     ["trader/prices.json", "./data/prices.json", "trader-alerts latest delayed quotes"],
     ["trader/metrics.json", "./data/metrics.json", "trader-analyst SEC EDGAR TTM metrics"],
     ["trader/pelosi_index.json", "./data/pelosi_index.json", "trader-pelosi House Clerk PTR index"],
@@ -763,8 +776,332 @@ function openDrawer(idx) {
 
     ${quartersHtml}
 
+    ${(() => {
+      const p23Item = (DATA.phase23?.items || []).find((x) => x.symbol === r.symbol);
+      if (!p23Item) return "";
+      const p = p23Item.plan;
+      const mc = p23Item.timemachine?.mc;
+      const hist = p23Item.timemachine?.history || p23Item.history;
+      return `
+        <div class="section-title">Phase 2/3 ORB &amp; Time Machine (${esc(p23Item.date || "--")})</div>
+        <div class="stat-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+            <span>Status: <strong>${esc(p23Item.entry_status.toUpperCase())}</strong> ${p23Item.trigger?.time ? `@ ${esc(p23Item.trigger.time)}` : ""}</span>
+            <button type="button" class="tab-btn" id="openP23FromDrawer">Open Time Machine Chart &amp; History ↗</button>
+          </div>
+          ${p ? `<div class="muted" style="font-size:12px;font-family:var(--mono)">Entry $${Number(p.entry).toFixed(2)} · Stop $${Number(p.stop).toFixed(2)} · Target $${Number(p.target).toFixed(2)} (${p.projected ? "projected" : "live 2R"})</div>` : ""}
+          ${mc ? `<div style="margin-top:6px;font-size:12px">10k MC: <span class="pos">${(mc.p_target * 100).toFixed(1)}% target</span> vs <span class="neg">${(mc.p_stop * 100).toFixed(1)}% stop</span> · Avg R <strong>${mc.avg_R >= 0 ? "+" : ""}${mc.avg_R.toFixed(3)}</strong></div>` : ""}
+          ${hist?.triggered ? `<div class="muted" style="margin-top:4px;font-size:12px">60d ORB History: ${hist.target}/${hist.triggered} target, ${hist.stop} stop (avg ${hist.avg_R >= 0 ? "+" : ""}${hist.avg_R.toFixed(3)}R)</div>` : ""}
+        </div>
+      `;
+    })()}
+
     <div class="section-title">Latest Headlines &amp; SEC 8-K Filings (7d)</div>
     ${newsHtml}
+  `;
+  document.getElementById("drawerBackdrop").classList.add("open");
+  document.getElementById("closeDrawer").onclick = () => {
+    document.getElementById("drawerBackdrop").classList.remove("open");
+  };
+  const p23Btn = document.getElementById("openP23FromDrawer");
+  if (p23Btn) {
+    p23Btn.onclick = () => openPhase23Drawer(r.symbol);
+  }
+}
+
+function tmFanChartSVG(tm, w = 680, h = 220) {
+  const mc = tm?.mc;
+  const p = tm?.plan;
+  const bands = mc?.bands;
+  const times = mc?.band_times || [];
+  if (!bands || bands.length < 2 || !p) {
+    return `<div class="muted">No Monte Carlo fan chart available.</div>`;
+  }
+  const padL = 62, padR = 74, padT = 16, padB = 26;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  let lo = Math.min(...bands.map((b) => b[0]), p.stop, p.entry);
+  let hi = Math.max(...bands.map((b) => b[4]), p.target, p.entry);
+  const pad = (hi - lo) * 0.06 || 0.5;
+  lo -= pad;
+  hi += pad;
+  const span = hi - lo || 1;
+  const xOf = (i) => padL + (i / (bands.length - 1)) * plotW;
+  const yOf = (val) => padT + (1 - (val - lo) / span) * plotH;
+
+  const poly = (loIdx, hiIdx) => {
+    const top = bands.map((b, i) => `${xOf(i).toFixed(1)},${yOf(b[hiIdx]).toFixed(1)}`);
+    const bot = [...bands].reverse().map((b, idx) => {
+      const i = bands.length - 1 - idx;
+      return `${xOf(i).toFixed(1)},${yOf(b[loIdx]).toFixed(1)}`;
+    });
+    return [...top, ...bot].join(" ");
+  };
+  const medPts = bands.map((b, i) => `${xOf(i).toFixed(1)},${yOf(b[2]).toFixed(1)}`).join(" ");
+  const refLine = (val, color, label) => {
+    const y = yOf(val).toFixed(1);
+    return `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="${color}" stroke-dasharray="4 3" stroke-width="1.2" />
+      <text x="${w - padR + 6}" y="${Number(y) + 4}" fill="${color}" font-size="11" font-family="var(--mono)">${label} ${Number(val).toFixed(2)}</text>`;
+  };
+  const tickIdxs = [0, Math.floor((bands.length - 1) / 2), bands.length - 1];
+  const xLabels = tickIdxs
+    .map((i) => {
+      const t = times[i] || "";
+      return `<text x="${xOf(i).toFixed(1)}" y="${h - 6}" text-anchor="middle" fill="#8b9bb4" font-size="11" font-family="var(--mono)">${esc(t)}</text>`;
+    })
+    .join("");
+  const yTicks = [hi, (hi + lo) / 2, lo]
+    .map((v) => `<text x="${padL - 8}" y="${yOf(v) + 4}" text-anchor="end" fill="#8b9bb4" font-size="11" font-family="var(--mono)">$${v.toFixed(2)}</text>`)
+    .join("");
+
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="max-width:100%;height:auto;display:block">
+    <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="rgba(11,15,23,0.45)" stroke="#243047" />
+    <polygon points="${poly(0, 4)}" fill="rgba(56,189,248,0.14)" />
+    <polygon points="${poly(1, 3)}" fill="rgba(56,189,248,0.28)" />
+    <polyline points="${medPts}" fill="none" stroke="#38bdf8" stroke-width="2" />
+    ${refLine(p.target, "#22c55e", "TGT")}
+    ${refLine(p.entry, "#f59e0b", "ENT")}
+    ${refLine(p.stop, "#ef4444", "STP")}
+    ${yTicks}
+    ${xLabels}
+  </svg>`;
+}
+
+function renderPhase23() {
+  const p23 = DATA.phase23;
+  if (!p23 || !p23.items) {
+    return `<div class="panel" style="padding:24px">
+      <h3>Phase 2/3 &amp; Time Machine not generated yet</h3>
+      <p class="muted">Run <code>python3 dashboard/pipeline.py phase23</code> during US market hours (09:50–15:30 ET) or let the automated cron job populate today's ORB setups and 10,000-replay Time Machine simulations.</p>
+    </div>`;
+  }
+  const c = p23.counts || {};
+  const items = p23.items.filter((it) => {
+    if (P23_FILTER === "triggered") return it.entry_status === "triggered";
+    if (P23_FILTER === "waiting") return it.entry_status === "waiting";
+    if (P23_FILTER === "expired") return it.entry_status === "expired" || it.entry_status === "no-data";
+    if (P23_FILTER === "positive") return ((it.timemachine?.mc?.avg_R) ?? -1) > 0;
+    return true;
+  });
+
+  const chips = [
+    ["all", `All US Hits (${p23.items.length})`],
+    ["triggered", `Triggered (${c.triggered ?? 0})`],
+    ["waiting", `Waiting (${c.waiting ?? 0})`],
+    ["expired", `Expired / Other (${(c.expired ?? 0) + (c.no_data ?? 0)})`],
+    ["positive", `TM +EV (${c.positive_edge ?? 0})`],
+  ]
+    .map(([k, lbl]) => `<button class="chip ${P23_FILTER === k ? "active" : ""}" data-p23filter="${k}">${esc(lbl)}</button>`)
+    .join("");
+
+  const statusBadge = (st) => {
+    if (st === "triggered") return `<span class="badge b-green">TRIGGERED</span>`;
+    if (st === "waiting") return `<span class="badge b-blue">WAITING</span>`;
+    if (st === "expired") return `<span class="badge b-red">EXPIRED</span>`;
+    return `<span class="badge b-cat">${esc((st || "no-data").toUpperCase())}</span>`;
+  };
+
+  const verdictBadge = (it) => {
+    const tm = it.timemachine;
+    if (!tm?.verdict) {
+      if (it.error) return `<span class="badge b-amber" title="${esc(it.error)}">Insufficient 5m data</span>`;
+      return `<span class="muted">--</span>`;
+    }
+    const v = tm.verdict;
+    const cls = v.includes("Strongly toward the target") || v.includes("Leans toward the target")
+      ? "b-green"
+      : v.includes("Strongly toward the stop") || v.includes("Leans toward the stop")
+        ? "b-red"
+        : "b-amber";
+    const shortText = v.split(":")[0];
+    return `<span class="badge ${cls}" title="${esc(v)}">${esc(shortText)}</span>`;
+  };
+
+  const rows = items
+    .map((it) => {
+      const p = it.plan || {};
+      const mc = it.timemachine?.mc;
+      const hist = it.timemachine?.history || it.history;
+      const last = it.last || {};
+      const orr = it.opening_range || {};
+      const trigInfo = it.trigger
+        ? `${esc(it.trigger.time)} · ${fmtPrice(it.trigger.price, it.currency)}`
+        : orr.high != null
+          ? `ORH $${Number(orr.high).toFixed(2)} (${last.vs_level_pct != null ? fmtPct(last.vs_level_pct) : "--"})`
+          : esc(it.entry_reason || "--");
+      const tmOdds = mc
+        ? `<span class="pos">${(mc.p_target * 100).toFixed(1)}%</span> / <span class="neg">${(mc.p_stop * 100).toFixed(1)}%</span>`
+        : `<span class="muted">--</span>`;
+      const avgR = mc?.avg_R != null
+        ? `<span class="${mc.avg_R >= 0 ? "pos" : "neg"}">${mc.avg_R >= 0 ? "+" : ""}${mc.avg_R.toFixed(3)}R</span>`
+        : `<span class="muted">--</span>`;
+      const histStr = hist?.triggered
+        ? `${hist.target}/${hist.triggered} (${hist.avg_R >= 0 ? "+" : ""}${hist.avg_R.toFixed(2)}R)`
+        : hist?.sessions
+          ? `0/${hist.sessions}`
+          : "--";
+      return `<tr class="clickable" data-p23-sym="${esc(it.symbol)}">
+        <td>
+          <div class="ticker-cell">
+            <span><span class="sym">${esc(it.symbol)}</span> <span class="sub-tag">${esc(it.category || "")}</span></span>
+            <span class="comp-name">${esc(it.company || it.symbol)}</span>
+          </div>
+        </td>
+        <td>${statusBadge(it.entry_status)}<div class="sub-tag" style="margin-top:3px">${trigInfo}</div></td>
+        <td class="num">${p.entry != null ? fmtPrice(p.entry, it.currency) : "--"}${p.projected ? ' <span class="sub-tag">(proj)</span>' : ""}</td>
+        <td class="num">${p.stop != null ? fmtPrice(p.stop, it.currency) : "--"}</td>
+        <td class="num">${p.target != null ? fmtPrice(p.target, it.currency) : "--"}</td>
+        <td class="num">${tmOdds}</td>
+        <td class="num">${avgR}</td>
+        <td>${verdictBadge(it)}</td>
+        <td class="num">${esc(histStr)}</td>
+      </tr>`;
+    })
+    .join("");
+
+  const skipped = p23.skipped_non_us || [];
+  const skipRows = skipped
+    .map(
+      (s) => `<tr>
+        <td><span class="sym">${esc(s.symbol)}</span> <span class="muted">${esc(s.company || "")}</span></td>
+        <td><span class="badge b-cat">${esc(s.exchange || "--")} · ${esc(s.currency || "--")}</span></td>
+        <td>${renderSetupBadges(s.setups)}</td>
+        <td class="muted">${esc(s.reason)}</td>
+      </tr>`
+    )
+    .join("");
+
+  return `
+    <div class="disclaimer" style="margin-top:0;margin-bottom:14px">
+      <strong>Phase 2/3 &amp; Time Machine (${esc(p23.ny_time || p23.date)}):</strong>
+      ${c.us_candidates ?? 0} US scanner hits evaluated (15m ORB, <code>or-mid</code> stop, <code>2R</code> target, 10,000 Monte Carlo paths + 60-day history).
+      <strong>${c.triggered ?? 0}</strong> triggered, <strong>${c.timemachine_ready ?? 0}</strong> Time Machine simulations, <strong>${c.history_ready ?? 0}</strong> 60d historical backtests. Click any row for fan chart &amp; trade history.
+    </div>
+    <div class="toolbar">
+      <div class="chip-row">${chips}</div>
+    </div>
+    <div class="panel" style="margin-bottom:16px">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Symbol / Company</th>
+              <th>Entry Status &amp; Trigger</th>
+              <th class="num">Entry</th>
+              <th class="num">Stop (or-mid)</th>
+              <th class="num">Target (2R)</th>
+              <th class="num">TM Tgt / Stp</th>
+              <th class="num">TM Avg R</th>
+              <th>Time Machine Verdict</th>
+              <th class="num">60d ORB Hist</th>
+            </tr>
+          </thead>
+          <tbody>${rows || `<tr><td colspan="9" class="muted" style="text-align:center;padding:24px;">No items match filter.</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>
+    ${skipped.length ? `<div class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Non-US Scanner Hits Excluded from NYSE Intraday (${skipped.length})</th><th>Exchange</th><th>Phase 1 Setups</th><th>Reason</th></tr></thead>
+          <tbody>${skipRows}</tbody>
+        </table>
+      </div>
+    </div>` : ""}
+  `;
+}
+
+function openPhase23Drawer(sym) {
+  const it = (DATA.phase23?.items || []).find((x) => x.symbol === sym);
+  if (!it) return;
+  const p = it.plan || {};
+  const tm = it.timemachine;
+  const mc = tm?.mc;
+  const hist = tm?.history || it.history;
+  const orr = it.opening_range || {};
+
+  let mcHtml = it.error
+    ? `<div class="tm-verdict-box"><strong>Time Machine Note:</strong> ${esc(it.error)}</div>`
+    : `<div class="muted" style="margin-top:8px">Monte Carlo (10,000 replays) runs automatically once the 15-minute ORB entry triggers intraday.</div>`;
+  if (mc) {
+    const pt = (mc.p_target * 100).toFixed(1);
+    const pn = (mc.p_neither * 100).toFixed(1);
+    const ps = (mc.p_stop * 100).toFixed(1);
+    const pg = (mc.p_green * 100).toFixed(1);
+    mcHtml = `
+      <div class="tm-chart-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:8px">
+          <strong>Time Machine Fan Chart (${mc.replays.toLocaleString()} paths · ${mc.pool_sessions} sessions, ${esc(mc.pool_from)} to ${esc(mc.pool_to)})</strong>
+          <span class="sub-tag">seed ${mc.seed} · until ${esc(mc.until)} ET</span>
+        </div>
+        ${tmFanChartSVG(tm)}
+        <div class="tm-bar">
+          <div class="tm-bar-target" style="width:${pt}%"></div>
+          <div class="tm-bar-neither" style="width:${pn}%"></div>
+          <div class="tm-bar-stop" style="width:${ps}%"></div>
+        </div>
+        <div class="tm-legend">
+          <span><i class="tm-dot" style="background:var(--green)"></i>Target first ${pt}%</span>
+          <span><i class="tm-dot" style="background:#64748b"></i>Neither ${pn}%</span>
+          <span><i class="tm-dot" style="background:var(--red)"></i>Stop first ${ps}%</span>
+          <span>Green at close: <strong>${pg}%</strong></span>
+          <span>Avg R: <strong class="${mc.avg_R >= 0 ? "pos" : "neg"}">${mc.avg_R >= 0 ? "+" : ""}${mc.avg_R.toFixed(3)}R</strong></span>
+        </div>
+        <div class="muted" style="font-size:12px;margin-top:6px;font-family:var(--mono)">
+          Price at ${esc(mc.until)} ET — P5: $${Number(mc.p5_close).toFixed(2)} · Median: $${Number(mc.median_close).toFixed(2)} · P95: $${Number(mc.p95_close).toFixed(2)}
+        </div>
+      </div>
+      <div class="tm-verdict-box">
+        <div><strong>Verdict:</strong> ${esc(tm.verdict)}</div>
+        ${(tm.verdict_notes || []).map((n) => `<div class="muted" style="margin-top:4px">${esc(n)}</div>`).join("")}
+      </div>
+    `;
+  }
+
+  const histTrades = hist?.trades || [];
+  const histHtml = hist?.sessions
+    ? `<div class="section-title">60-Day Historical ORB Backtest (${hist.triggered}/${hist.sessions} sessions fired · ${hist.target} target, ${hist.stop} stop, ${hist.close} close · Avg R ${hist.avg_R != null ? (hist.avg_R >= 0 ? "+" : "") + hist.avg_R.toFixed(3) : "--"})</div>
+       <div class="panel"><div class="table-wrap"><table>
+         <thead><tr><th>Date</th><th>Trigger</th><th class="num">Entry</th><th class="num">Stop</th><th class="num">Target</th><th>Outcome</th><th class="num">R</th></tr></thead>
+         <tbody>
+           ${histTrades.slice().reverse().slice(0, 25).map((tr) => `<tr>
+             <td class="num">${esc(tr.date)}</td>
+             <td>${esc(tr.time)}</td>
+             <td class="num">$${Number(tr.entry).toFixed(2)}</td>
+             <td class="num">$${Number(tr.stop).toFixed(2)}</td>
+             <td class="num">$${Number(tr.target).toFixed(2)}</td>
+             <td><span class="badge ${tr.outcome === "target" ? "b-green" : tr.outcome === "stop" ? "b-red" : "b-cat"}">${esc(tr.outcome)}</span></td>
+             <td class="num ${tr.R >= 0 ? "pos" : "neg"}">${tr.R >= 0 ? "+" : ""}${Number(tr.R).toFixed(2)}R</td>
+           </tr>`).join("") || `<tr><td colspan="7" class="muted">Rule did not fire in past sessions.</td></tr>`}
+         </tbody>
+       </table></div></div>`
+    : "";
+
+  document.getElementById("drawerBody").innerHTML = `
+    <div class="drawer-head">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="sym" style="font-size:20px">${esc(it.symbol)}</span>
+          <span class="badge b-cat">${esc(it.category || "--")}</span>
+          <span class="badge ${it.entry_status === "triggered" ? "b-green" : "b-blue"}">${esc(it.entry_status.toUpperCase())}</span>
+        </div>
+        <div style="font-size:16px;font-weight:600;margin-top:4px">${esc(it.company || it.symbol)}</div>
+        <div class="muted" style="font-size:12px">${esc(it.entry_reason || "")}</div>
+      </div>
+      <button class="close-btn" id="closeDrawer">Close ✕</button>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-box"><div class="k">Entry ${p.projected ? "(Proj)" : ""}</div><div class="v">${p.entry != null ? fmtPrice(p.entry, it.currency) : "--"}</div></div>
+      <div class="stat-box"><div class="k">Stop (or-mid)</div><div class="v neg">${p.stop != null ? fmtPrice(p.stop, it.currency) : "--"}</div></div>
+      <div class="stat-box"><div class="k">Target (2R)</div><div class="v pos">${p.target != null ? fmtPrice(p.target, it.currency) : "--"}</div></div>
+      <div class="stat-box"><div class="k">Risk / Share</div><div class="v">${p.risk_per_share != null ? fmtPrice(p.risk_per_share, it.currency) : "--"}</div></div>
+      <div class="stat-box"><div class="k">OR High / Low</div><div class="v" style="font-size:13px">${orr.high != null ? `$${Number(orr.high).toFixed(2)} / $${Number(orr.low).toFixed(2)}` : "--"}</div></div>
+      <div class="stat-box"><div class="k">Flat By</div><div class="v">${esc(p.flat_by || "15:55")} ET</div></div>
+    </div>
+
+    ${mcHtml}
+    ${histHtml}
   `;
   document.getElementById("drawerBackdrop").classList.add("open");
   document.getElementById("closeDrawer").onclick = () => {
@@ -776,6 +1113,7 @@ function render() {
   const main = document.getElementById("mainView");
   if (ACTIVE_TAB === "overview") main.innerHTML = renderOverview();
   else if (ACTIVE_TAB === "scanner") main.innerHTML = renderScanner();
+  else if (ACTIVE_TAB === "phase23") main.innerHTML = renderPhase23();
   else if (ACTIVE_TAB === "news") main.innerHTML = renderNews();
   else if (ACTIVE_TAB === "analyst") main.innerHTML = renderAnalyst();
   else if (ACTIVE_TAB === "pelosi") main.innerHTML = renderPelosi();
@@ -800,6 +1138,15 @@ function render() {
       NEWS_TAG = el.dataset.newstag;
       render();
     };
+  });
+  main.querySelectorAll(".chip[data-p23filter]").forEach((el) => {
+    el.onclick = () => {
+      P23_FILTER = el.dataset.p23filter;
+      render();
+    };
+  });
+  main.querySelectorAll("tr.clickable[data-p23-sym]").forEach((el) => {
+    el.onclick = () => openPhase23Drawer(el.dataset.p23Sym);
   });
   const searchEl = document.getElementById("searchInput");
   if (searchEl) {
