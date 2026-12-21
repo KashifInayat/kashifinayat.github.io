@@ -1,51 +1,51 @@
 {
-  "as_of": "2026-12-21T16:45:33Z",
+  "as_of": "2026-12-21T20:43:48Z",
   "source": "yahoo",
   "note": "Delayed quotes for alerts and sizing checks. Your broker's price is the one that fills. detail.fetched is when each price was read.",
   "prices": {
-    "META": 728.4,
-    "BRK.B": 575.755,
-    "SHOP": 168.07,
-    "F": 12.29,
-    "RTX": 204.825,
-    "GD": 374.1
+    "META": 724.045,
+    "BRK.B": 578.415,
+    "SHOP": 172.245,
+    "F": 12.475,
+    "RTX": 205.935,
+    "GD": 375.53
   },
   "detail": {
     "META": {
       "prev_close": 712.46,
-      "time": "2026-12-21T16:45:33Z",
+      "time": "2026-12-21T20:43:44Z",
       "source": "yahoo",
-      "fetched": "2026-12-21T16:45:33Z"
+      "fetched": "2026-12-21T20:43:48Z"
     },
     "BRK.B": {
       "prev_close": 576.17,
-      "time": "2026-12-21T16:45:33Z",
+      "time": "2026-12-21T20:43:46Z",
       "source": "yahoo",
-      "fetched": "2026-12-21T16:45:33Z"
+      "fetched": "2026-12-21T20:43:48Z"
     },
     "SHOP": {
       "prev_close": 165.71,
-      "time": "2026-12-21T16:45:33Z",
+      "time": "2026-12-21T20:43:47Z",
       "source": "yahoo",
-      "fetched": "2026-12-21T16:45:33Z"
+      "fetched": "2026-12-21T20:43:48Z"
     },
     "F": {
       "prev_close": 11.86,
-      "time": "2026-12-21T16:45:33Z",
+      "time": "2026-12-21T20:43:47Z",
       "source": "yahoo",
-      "fetched": "2026-12-21T16:45:33Z"
+      "fetched": "2026-12-21T20:43:48Z"
     },
     "RTX": {
       "prev_close": 201.7,
-      "time": "2026-12-21T16:45:33Z",
+      "time": "2026-12-21T20:43:44Z",
       "source": "yahoo",
-      "fetched": "2026-12-21T16:45:33Z"
+      "fetched": "2026-12-21T20:43:48Z"
     },
     "GD": {
       "prev_close": 367.42,
-      "time": "2026-12-21T16:45:33Z",
+      "time": "2026-12-21T20:43:41Z",
       "source": "yahoo",
-      "fetched": "2026-12-21T16:45:33Z"
+      "fetched": "2026-12-21T20:43:48Z"
     }
   }
 }
