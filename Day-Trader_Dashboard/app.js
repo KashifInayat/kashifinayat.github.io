@@ -9,6 +9,359 @@ let SORT_DIR = "desc";
 let GUIDE_SEARCH = "";
 let P23_FILTER = "all";
 
+// State for the Candle Quality tab
+let candleData = null;
+let candleFilter = "ALL"; // ALL | PASS | WARN | FAIL | EXTENDED | LIGHT_VOL
+let CANDLE_SELECTED = null;
+
+async function loadCandleData() {
+  try {
+    const res = await fetch("./data/candle.json?t=" + Date.now(), { cache: "no-store" });
+    candleData = res.ok ? await res.json() : null;
+  } catch {
+    candleData = null;
+  }
+}
+
+function ratioClass(val, ok, warn = null) {
+  if (val == null || Number.isNaN(val)) return "";
+  if (ok) return "metric-ok";
+  return warn ? "metric-warn" : "metric-fail";
+}
+
+function findCandleResult(sym) {
+  if (!sym || !candleData?.results) return null;
+  return candleData.results.find((r) => r.symbol === sym) || null;
+}
+
+function candleBadgeMeta(verdict) {
+  if (verdict === "PASS") return { label: "PASS: STRONG BUYER CONTROL", cls: "b-green" };
+  if (verdict === "WARN") return { label: "WARN: EXTENDED / OVERBOUGHT", cls: "b-amber" };
+  return { label: "FAIL: SELLER REJECTION", cls: "b-red" };
+}
+
+function candleOrHigh(r) {
+  if (r?.opening_range?.high != null) return Number(r.opening_range.high);
+  const p23Item = (DATA?.phase23?.items || []).find((x) => x.symbol === r?.symbol);
+  return p23Item?.opening_range?.high != null ? Number(p23Item.opening_range.high) : null;
+}
+
+function candleOrAvgVol(r) {
+  if (r?.opening_range?.avg_volume != null) return Number(r.opening_range.avg_volume);
+  const p23Item = (DATA?.phase23?.items || []).find((x) => x.symbol === r?.symbol);
+  return p23Item?.opening_range?.avg_volume != null ? Number(p23Item.opening_range.avg_volume) : null;
+}
+
+function candleStickSVG(r, w = 420, h = 190) {
+  const b = r?.bar;
+  if (!b || b.h == null || b.l == null || b.o == null || b.c == null) {
+    return `<div class="muted">No trigger bar OHLCV data available.</div>`;
+  }
+  const orHigh = candleOrHigh(r);
+  const prices = [Number(b.l), Number(b.h), Number(b.o), Number(b.c)];
+  if (orHigh != null && !Number.isNaN(orHigh)) prices.push(orHigh);
+  let lo = Math.min(...prices);
+  let hi = Math.max(...prices);
+  const pad = (hi - lo) * 0.16 || Math.max(hi * 0.004, 0.05);
+  lo -= pad;
+  hi += pad;
+  const span = hi - lo || 1;
+
+  const padL = 62, padR = 94, padT = 18, padB = 22;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  const yOf = (val) => padT + (1 - (val - lo) / span) * plotH;
+  const cx = padL + plotW * 0.5;
+  const bodyW = 48;
+  const green = b.c > b.o;
+  const bodyColor = green ? "#22c55e" : "#ef4444";
+  const yH = yOf(b.h), yL = yOf(b.l);
+  const yTop = yOf(Math.max(b.o, b.c));
+  const yBot = yOf(Math.min(b.o, b.c));
+  const bodyH = Math.max(3, yBot - yTop);
+
+  const orLine = orHigh != null
+    ? `<line x1="${padL}" y1="${yOf(orHigh).toFixed(1)}" x2="${w - padR}" y2="${yOf(orHigh).toFixed(1)}" stroke="#38bdf8" stroke-dasharray="5 4" stroke-width="1.4" />
+       <text x="${w - padR + 6}" y="${(yOf(orHigh) + 4).toFixed(1)}" fill="#38bdf8" font-size="11" font-family="var(--mono)">ORH ${orHigh.toFixed(2)}</text>`
+    : "";
+
+  const yTicks = [hi, (hi + lo) / 2, lo]
+    .map((v) => `<text x="${padL - 8}" y="${(yOf(v) + 4).toFixed(1)}" text-anchor="end" fill="#8b9bb4" font-size="11" font-family="var(--mono)">$${v.toFixed(2)}</text>`)
+    .join("");
+
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="max-width:100%;height:auto;display:block">
+    <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="rgba(11,15,23,0.45)" stroke="#243047" />
+    ${orLine}
+    <line x1="${cx}" y1="${yH.toFixed(1)}" x2="${cx}" y2="${yL.toFixed(1)}" stroke="${bodyColor}" stroke-width="2.4" />
+    <rect x="${(cx - bodyW / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${bodyW}" height="${bodyH.toFixed(1)}" rx="3" fill="${bodyColor}" fill-opacity="0.88" stroke="${bodyColor}" />
+    <text x="${cx + bodyW / 2 + 8}" y="${(yH + 4).toFixed(1)}" fill="#cbd5e1" font-size="10" font-family="var(--mono)">H $${Number(b.h).toFixed(2)}</text>
+    <text x="${cx + bodyW / 2 + 8}" y="${(yL + 4).toFixed(1)}" fill="#cbd5e1" font-size="10" font-family="var(--mono)">L $${Number(b.l).toFixed(2)}</text>
+    <text x="${(cx - bodyW / 2 - 8).toFixed(1)}" y="${(yOf(b.c) + 4).toFixed(1)}" text-anchor="end" fill="${bodyColor}" font-size="10" font-family="var(--mono)">C $${Number(b.c).toFixed(2)}</text>
+    <text x="${(cx - bodyW / 2 - 8).toFixed(1)}" y="${(yOf(b.o) + 4).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-size="10" font-family="var(--mono)">O $${Number(b.o).toFixed(2)}</text>
+    ${yTicks}
+    <text x="${cx}" y="${h - 5}" text-anchor="middle" fill="#8b9bb4" font-size="11" font-family="var(--mono)">${esc(b.start || "--")}–${esc(b.close_time || "--")} ET</text>
+  </svg>`;
+}
+
+function candleVolumeSVG(r, w = 420, h = 80) {
+  const b = r?.bar;
+  const m = r?.metrics || {};
+  const barVol = Number(b?.v ?? 0);
+  const orAvg = candleOrAvgVol(r);
+  const mult = m.vol_mult_or;
+  const refAvg = orAvg || (mult && mult > 0 ? barVol / mult : null);
+  const maxVol = Math.max(barVol, refAvg ? refAvg * 1.35 : 0, 1);
+
+  const padL = 62, padR = 94, padT = 12, padB = 20;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  const barW = Math.max(8, (barVol / maxVol) * plotW);
+  const volColor = mult == null || mult >= 1.2 ? "#22c55e" : "#f59e0b";
+  const cutX = refAvg ? padL + Math.min(1, (refAvg * 1.2) / maxVol) * plotW : null;
+  const avgX = refAvg ? padL + Math.min(1, refAvg / maxVol) * plotW : null;
+
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="max-width:100%;height:auto;display:block">
+    <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="rgba(11,15,23,0.45)" stroke="#243047" />
+    <text x="${padL - 8}" y="${padT + plotH / 2 + 4}" text-anchor="end" fill="#8b9bb4" font-size="11" font-family="var(--mono)">VOL</text>
+    <rect x="${padL}" y="${padT + 10}" width="${barW.toFixed(1)}" height="${Math.max(10, plotH - 20)}" rx="3" fill="${volColor}" fill-opacity="0.8" />
+    ${avgX != null ? `<line x1="${avgX.toFixed(1)}" y1="${padT}" x2="${avgX.toFixed(1)}" y2="${padT + plotH}" stroke="#64748b" stroke-dasharray="3 3" stroke-width="1.2" />` : ""}
+    ${cutX != null ? `<line x1="${cutX.toFixed(1)}" y1="${padT}" x2="${cutX.toFixed(1)}" y2="${padT + plotH}" stroke="#38bdf8" stroke-dasharray="4 3" stroke-width="1.4" />
+      <text x="${cutX.toFixed(1)}" y="${h - 4}" text-anchor="middle" fill="#38bdf8" font-size="10" font-family="var(--mono)">1.20x OR</text>` : ""}
+    <text x="${w - padR + 6}" y="${padT + plotH / 2 + 4}" fill="${volColor}" font-size="11" font-family="var(--mono)">${fmtVol(barVol)}${mult != null ? ` (${mult}x)` : ""}</text>
+  </svg>`;
+}
+
+function renderCandleRatioBars(r) {
+  const m = r?.metrics || {};
+  const specs = [
+    {
+      label: "Body-to-Range",
+      cutoffLabel: ">= 0.50",
+      val: m.body_ratio,
+      max: 1.0,
+      cutoff: 0.5,
+      ok: m.body_ratio != null && m.body_ratio >= 0.5,
+      warnOnly: false,
+      fmt: (v) => v.toFixed(2),
+    },
+    {
+      label: "Upper Wick",
+      cutoffLabel: "<= 0.30",
+      val: m.upper_wick_ratio,
+      max: 1.0,
+      cutoff: 0.3,
+      ok: m.upper_wick_ratio != null && m.upper_wick_ratio <= 0.3,
+      warnOnly: false,
+      fmt: (v) => v.toFixed(2),
+    },
+    {
+      label: "Close Position",
+      cutoffLabel: ">= 0.70",
+      val: m.close_pos,
+      max: 1.0,
+      cutoff: 0.7,
+      ok: m.close_pos != null && m.close_pos >= 0.7,
+      warnOnly: false,
+      fmt: (v) => v.toFixed(2),
+    },
+    {
+      label: "Range vs 14-bar ATR",
+      cutoffLabel: "<= 2.50",
+      val: m.range_atr,
+      max: Math.max(3.5, (m.range_atr ?? 0) * 1.15),
+      cutoff: 2.5,
+      ok: m.range_atr != null && m.range_atr <= 2.5,
+      warnOnly: true,
+      fmt: (v) => v.toFixed(2),
+    },
+    {
+      label: "Breakout Volume Multiple",
+      cutoffLabel: ">= 1.20x OR avg",
+      val: m.vol_mult_or,
+      max: Math.max(2.5, (m.vol_mult_or ?? 0) * 1.15),
+      cutoff: 1.2,
+      ok: m.vol_mult_or == null || m.vol_mult_or >= 1.2,
+      warnOnly: true,
+      fmt: (v) => `${v.toFixed(2)}x`,
+    },
+  ];
+
+  return `<div class="candle-ratio-list">
+    ${specs.map((s) => {
+      const hasVal = s.val != null && !Number.isNaN(s.val);
+      const fillPct = hasVal ? Math.max(2, Math.min(100, (s.val / s.max) * 100)) : 0;
+      const tickPct = Math.max(0, Math.min(100, (s.cutoff / s.max) * 100));
+      const stateCls = !hasVal ? "" : s.ok ? "ok" : (s.warnOnly ? "warn" : "fail");
+      const textCls = !hasVal ? "muted" : s.ok ? "metric-ok" : (s.warnOnly ? "metric-warn" : "metric-fail");
+      return `<div class="candle-ratio-row">
+        <div class="candle-ratio-head">
+          <span><strong>${esc(s.label)}</strong> <span class="cutoff">(${esc(s.cutoffLabel)})</span></span>
+          <span class="${textCls}" style="font-family:var(--mono)">${hasVal ? esc(s.fmt(s.val)) : "--"}</span>
+        </div>
+        <div class="candle-meter-track">
+          <div class="candle-meter-fill ${stateCls}" style="width:${fillPct.toFixed(1)}%"></div>
+          <div class="candle-meter-tick" style="left:${tickPct.toFixed(1)}%" title="Cutoff ${esc(s.cutoffLabel)}"></div>
+        </div>
+      </div>`;
+    }).join("")}
+  </div>`;
+}
+
+function renderCandleVisualCard(r, opts = {}) {
+  if (!r) return "";
+  const badge = candleBadgeMeta(r.verdict);
+  const b = r.bar || {};
+  const notes = [
+    ...(r.reasons || []).map((x) => `<span class="metric-fail">FAIL: ${esc(x)}</span>`),
+    ...(r.warnings || []).map((x) => `<span class="metric-warn">WARN: ${esc(x)}</span>`),
+  ];
+  return `<div class="candle-visual-card">
+    <div class="candle-visual-head">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="sym" style="font-size:15px">${esc(r.symbol)}</span>
+        <span class="badge ${badge.cls}">${esc(badge.label)}</span>
+        <span class="sub-tag">${esc(r.date || "--")} · ${esc(b.close_time || b.start || "--")} ET</span>
+      </div>
+      ${opts.showInspectBtn ? `<button type="button" class="tab-btn" data-candle-inspect="${esc(r.symbol)}">Open Detail Drawer ↗</button>` : ""}
+    </div>
+    <div class="candle-visual-grid">
+      <div class="candle-chart-box">
+        ${candleStickSVG(r)}
+        ${candleVolumeSVG(r)}
+      </div>
+      ${renderCandleRatioBars(r)}
+    </div>
+    <div class="candle-notes-list">
+      ${notes.length ? notes.join("") : `<span class="metric-ok">All 5 buyer-control ratios clean — ready for exit.py / size.py</span>`}
+    </div>
+  </div>`;
+}
+
+function openCompanyDrawer(sym) {
+  if (DATA?.phase23?.items?.some((x) => x.symbol === sym)) {
+    openPhase23Drawer(sym);
+    return;
+  }
+  if (!DATA || !DATA.companies) return;
+  const idx = DATA.companies.findIndex((c) => c.symbol === sym);
+  if (idx >= 0) openDrawer(idx);
+}
+
+function renderCandleTab(container) {
+  const rows = candleData?.results || [];
+  if (!rows.length) {
+    container.innerHTML = `
+      <section class="card">
+        <h2>Candle Quality Gate</h2>
+        <p class="muted">No candle audits yet. Triggered US setups are scored automatically every ~10 minutes during 09:50–15:30 ET (12:30 ET on early closes).</p>
+      </section>`;
+    return;
+  }
+
+  const passCnt = rows.filter(r => r.verdict === "PASS").length;
+  const warnCnt = rows.filter(r => r.verdict === "WARN").length;
+  const failCnt = rows.filter(r => r.verdict === "FAIL").length;
+
+  const filtered = rows.filter(r => {
+    const m = r.metrics || {};
+    if (candleFilter === "PASS") return r.verdict === "PASS";
+    if (candleFilter === "WARN") return r.verdict === "WARN";
+    if (candleFilter === "FAIL") return r.verdict === "FAIL";
+    if (candleFilter === "EXTENDED") return (m.range_atr ?? 0) > 2.5;
+    if (candleFilter === "LIGHT_VOL") return m.vol_mult_or != null && m.vol_mult_or < 1.2;
+    return true;
+  });
+
+  const selectedRow = filtered.find((r) => r.symbol === CANDLE_SELECTED) || filtered[0] || null;
+  if (selectedRow) CANDLE_SELECTED = selectedRow.symbol;
+
+  const chips = [
+    ["ALL", `All (${rows.length})`],
+    ["PASS", `PASS (${passCnt})`],
+    ["WARN", `WARN (${warnCnt})`],
+    ["FAIL", `FAIL (${failCnt})`],
+    ["EXTENDED", "Extended Range (>2.5 ATR)"],
+    ["LIGHT_VOL", "Light Vol (<1.2x OR)"],
+  ].map(([k, label]) =>
+    `<button class="chip-btn ${candleFilter === k ? "active" : ""}" data-cfilter="${k}">${esc(label)}</button>`
+  ).join("");
+
+  const bodyRows = filtered.map(r => {
+    const m = r.metrics || {};
+    const b = r.bar || {};
+    const cls = r.verdict === "PASS" ? "b-green" : r.verdict === "WARN" ? "b-amber" : "b-red";
+    const selCls = selectedRow && selectedRow.symbol === r.symbol ? " candle-row-selected" : "";
+    const notes = [
+      ...(r.reasons || []).map(x => `<span class="metric-fail">FAIL: ${esc(x)}</span>`),
+      ...(r.warnings || []).map(x => `<span class="metric-warn">WARN: ${esc(x)}</span>`),
+    ].join("<br>") || `<span class="muted">Clean buyer control</span>`;
+
+    return `
+      <tr class="clickable-row${selCls}" data-symbol="${esc(r.symbol)}">
+        <td><strong>${esc(r.symbol)}</strong></td>
+        <td>${esc(r.date || "--")} · ${esc(b.close_time || b.start || "--")}</td>
+        <td><span class="badge ${cls}">${esc(r.verdict)}</span></td>
+        <td class="${ratioClass(m.body_ratio, m.body_ratio >= 0.5)}">${m.body_ratio ?? "--"}</td>
+        <td class="${ratioClass(m.upper_wick_ratio, m.upper_wick_ratio <= 0.3)}">${m.upper_wick_ratio ?? "--"}</td>
+        <td class="${ratioClass(m.close_pos, m.close_pos >= 0.7)}">${m.close_pos ?? "--"}</td>
+        <td class="${ratioClass(m.range_atr, m.range_atr <= 2.5, true)}">${m.range_atr ?? "--"}</td>
+        <td class="${ratioClass(m.vol_mult_or, m.vol_mult_or == null || m.vol_mult_or >= 1.2, true)}">${m.vol_mult_or != null ? esc(m.vol_mult_or + "x") : "--"}</td>
+        <td>${notes}</td>
+      </tr>`;
+  }).join("");
+
+  container.innerHTML = `
+    <div class="candle-kpis">
+      <div class="candle-kpi"><div class="label">Audited</div><div class="val">${rows.length}</div></div>
+      <div class="candle-kpi"><div class="label">PASS</div><div class="val metric-ok">${passCnt}</div></div>
+      <div class="candle-kpi"><div class="label">WARN</div><div class="val metric-warn">${warnCnt}</div></div>
+      <div class="candle-kpi"><div class="label">FAIL</div><div class="val metric-fail">${failCnt}</div></div>
+    </div>
+    <div class="candle-chips">${chips}</div>
+    ${selectedRow ? renderCandleVisualCard(selectedRow, { showInspectBtn: true }) : ""}
+    <div class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Symbol</th>
+              <th>Date / Bar Close</th>
+              <th>Verdict</th>
+              <th>Body (≥0.50)</th>
+              <th>Upper Wick (≤0.30)</th>
+              <th>Close Pos (≥0.70)</th>
+              <th>Range/ATR (≤2.50)</th>
+              <th>Vol vs OR (≥1.20x)</th>
+              <th>Reasons / Warnings</th>
+            </tr>
+          </thead>
+          <tbody>${bodyRows || `<tr><td colspan="9" class="muted" style="text-align:center;padding:24px;">No candle audits match filter.</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:8px;">Source: <code>data/candle.json</code> · Updated: ${esc(candleData.created_at || "--")}</p>
+  `;
+
+  container.querySelectorAll("[data-cfilter]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      candleFilter = btn.dataset.cfilter;
+      renderCandleTab(container);
+    });
+  });
+
+  container.querySelectorAll("[data-candle-inspect]").forEach(btn => {
+    btn.addEventListener("click", () => openCompanyDrawer(btn.dataset.candleInspect));
+  });
+
+  container.querySelectorAll("tr[data-symbol]").forEach(tr => {
+    tr.addEventListener("click", () => {
+      CANDLE_SELECTED = tr.dataset.symbol;
+      renderCandleTab(container);
+      if (typeof openCompanyDrawer === "function") openCompanyDrawer(tr.dataset.symbol);
+    });
+  });
+}
+
 const SETUP_LABELS = {
   breakout_20d: { label: "20D Breakout", cls: "b-green" },
   bull_flag: { label: "Bull Flag", cls: "b-purple" },
@@ -499,6 +852,7 @@ function renderFiles() {
   const files = [
     ["trader/dashboard_data.json", "./data/dashboard_data.json", "Consolidated 96-company dataset across all skills"],
     ["trader/phase23_data.json", "./data/phase23_data.json", "Phase 2/3 ORB plans, Time Machine replays & 60d histories"],
+    ["trader/candle.json", "./data/candle.json", "trader-candle trigger bar quality audit (PASS/WARN/FAIL)"],
     ["trader/watchlist.json", "./data/watchlist.json", "trader-scanner daily setup hits"],
     ["trader/alerts.json", "./data/alerts.json", "trader-alerts active stop, target & flat-by rules"],
     ["trader/prices.json", "./data/prices.json", "trader-alerts latest delayed quotes"],
@@ -534,20 +888,22 @@ function renderGuide() {
     ["2", "trader-news", "Check Yahoo headlines, >=3% moves, and SEC 8-K filings (state/news.json)."],
     ["3", "trader-analyst", "Read SEC EDGAR XBRL TTM & quarterly revenue, margins, EPS (metrics.json)."],
     ["4", "trader-entry", "Wait for a completed 5m/1m bar close above range high or level (entry.json)."],
-    ["5", "trader-exit", "Set Entry, Stop, Target (1R/2R), and Flat-By 15:55 ET BEFORE entering (plan.json)."],
-    ["6", "trader-timemachine", "Run 10,000 Monte Carlo replays + 60-day history backtest (timemachine.json)."],
-    ["7", "trader-budget", "Size whole shares from max loss/trade, position cap, max order, cash (orders.json)."],
-    ["8", "trader-risk", "Enforce hard PASS/BLOCK limits (daily loss, trades/day, window, R:R)."],
-    ["9", "trader-broker", "Paper by default; requires risk PASS + typed yes + tool approval click."],
-    ["10", "trader-alerts", "Watch stop, target, and 15:55 ET flat-by reminder (prices.json, alerts.json)."],
-    ["11", "trader-pelosi", "Track House Clerk STOCK Act PTR disclosures (pelosi_index.json)."],
+    ["5", "trader-candle", "Score trigger bar buyer control & volume via candle.py (candle.json)."],
+    ["6", "trader-exit", "Set Entry, Stop, Target (1R/2R), and Flat-By 15:55 ET BEFORE entering (plan.json)."],
+    ["7", "trader-timemachine", "Run 10,000 Monte Carlo replays + 60-day history backtest (timemachine.json)."],
+    ["8", "trader-budget", "Size whole shares from max loss/trade, position cap, max order, cash (orders.json)."],
+    ["9", "trader-risk", "Enforce hard PASS/BLOCK limits (daily loss, trades/day, window, R:R)."],
+    ["10", "trader-broker", "Paper by default; requires risk PASS + typed yes + tool approval click."],
+    ["11", "trader-alerts", "Watch stop, target, and 15:55 ET flat-by reminder (prices.json, alerts.json)."],
+    ["12", "trader-pelosi", "Track House Clerk STOCK Act PTR disclosures (pelosi_index.json)."],
   ];
 
   const sections = [
     {
       id: "g-quotes",
-      title: "A. Quote, Clock & Price Terms (trader-alerts)",
+      title: "A. Quote, Clock & Price Terms (trader-alerts / alerts.py)",
       rows: [
+        ["What alerts.py Does (Step 11)", "Checks NYSE market hours, weekends, holidays, and 13:00 ET early closes (clock), fetches delayed quotes into prices.json, registers stop / target / flat-by rules from plan.json into alerts.json, and rings each rule once (state/alerts.json) with Gmail alerts via email.env.", "Keeps you from entering outside NYSE hours and ensures stops, targets, and 15:55 ET flat-by exits are monitored automatically."],
         ["Last Price", "Latest delayed Yahoo Finance price (USD, EUR, GBP, GBp, CHF). Note: GBp on London (e.g. BA.L) is pence (100 GBp = £1.00).", "Quick reference level. Always check live bid/ask at your broker before ordering."],
         ["1D Change %", "Percent change between Last Price and prev_close (prior session close).", "Shows relative strength or weakness versus sector peers."],
         ["MOVING (>= 3%)", "Automatic flag when a ticker moves 3.0% or more up or down vs previous close.", "Signals high volatility or a catalyst. Always inspect News & 8-Ks when MOVING appears."],
@@ -556,8 +912,9 @@ function renderGuide() {
     },
     {
       id: "g-scanner",
-      title: "B. Chart Scanner & Technical Terms (trader-scanner)",
+      title: "B. Chart Scanner & Technical Terms (trader-scanner / scan.py)",
       rows: [
+        ["What scan.py Does (Step 1)", "Downloads Nasdaq Trader symbol directories (nasdaqlisted.txt & otherlisted.txt), strips ETFs, warrants, units, rights, notes, and preferreds into US common stocks/ADRs (universe.txt), then scans daily closes (daily) or intraday 5m bars (orb) -> watchlist.json.", "Narrows thousands of tickers down to a focused watchlist of technical setups before market open or intraday."],
         ["30D Trend (Sparkline)", "Line chart of the last 30 completed daily closes (green if up over 30d, red if down).", "Visualizes trend direction and tightness before inspecting a detailed chart."],
         ["RSI-14", "Wilder's 14-day Relative Strength Index (0–100) on daily closes.", "< 30 = oversold (heavy selling, check news before touching); 30–70 = neutral; > 70 = strong momentum / extended."],
         ["20D MA (ma20)", "Simple average of the last 20 daily closing prices.", "Short-term trend baseline; price above a rising 20D MA indicates uptrend support."],
@@ -573,8 +930,9 @@ function renderGuide() {
     },
     {
       id: "g-news",
-      title: "C. News & SEC 8-K Terms (trader-news)",
+      title: "C. News & SEC 8-K Terms (trader-news / news.py)",
       rows: [
+        ["What news.py Does (Step 2)", "Pulls Yahoo Finance headline RSS and SEC EDGAR Form 8-K Atom feeds for watched/planned/held tickers, calculates today's % move, tags catalysts, flags high-impact 8-K items, and tracks seen items in state/news.json so nothing repeats.", "Surfaces breaking headlines and material SEC filings newest-first before a catalyst blindsides your trade."],
         ["Headlines (Yahoo RSS)", "Recent headlines de-duplicated and tagged by topic.", "Headlines are leads, not facts—open and read the article before acting."],
         ["Tags", "earnings, analyst, deal, legal, capital, people, risk, halt, regulatory, macro.", "Filter out dangerous catalysts like share offerings (capital), halts, or earnings gaps."],
         ["SEC Form 8-K", "Official SEC filing for material corporate events.", "Filings beat headlines: if news and an 8-K disagree, trust the 8-K."],
@@ -583,8 +941,9 @@ function renderGuide() {
     },
     {
       id: "g-analyst",
-      title: "D. SEC Financials / Earnings Terms (trader-analyst)",
+      title: "D. SEC Financials / Earnings Terms (trader-analyst / facts.py)",
       rows: [
+        ["What facts.py Does (Step 3)", "Maps tickers to 10-digit SEC CIKs, fetches SEC EDGAR XBRL companyfacts and recent submissions (latest 10-Q/10-K and 8-K Item 2.02 EX-99 press release), and computes quarterly & TTM revenue, margins, net income, diluted EPS, and YoY growth -> metrics.json.", "Gives audited fundamental context (growth, profitability, earnings timing) straight from SEC filings."],
         ["CIK", "SEC Central Index Key (10-digit company ID).", "Links directly to official EDGAR filings."],
         ["TTM Revenue / Net Inc / EPS", "Trailing Twelve Months (sum of the last 4 quarters).", "Shows full-year scale without seasonal skew."],
         ["Rev / Net Inc / EPS YoY %", "Growth compared against the same quarter a year earlier.", "Avoids seasonal distortion (e.g. holiday Q4 vs Q1)."],
@@ -595,8 +954,9 @@ function renderGuide() {
     },
     {
       id: "g-pelosi",
-      title: "E. Congress PTR Terms (trader-pelosi)",
+      title: "E. Congress PTR Terms (trader-pelosi / ptr.py)",
       rows: [
+        ["What ptr.py Does (Step 12)", "Downloads the U.S. House Clerk <YEAR>FD.zip XML index (FilingType P = Periodic Transaction Report), stores new filings in pelosi_index.json / state/pelosi.json, and parses PTR PDFs (via pdftotext -layout) into owner, ticker, buy/sell, options strike/expiry, amount range, and disclosure delay.", "Tracks congressional stock disclosures accurately from primary House Clerk PDFs and flags tickers you watch or hold."],
         ["PTR (Periodic Transaction Report)", "Official U.S. House Clerk PDF disclosure under the STOCK Act (trades > $1,000).", "Primary source; more accurate than third-party trackers."],
         ["30–45 Day Delay", "Members must file within 30 days of notice and at most 45 days after the trade.", "Fast is not early: disclosures are weeks old, never inside info."],
         ["Owner & Amount Ranges", "SP = spouse, JT = joint, DC = dependent child; amounts are ranges (e.g. $1M–$5M).", "Use as a research prompt to inspect a chart, never as a blind buy signal."],
@@ -604,20 +964,21 @@ function renderGuide() {
     },
     {
       id: "g-exec",
-      title: "F. Execution, Simulation & Risk Pipeline (Skills 4–10)",
+      title: "F. Execution, Simulation & Risk Pipeline (Steps 4 & 6–10)",
       rows: [
-        ["Stop-Loss (trader-exit)", "Exit price where the setup fails (or-mid, or-low, pct:X, atr:K, price:X), rounded down.", "Set BEFORE entry. Note: a stop is an order plan, not a guaranteed fill in fast gaps."],
-        ["Risk/Share & Target R", "Risk = Entry - Stop. Target = Entry + R × Risk (e.g. 2R = $2 target per $1 risked).", "Keeps every trade objective and enforces >= 1.0 Reward:Risk."],
-        ["Flat By (15:55 ET)", "Hard exit 5 minutes before market close (12:55 on early closes).", "Avoids overnight earnings/news gap risk."],
-        ["Time Machine (trader-timemachine)", "10,000 Monte Carlo replays from the stock's last 60 days of 5m bars + historical rule replay.", "Checks if your plan actually beats break-even (1 / (1 + R)) or is just a coin flip."],
-        ["Position Sizing (trader-budget)", "Whole shares = min(max_loss/risk, position_cap, max_order, cash_after_buffer).", "Wider stops automatically reduce share count so losses stay capped."],
-        ["PASS / BLOCK (trader-risk)", "Hard pre-trade check on stop, max loss, daily loss, max trades/day, time window, and cash.", "Prevents overtrading and emotional sizing mistakes."],
+        ["What entry.py Does (Step 4)", "Watches 5m or 1m bars bar-by-bar for 15m ORB (09:30–09:45 ET) or a price --level. Fires ONLY on the first COMPLETED bar that CLOSES above range high/level (optional --min-volume-x filter), writes entry.json, long side only, never places orders.", "Prevents chasing mid-candle wicks that reverse before the bar closes."],
+        ["What exit.py Does (Step 6)", "Reads entry.json (or manual price) and computes Stop (or-mid, or-low, pct:X, atr:K, price:X rounded DOWN to the cent), Target (1R/2R or price), Risk/share, Reward:Risk, and flat_by (15:55 ET, 12:55 on early closes) -> plan.json. Refuses invalid or sub-spread stops.", "Locks in your exact invalidation stop and profit target BEFORE you risk a dollar."],
+        ["What timemachine.py Does (Step 7)", "Fetches 60d of 5m bars, keeps only full 78-bar NYSE sessions before the plan date, and runs 10,000 Monte Carlo replays from entry to flat_by plus a historical replay of the same ORB rule -> timemachine.json.", "Checks whether your stop + 2R target has real statistical edge vs break-even (1 / (1 + R)) before sizing."],
+        ["What size.py Does (Step 8)", "Offline only. Computes whole shares = floor of min(max_loss/risk_per_share, budget*max_pos_pct/entry, max_order_usd/entry, (cash-buffer)/entry) and writes ONE Alpaca-shaped bracket order (entry + stop-loss + take-profit) to orders.json. Refuses if 1 share exceeds max loss.", "Guarantees wider stops automatically scale down share count so losses stay strictly capped."],
+        ["What check.py Does (Step 9)", "Offline pre-trade gate. Checks orders.json sequentially against config.json, portfolio.json, prices.json, and state/broker.json: requires stop, max loss/trade, min R:R, daily loss limit, max trades/day, 09:45–15:30 ET entry window, blocked tickers, cash buffer -> PASS/BLOCK in state/risk.json.", "Stops emotional overtrading, oversized orders, or out-of-window entries; closing exits always bypass day limits."],
+        ["What ticket.py Does (Step 10)", "Never talks to a broker directly. Shows plain-English bracket ticket, verifies exact order fingerprint passed trader-risk today, records literal word-for-word 'yes' (rejecting 'ok'/'sure'/'yes to all'), logs fills in portfolio.json, and builds flatten tickets by flat_by. Paper trading by default.", "Enforces human-in-the-loop discipline with a 2-step confirmation (typed 'yes' + tool approval click)."],
       ],
     },
     {
       id: "g-phase23",
-      title: "G. Phase 2/3, Time Machine Fan Chart & Daily Cron Automation",
+      title: "G. Phase 2/3, Time Machine Fan Chart & Pipeline Automation (pipeline.py)",
       rows: [
+        ["What pipeline.py Does (Cron)", "Standard-library orchestrator (cron-tick) running Mon–Fri on US Eastern Time (handling EST/EDT, NYSE holidays, early closes): 08:45 ET Phase 1 (scan, quotes, news, SEC, PTRs); 09:50–15:30 ET every ~10m runs Phase 2/3 ORB + Time Machine + candle.py batch + alerts; 15:31–16:00 ET alerts; 16:05 ET EOD wrap. Syncs Day-Trader_Dashboard/data/ and emails via email.env.", "Automates the entire daily research, simulation, candle audit, and alert loop hands-free."],
         ["Phase 2/3 US Candidates", "All US-listed stocks selected by Phase 1 Scanner Hits (non-US listings such as .DE, .PA, .L, .MC, .F are logged under Excluded because they trade outside NYSE 09:30–16:00 ET).", "Automatically narrows the 96-company universe down to actionable US intraday ORB setups."],
         ["TRIGGERED / WAITING / EXPIRED", "TRIGGERED = completed 5m bar after 09:45 ET closed above 15m OR high; WAITING = below OR high with live distance %; EXPIRED = no trigger by 15:30 ET (12:30 on early closes).", "Confirms actual bar-close breakouts instead of chasing wicks."],
         ["Projected Plan (proj)", "While WAITING after 09:45 ET, shows projected Entry (ORH + $0.01), or-mid Stop, and 2R Target plus 60-day historical ORB backtest.", "Lets you prepare stop/target levels before the breakout fires."],
@@ -625,7 +986,23 @@ function renderGuide() {
         ["TM Target / Stop / Neither / Green %", "Target First % vs Stop First % vs Neither (still open at flat-by). Green % = target first or finishing above entry at flat-by. Avg R = mean R-multiple across all 10,000 paths.", "Compares real target odds against break-even (1 / (1 + R), 33.3% at 2R) to spot +EV vs coin-flip setups."],
         ["Time Machine Verdict", "Gap between Target/(Target+Stop) and break-even: <5 pts = Close to break-even/coin flip, 5–15 pts = Leans toward target/stop, >=15 pts = Strongly toward target/stop.", "One-line edge filter so you focus on +EV setups and skip negative-expectancy charts."],
         ["60-Day Historical ORB Backtest", "Re-runs the exact 15m ORB + or-mid stop + 2R target rule across up to 60 past full 78-bar NYSE sessions (Insufficient 5m data shown for sparse OTC tickers with <20 full sessions).", "Shows real historical hit rate, stop-outs, and average R alongside the Monte Carlo simulation."],
-        ["Automated US-ET Cron & Gmail Alerts", "Linux cron runs Mon–Fri on US Eastern Time (handling EST/EDT, weekends, NYSE holidays, and 1:00 p.m. early closes): 08:45 ET Phase 1, 09:50–15:30 ET Phase 2/3 every ~10m, 15:31–16:00 ET stop/target/15:55 flat-by alerts, 16:05 ET EOD wrap.", "Updates GitHub Pages data automatically and emails Phase 1 summaries, new ORB triggers with Time Machine odds, and stop/target/flat-by alerts."],
+      ],
+    },
+    {
+      id: "g-candle",
+      title: "H. Candle Quality Gate — What candle.py Does & How to Read It",
+      rows: [
+        ["What candle.py Does (Step 5)", "Sits between entry.py and exit.py/size.py. Pulls completed 5m (range=5d) bars in New York time (dropping incomplete current bars and out-of-hours ticks), locates each triggered US setup's exact breakout bar (close_time), computes the 15m Opening Range (ORH, ORL, OR avg volume) and 14-bar ATR (skipping overnight gaps), and scores 5 deterministic OHLCV ratios into candle.json.", "Gives an objective PASS/WARN/FAIL confirmation filter so you skip spike-and-fade traps before risking capital."],
+        ["Annotated Candlestick SVG", "Cyan dashed line = 15m Opening Range High (ORH). Body (O to C) is green if close > open, red if close <= open. Thin vertical wick spans L to H with exact OHLC price labels.", "Look for a tall green body closing near H cleanly above ORH with minimal upper tail. Long upper wicks or red bodies signal overhead selling."],
+        ["Breakout Volume SVG (VOL)", "Horizontal volume bar for the trigger candle compared against the gray dashed 15m OR average volume tick and cyan dashed 1.20x OR cutoff (green >= 1.20x, amber < 1.20x).", "Real institutional breakouts expand volume above the opening range average; thin volume breakouts fade more easily."],
+        ["5 Quality Ratio Meter Bars", "Horizontal gauges with a white vertical tick mark at each cutoff and live values highlighted in green (pass), amber (warn), or red (hard fail).", "Lets you diagnose in one second whether buyers controlled the candle and which exact rule triggered a WARN or FAIL."],
+        ["1. Body-to-Range (>= 0.50)", "(close - open) / (high - low). Hard FAIL if <= 0 (red bar) or < 0.50.", "Confirms strong directional conviction from open to close rather than an indecisive doji or reversal bar."],
+        ["2. Upper Wick (<= 0.30)", "(high - max(open, close)) / (high - low). Hard FAIL if > 0.30.", "Catches topping tails where sellers rejected higher prices before the 5m bar closed."],
+        ["3. Close Position (>= 0.70)", "(close - low) / (high - low). Hard FAIL if < 0.70.", "Ensures the trigger bar finished in the top 30% of its range."],
+        ["4. Range / ATR(14) (<= 2.50)", "(high - low) / 14-bar ATR. Soft WARN if > 2.50.", "Flags unusually wide spike bars that force a wide stop-loss and poor R:R; wait for consolidation or reduce size."],
+        ["5. Breakout Vol vs OR (>= 1.20x)", "trigger_bar_volume / avg_15m_OR_volume. Soft WARN if < 1.20x.", "Flags light-volume breakouts lacking fresh participation; pair with Time Machine Avg R before committing."],
+        ["PASS / WARN / FAIL Verdicts", "PASS: STRONG BUYER CONTROL (all 5 green -> full planned size); WARN: EXTENDED / OVERBOUGHT (extended >2.50 ATR or light vol <1.20x -> reduce size or wait); FAIL: SELLER REJECTION (hard ratio breached -> skip setup).", "Clear go / caution / no-go decision gate right above the Time Machine Fan Chart inside the detail drawer."],
+        ["Filter Chips & Drawer Sync", "Use All, PASS, WARN, FAIL, Extended Range (>2.5 ATR), and Light Vol (<1.2x OR) chips to slice results; click any row to preview its SVGs and open #drawerBody.", "Combines candle quality with Time Machine Monte Carlo odds and 60d history in one drawer."],
       ],
     },
   ];
@@ -675,7 +1052,7 @@ function renderGuide() {
     <div class="guide-layout">
       <aside class="guide-toc">
         <h3>Manual Sections</h3>
-        <a href="#g-pipeline">11-Skill Pipeline</a>
+        <a href="#g-pipeline">12-Skill Pipeline</a>
         <a href="#g-quotes">A. Quotes &amp; Clock</a>
         <a href="#g-scanner">B. Scanner &amp; Technicals</a>
         <a href="#g-news">C. News &amp; SEC 8-Ks</a>
@@ -683,11 +1060,12 @@ function renderGuide() {
         <a href="#g-pelosi">E. Congress PTRs</a>
         <a href="#g-exec">F. Execution &amp; Risk</a>
         <a href="#g-phase23">G. Phase 2/3 &amp; Automation</a>
+        <a href="#g-candle">H. Candle Quality Gate</a>
         <a href="#g-playbook">Daily Trading Playbook</a>
       </aside>
       <div class="guide-content">
         <div class="guide-card" id="g-pipeline">
-          <h2>How the 11 Skills Work Together</h2>
+          <h2>How the 12 Skills Work Together</h2>
           <p>Use the first 5 data skills in this dashboard to screen and filter stocks, then run skills 4–10 on 1–2 high-conviction names before risking a dollar. Paper trading is the default, and nothing places an order without a <code>trader-risk</code> PASS plus your explicit <code>yes</code>.</p>
           <div class="pipeline-grid">${pipeHtml || `<div class="muted">No pipeline steps match search.</div>`}</div>
         </div>
@@ -700,7 +1078,8 @@ function renderGuide() {
             <li><strong>Screen Out Traps (News &amp; 8-Ks):</strong> Click a stock to open its drawer. Check for <code>! IMPORTANT 8-K</code>, upcoming <code>earnings</code>, <code>capital</code> offerings, or <code>regulatory</code> risk. Never trust a chart blind to news.</li>
             <li><strong>Check Fundamental Health:</strong> Review <code>TTM Revenue</code>, <code>Rev YoY %</code>, and margins in <em>SEC Financials</em>. Avoid holding day trades overnight into an earnings report.</li>
             <li><strong>Review Automated Phase 2/3 &amp; Time Machine Tab:</strong> After <code>09:50 ET</code>, open the <em>Phase 2/3 &amp; Time Machine</em> tab (or check your Gmail trigger alerts). Sort/filter by <code>Triggered</code> or <code>TM +EV</code> and click a row to inspect the SVG Fan Chart, <code>Avg R</code>, Verdict, and 60-day historical ORB trades.</li>
-            <li><strong>Size Risk &amp; Execute Carefully:</strong> For top +EV setups, run <code>/trader-budget</code> (whole shares capped by max dollar loss) and <code>/trader-risk</code> (PASS/BLOCK). Only execute via <code>/trader-broker</code> in paper mode after reviewing the ticket, and let <code>/trader-alerts</code> watch stop, target, and <code>15:55 ET</code> flat-by.</li>
+            <li><strong>Confirm Candle Quality Gate:</strong> Open the <em>Candle Quality</em> tab (or inspect the Candle Quality card inside a ticker's drawer right above the Time Machine Fan Chart). Prefer <code>PASS</code> bars (strong green body &ge;0.50, low upper wick &le;0.30, close &ge;0.70, &ge;1.20x OR vol), treat <code>WARN</code> bars cautiously (smaller size), and skip <code>FAIL</code> seller-rejection spikes.</li>
+            <li><strong>Size Risk &amp; Execute Carefully:</strong> For top +EV &amp; clean-candle setups, run <code>/trader-budget</code> (whole shares capped by max dollar loss) and <code>/trader-risk</code> (PASS/BLOCK). Only execute via <code>/trader-broker</code> in paper mode after reviewing the ticket, and let <code>/trader-alerts</code> watch stop, target, and <code>15:55 ET</code> flat-by.</li>
           </ol>
         </div>
       </div>
@@ -793,12 +1172,14 @@ function openDrawer(idx) {
 
     ${(() => {
       const p23Item = (DATA.phase23?.items || []).find((x) => x.symbol === r.symbol);
-      if (!p23Item) return "";
-      const p = p23Item.plan;
-      const mc = p23Item.timemachine?.mc;
-      const hist = p23Item.timemachine?.history || p23Item.history;
+      const candleItem = findCandleResult(r.symbol);
+      if (!p23Item && !candleItem) return "";
+      const p = p23Item?.plan;
+      const mc = p23Item?.timemachine?.mc;
+      const hist = p23Item?.timemachine?.history || p23Item?.history;
       return `
-        <div class="section-title">Phase 2/3 ORB &amp; Time Machine (${esc(p23Item.date || "--")})</div>
+        ${candleItem ? `<div class="section-title">Candle Quality Gate (candle.py)</div>${renderCandleVisualCard(candleItem)}` : ""}
+        ${p23Item ? `<div class="section-title">Phase 2/3 ORB &amp; Time Machine (${esc(p23Item.date || "--")})</div>
         <div class="stat-box">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
             <span>Status: <strong>${esc(p23Item.entry_status.toUpperCase())}</strong> ${p23Item.trigger?.time ? `@ ${esc(p23Item.trigger.time)}` : ""}</span>
@@ -807,7 +1188,7 @@ function openDrawer(idx) {
           ${p ? `<div class="muted" style="font-size:12px;font-family:var(--mono)">Entry $${Number(p.entry).toFixed(2)} · Stop $${Number(p.stop).toFixed(2)} · Target $${Number(p.target).toFixed(2)} (${p.projected ? "projected" : "live 2R"})</div>` : ""}
           ${mc ? `<div style="margin-top:6px;font-size:12px">10k MC: <span class="pos">${(mc.p_target * 100).toFixed(1)}% target</span> vs <span class="neg">${(mc.p_stop * 100).toFixed(1)}% stop</span> · Avg R <strong>${mc.avg_R >= 0 ? "+" : ""}${mc.avg_R.toFixed(3)}</strong></div>` : ""}
           ${hist?.triggered ? `<div class="muted" style="margin-top:4px;font-size:12px">60d ORB History: ${hist.target}/${hist.triggered} target, ${hist.stop} stop (avg ${hist.avg_R >= 0 ? "+" : ""}${hist.avg_R.toFixed(3)}R)</div>` : ""}
-        </div>
+        </div>` : ""}
       `;
     })()}
 
@@ -1115,6 +1496,11 @@ function openPhase23Drawer(sym) {
       <div class="stat-box"><div class="k">Flat By</div><div class="v">${esc(p.flat_by || "15:55")} ET</div></div>
     </div>
 
+    ${(() => {
+      const candleItem = findCandleResult(it.symbol);
+      return candleItem ? `<div class="section-title">Candle Quality Gate (candle.py)</div>${renderCandleVisualCard(candleItem)}` : "";
+    })()}
+
     ${mcHtml}
     ${histHtml}
   `;
@@ -1129,6 +1515,10 @@ function render() {
   if (ACTIVE_TAB === "overview") main.innerHTML = renderOverview();
   else if (ACTIVE_TAB === "scanner") main.innerHTML = renderScanner();
   else if (ACTIVE_TAB === "phase23") main.innerHTML = renderPhase23();
+  else if (ACTIVE_TAB === "candle") {
+    renderCandleTab(main);
+    return;
+  }
   else if (ACTIVE_TAB === "news") main.innerHTML = renderNews();
   else if (ACTIVE_TAB === "analyst") main.innerHTML = renderAnalyst();
   else if (ACTIVE_TAB === "pelosi") main.innerHTML = renderPelosi();
@@ -1295,6 +1685,7 @@ async function loadDashboard(username) {
     throw new Error(`HTTP ${res.status}`);
   }
   DATA = await res.json();
+  await loadCandleData();
   document.getElementById("subtitle").textContent = `Generated ${DATA.generated_at} · ${DATA.counts.total_entries} companies across 7 sectors`;
   document.getElementById("marketClock").textContent = DATA.market_clock || "NYSE Clock";
   renderKPIs();
@@ -1307,6 +1698,11 @@ async function boot() {
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       ACTIVE_TAB = btn.dataset.tab;
+      if (ACTIVE_TAB === "candle" && !candleData) {
+        loadCandleData().then(() => {
+          if (ACTIVE_TAB === "candle" && DATA) render();
+        });
+      }
       if (DATA) render();
     };
   });

@@ -6,7 +6,7 @@ Self-contained Python standard-library automation runner for `Day-Trader_Dashboa
 
 - `pipeline.py` — US-ET cron dispatcher (`cron-tick`), Phase 1 scan, Phase 2/3 ORB + Time Machine + 60-day backtest, and alert evaluator. Writes directly to `../data/`.
 - `mailer.py` — Gmail SMTP SSL/TLS alert sender driven by `SMTP_*` environment variables.
-- `trader-*/` — Standard-library skill modules (`alerts.py`, `facts.py`, `entry.py`, `exit.py`, `news.py`, `ptr.py`, `scan.py`, `timemachine.py`).
+- `trader-*/` — Standard-library skill modules (`alerts.py`, `facts.py`, `candle.py`, `entry.py`, `exit.py`, `news.py`, `ptr.py`, `scan.py`, `timemachine.py`).
 
 ## Required GitHub Repository Secrets
 

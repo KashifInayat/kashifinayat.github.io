@@ -44,6 +44,7 @@ NEWS_STATE_PATH = os.path.join(TRADER_DIR, "state", "news.json")
 ALERTS_RULES_PATH = os.path.join(TRADER_DIR, "alerts.json")
 ALERTS_STATE_PATH = os.path.join(TRADER_DIR, "state", "alerts.json")
 PHASE23_PATH = os.path.join(TRADER_DIR, "phase23_data.json")
+CANDLE_PATH = os.path.join(TRADER_DIR, "candle.json")
 DASHBOARD_DATA_PATH = os.path.join(TRADER_DIR, "dashboard_data.json")
 CRON_STATE_PATH = os.path.join(TRADER_DIR, "state", "cron_state.json")
 CRON_LOCK_PATH = os.path.join(TRADER_DIR, "state", "cron.lock")
@@ -73,6 +74,52 @@ def _load_mod(name, rel_path):
             spec.loader.exec_module(mod)
             return mod
     raise FileNotFoundError(f"Could not locate module {rel_path}")
+
+
+def _find_candle_script():
+    for path in (
+        os.path.join(DASHBOARD_DIR, "trader-candle", "candle.py"),
+        os.path.join(SKILL_ROOT, "trader-candle", "candle.py"),
+        os.path.join(SKILL_ROOT, "trader-candle", "candel.py"),
+        os.path.join(DASHBOARD_DIR, "candle.py"),
+        os.path.join(SKILL_ROOT, "candle.py"),
+    ):
+        if os.path.isfile(path):
+            return path
+    return None
+
+
+def _run_candle_batch(now_utc):
+    script = _find_candle_script()
+    if not script or not os.path.isfile(WATCHLIST_PATH):
+        return None
+    cmd = [
+        sys.executable,
+        script,
+        "batch",
+        "--watchlist",
+        WATCHLIST_PATH,
+        "--now",
+        now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "--write",
+        CANDLE_PATH,
+    ]
+    if os.path.isfile(PHASE23_PATH):
+        cmd.extend(["--phase23", PHASE23_PATH])
+    res = subprocess.run(cmd, check=False, capture_output=True, text=True)
+    if res.returncode != 0:
+        log(f"candle.py warning: {(res.stderr or '').strip()}")
+    if (
+        os.path.isfile(CANDLE_PATH)
+        and os.path.abspath(TRADER_DIR) != os.path.abspath(PAGES_DATA_DIR)
+        and os.path.isdir(PAGES_DATA_DIR)
+    ):
+        dst = os.path.join(PAGES_DATA_DIR, "candle.json")
+        with open(CANDLE_PATH, "rb") as rf:
+            data = rf.read()
+        with open(dst, "wb") as wf:
+            wf.write(data)
+    return read_json(CANDLE_PATH)
 
 
 alerts_mod = _load_mod("dts_alerts", os.path.join("trader-alerts", "alerts.py"))
@@ -939,6 +986,7 @@ def run_phase23(now_utc=None, force=False, push=True, send_mail=True):
         "errors": errors,
     }
     write_json(PHASE23_PATH, phase23_doc, compact=True)
+    candle_doc = _run_candle_batch(now_utc)
 
     # Merge into dashboard_data.json
     dash = read_json(DASHBOARD_DATA_PATH)
@@ -980,7 +1028,10 @@ def run_phase23(now_utc=None, force=False, push=True, send_mail=True):
 
     if send_mail and newly_triggered:
         trig_items = [it for it in items if it["symbol"] in set(newly_triggered)]
-        _email_new_triggers(ny_now, trig_items)
+        candle_by_sym = {
+            r["symbol"]: r for r in ((candle_doc or {}).get("results") or []) if r.get("symbol")
+        }
+        _email_new_triggers(ny_now, trig_items, candle_by_sym=candle_by_sym)
 
     return phase23_doc
 
@@ -1042,6 +1093,7 @@ def sync_and_push_dashboard(commit_msg):
         (METRICS_PATH, os.path.join(PAGES_DATA_DIR, "metrics.json")),
         (PELOSI_PATH, os.path.join(PAGES_DATA_DIR, "pelosi_index.json")),
         (PHASE23_PATH, os.path.join(PAGES_DATA_DIR, "phase23_data.json")),
+        (CANDLE_PATH, os.path.join(PAGES_DATA_DIR, "candle.json")),
         (ALERTS_RULES_PATH, os.path.join(PAGES_DATA_DIR, "alerts.json")),
         (NEWS_STATE_PATH, os.path.join(PAGES_DATA_DIR, "state", "news.json")),
         (os.path.join(TRADER_DIR, "universe.txt"), os.path.join(PAGES_DATA_DIR, "universe.txt")),
@@ -1136,7 +1188,32 @@ def _email_phase1_summary(ny_now, watchlist_doc, companies):
     log(msg)
 
 
-def _email_new_triggers(ny_now, trig_items):
+def _format_candle_summary(c_res):
+    if not c_res:
+        return None
+    v = c_res.get("verdict") or "--"
+    m = c_res.get("metrics") or {}
+    notes = (c_res.get("reasons") or []) + (c_res.get("warnings") or [])
+    if notes:
+        return f"Candle: {v} ({'; '.join(notes)})"
+    parts = []
+    if m.get("body_ratio") is not None:
+        parts.append(f"body {m['body_ratio']:.2f}")
+    if m.get("upper_wick_ratio") is not None:
+        parts.append(f"wick {m['upper_wick_ratio']:.2f}")
+    if m.get("close_pos") is not None:
+        parts.append(f"close {m['close_pos']:.2f}")
+    if m.get("range_atr") is not None:
+        parts.append(f"{m['range_atr']:.2f}x ATR")
+    if m.get("vol_mult_or") is not None:
+        parts.append(f"{m['vol_mult_or']:.2f}x OR vol")
+    return f"Candle: {v}" + (f" ({', '.join(parts)})" if parts else "")
+
+
+def _email_new_triggers(ny_now, trig_items, candle_by_sym=None):
+    if candle_by_sym is None:
+        cdoc = read_json(CANDLE_PATH) or {}
+        candle_by_sym = {r["symbol"]: r for r in (cdoc.get("results") or []) if r.get("symbol")}
     syms = ", ".join(it["symbol"] for it in trig_items[:6])
     extra = f" +{len(trig_items) - 6} more" if len(trig_items) > 6 else ""
     subject = f"[Day Trader] ORB Triggered ({len(trig_items)}): {syms}{extra}"
@@ -1158,11 +1235,14 @@ def _email_new_triggers(ny_now, trig_items):
             f"{hist.get('target', 0)}/{hist.get('triggered', 0)} target (avg {hist['avg_R']:+.2f}R)"
             if hist.get("triggered") else "n/a"
         )
+        candle_line = _format_candle_summary(candle_by_sym.get(it["symbol"]))
         lines.append(
             f"- {it['symbol']} @ ${p.get('entry')} ({p.get('entry_time')}) | "
             f"Stop ${p.get('stop')} | Target ${p.get('target')} | "
             f"TM: Target {pt} vs Stop {ps}, Avg {avgr} | Hist: {hr}"
         )
+        if candle_line:
+            lines.append(f"  {candle_line}")
         if tm.get("verdict"):
             lines.append(f"  Verdict: {tm['verdict']}")
         rows_html.append(
@@ -1170,6 +1250,7 @@ def _email_new_triggers(ny_now, trig_items):
             f"<td>${p.get('entry', 0):.2f} ({html.escape(str(p.get('entry_time') or ''))})</td>"
             f"<td>${p.get('stop', 0):.2f}</td><td>${p.get('target', 0):.2f}</td>"
             f"<td>{pt} / {ps}</td><td><b>{avgr}</b></td><td>{html.escape(hr)}</td>"
+            f"<td>{html.escape(candle_line or '--')}</td>"
             f"<td>{html.escape(str(tm.get('verdict') or '--'))}</td></tr>"
         )
     html_body = f"""
@@ -1179,7 +1260,7 @@ def _email_new_triggers(ny_now, trig_items):
       <table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:13px">
         <tr style="background:#f3f4f6">
           <th>Symbol</th><th>Entry</th><th>Stop</th><th>2R Target</th>
-          <th>TM Target/Stop</th><th>TM Avg R</th><th>60d History</th><th>Verdict</th>
+          <th>TM Target/Stop</th><th>TM Avg R</th><th>60d History</th><th>Candle</th><th>Verdict</th>
         </tr>
         {''.join(rows_html)}
       </table>

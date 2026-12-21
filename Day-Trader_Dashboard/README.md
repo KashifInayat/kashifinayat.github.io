@@ -28,7 +28,7 @@ python3 dashboard/server.py --port 8888
 
 ---
 
-## 1. How the 11 Skills Fit Together
+## 1. How the 12 Skills Fit Together
 
 The system is built as a step-by-step pipeline where each skill produces data for the next step:
 
@@ -41,20 +41,22 @@ The system is built as a step-by-step pipeline where each skill produces data fo
         ↓
 4. trader-entry        (Wait for a completed bar to confirm the breakout -> entry.json)
         ↓
-5. trader-exit         (Set entry, stop-loss, target, and flat-by time BEFORE entering -> plan.json)
+5. trader-candle       (Score trigger bar buyer control & volume via candle.py -> candle.json)
         ↓
-6. trader-timemachine  (Replay 10,000 simulated days + 60-day history -> timemachine.json)
+6. trader-exit         (Set entry, stop-loss, target, and flat-by time BEFORE entering -> plan.json)
         ↓
-7. trader-budget       (Calculate whole shares inside max-loss and cash limits -> orders.json)
+7. trader-timemachine  (Replay 10,000 simulated days + 60-day history -> timemachine.json)
         ↓
-8. trader-risk         (Enforce daily loss, R:R, and time-window rules: PASS or BLOCK -> state/risk.json)
+8. trader-budget       (Calculate whole shares inside max-loss and cash limits -> orders.json)
         ↓
-9. trader-broker       (Show order ticket; requires explicit "yes" + broker approval -> state/broker.json)
+9. trader-risk         (Enforce daily loss, R:R, and time-window rules: PASS or BLOCK -> state/risk.json)
         ↓
-10. trader-alerts      (Watch stop, target, and 15:55 ET flat-by exit -> prices.json, alerts.json)
+10. trader-broker      (Show order ticket; requires explicit "yes" + broker approval -> state/broker.json)
+        ↓
+11. trader-alerts      (Watch stop, target, and 15:55 ET flat-by exit -> prices.json, alerts.json)
 
 Supporting intelligence:
-11. trader-pelosi      (Track House Clerk STOCK Act Periodic Transaction Reports -> pelosi_index.json)
+12. trader-pelosi      (Track House Clerk STOCK Act Periodic Transaction Reports -> pelosi_index.json)
 ```
 
 Your dashboard currently aggregates the **5 data-gathering skills** (`trader-scanner`, `trader-alerts`, `trader-news`, `trader-analyst`, and `trader-pelosi`) across your 96 tracked company entries.
@@ -63,10 +65,11 @@ Your dashboard currently aggregates the **5 data-gathering skills** (`trader-sca
 
 ## 2. Dashboard Glossary: Every Term Explained
 
-### A. Quote & Price Terms (`trader-alerts`)
+### A. Quote & Price Terms (`trader-alerts` / `alerts.py`)
 
 | Term | Meaning | How It Helps You Trade |
 | --- | --- | --- |
+| **What `alerts.py` Does (Step 11)** | Checks NYSE market hours, weekends, holidays, and `13:00` ET early closes (`clock`), pulls delayed quotes into `prices.json`, builds stop/target/`flat-by` rules from `plan.json` (`alerts.json`), and rings each rule once (`state/alerts.json`) + sends Gmail alerts via `email.env`. | Keeps you from entering outside NYSE hours and ensures stops, targets, and `15:55` ET flat-by exits are monitored automatically. |
 | **Last Price** | Latest delayed price reported by Yahoo Finance (`USD`, `EUR`, `GBP`, `GBp`, `CHF`). | Gives a quick reference level for the stock. **Note:** Yahoo quotes are free, unofficial, and delayed—always verify live bid/ask on your broker before placing an order. |
 | **1D Change %** | Percentage difference between `Last Price` and `prev_close` (the prior session's close). | Shows today's relative strength or weakness compared to peers in the same sector. |
 | **MOVING (`>= 3%`)** | Automatic flag applied when a stock moves **3.0% or more** up or down from its previous close. | High-momentum moves carry both opportunity and elevated risk (wider spreads, sudden reversals). Check **News & 8-Ks** immediately whenever a ticker is `MOVING`—especially if it is moving with no obvious headline. |
@@ -75,12 +78,13 @@ Your dashboard currently aggregates the **5 data-gathering skills** (`trader-sca
 
 ---
 
-### B. Chart Scanner Terms (`trader-scanner`)
+### B. Chart Scanner Terms (`trader-scanner` / `scan.py`)
 
 The scanner reads daily closing prices from the last ~3 months and computes technical indicators. **A matched rule means a chart fits a mathematical pattern—not that the stock is a "buy" or a "winner."**
 
 | Term | Formula / Definition | How It Helps You Trade |
 | --- | --- | --- |
+| **What `scan.py` Does (Step 1)** | Downloads Nasdaq Trader symbol directories (`nasdaqlisted.txt` and `otherlisted.txt`), filters out ETFs, warrants, units, rights, notes, and preferreds into US common stocks/ADRs (`universe.txt`), then runs `daily` close scans or intraday 5m `orb` batches into `watchlist.json`. | Narrows thousands of tickers down to a focused watchlist of technical setups before market open or intraday. |
 | **30D Trend (Sparkline)** | Line chart of the last 30 completed daily closing prices (green if latest close >= 30 days ago, red if lower). | Lets you spot uptrends, downtrends, or sideways consolidations at a glance before inspecting individual charts. |
 | **RSI-14** | **Wilder's 14-day Relative Strength Index** (`0` to `100`), computed on daily closes. | Measures momentum and short-term stretch:<br>• **`< 30` (Oversold):** Stock has dropped sharply relative to recent sessions (potential bounce watch, or falling knife—check news first).<br>• **`30–70` (Neutral):** Normal trading range.<br>• **`> 70` (Strong / Overbought):** Strong uptrend, but may be extended for chasing late entries. |
 | **20D MA (`ma20`)** | Simple average of the last 20 daily closing prices. | Widely watched short-term trend baseline. Stocks trading above a rising 20D MA are generally in short-term uptrends. |
@@ -108,12 +112,13 @@ When running `trader-scanner` (`orb`) or `trader-entry` during live US market ho
 
 ---
 
-### C. News & SEC 8-K Terms (`trader-news`)
+### C. News & SEC 8-K Terms (`trader-news` / `news.py`)
 
 A chart can look textbook and still gap against you on an earnings announcement, secondary offering, or regulatory headline.
 
 | Term | Meaning | How It Helps You Trade |
 | --- | --- | --- |
+| **What `news.py` Does (Step 2)** | Pulls Yahoo Finance headline RSS and SEC EDGAR Form 8-K Atom feeds for watched/planned/held tickers, calculates today's `%` move, tags catalysts, flags high-impact 8-K item codes, and tracks seen items in `state/news.json` so nothing repeats. | Surfaces breaking headlines and material SEC filings newest-first before a catalyst blindsides your trade. |
 | **Headlines (Yahoo RSS)** | Recent financial news articles linked to the ticker, timestamped and de-duplicated. | Remember: **headlines are leads, not facts.** Always open and read the source link before acting. |
 | **News Tags** | Auto-classified keywords:<br>`earnings`, `analyst`, `deal`, `legal`, `capital`, `people`, `risk`, `halt`, `regulatory`, `macro`. | Lets you filter immediately for catalyst types. Watch out especially for **`earnings`**, **`halt`**, **`capital`** (share offerings/dilution), **`legal`**, and **`regulatory`**. |
 | **SEC Form 8-K** | Official current report filed with the SEC when a material event occurs. | **Filings beat headlines.** If a news headline and an 8-K disagree, the 8-K is what the company legally reported. |
@@ -121,12 +126,13 @@ A chart can look textbook and still gap against you on an earnings announcement,
 
 ---
 
-### D. SEC Financials / Earnings Analyst Terms (`trader-analyst`)
+### D. SEC Financials / Earnings Analyst Terms (`trader-analyst` / `facts.py`)
 
 Reads official **SEC EDGAR XBRL** (`CIK`) facts from `10-Q` (quarterly) and `10-K` (annual) filings.
 
 | Term | Meaning | How It Helps You Trade |
 | --- | --- | --- |
+| **What `facts.py` Does (Step 3)** | Maps tickers to 10-digit SEC CIKs (`company_tickers.json`), fetches SEC EDGAR XBRL `companyfacts` and submissions (`10-Q`/`10-K` + latest `8-K` Item `2.02` `EX-99` press release), and computes quarterly & TTM revenue, margins, net income, diluted EPS, and YoY growth into `metrics.json`. | Gives audited fundamental context (growth, profitability, earnings timing) straight from SEC filings. |
 | **CIK** | Central Index Key — the company's unique 10-digit SEC identifier. | Links directly to official US regulatory filings. |
 | **TTM Revenue / Net Income / EPS** | **Trailing Twelve Months** — sum of the last 4 reported quarters. | Shows actual scale and profitability over a full annual cycle without seasonal distortion. |
 | **Rev YoY / Net Inc YoY / EPS YoY** | Year-over-Year percentage change compared against the **same quarter a year earlier** (not just last quarter). | Prevents misreading seasonal businesses (e.g., Q4 retail spikes vs Q1). Accelerating YoY revenue and EPS growth supports strong momentum setups. |
@@ -140,34 +146,31 @@ Reads official **SEC EDGAR XBRL** (`CIK`) facts from `10-Q` (quarterly) and `10-
 
 ---
 
-### E. Congress PTR Terms (`trader-pelosi`)
+### E. Congress PTR Terms (`trader-pelosi` / `ptr.py`)
 
 Tracks **Periodic Transaction Reports (PTRs)** filed publicly with the U.S. House Clerk under the **STOCK Act**.
 
 | Term | Meaning | How It Helps You Trade |
 | --- | --- | --- |
+| **What `ptr.py` Does (Step 12)** | Downloads the U.S. House Clerk `<YEAR>FD.zip` XML index (`FilingType P`), caches new PTRs in `pelosi_index.json` / `state/pelosi.json`, and parses PTR PDFs (`pdftotext -layout`) into owner, ticker, buy/sell, options strike/expiry, amount range, and disclosure lag days. | Tracks congressional stock disclosures accurately from primary House Clerk PDFs and flags tickers you watch or hold. |
 | **PTR (`Doc ID`)** | Official House Clerk filing PDF for trades over `$1,000`. | Primary source document—far more reliable than third-party social trackers, which sometimes shift trade dates. |
 | **Disclosure Delay (30–45 Days)** | Lawmakers have up to 30 days after learning of a trade (and at most 45 days after the trade date) to file. | **Fast is not early.** A PTR tells you what a member (or spouse `SP` / joint `JT` / child `DC`) traded weeks ago. Treat it as a prompt to inspect the chart today—not a signal to blindly copy. |
 | **Amount Ranges** | Disclosed in bands (e.g., `$1,000,001 - $5,000,000`), never exact dollar amounts. | Gives rough conviction scale without over-interpreting exact share counts. |
 
 ---
 
-### F. Trade Execution & Risk Terms (Skills 4–10)
+### F. Trade Execution, Simulation & Risk Pipes (Steps 4 & 6–10)
 
-When you pick one stock from the dashboard and decide to plan an actual trade with the agent, these terms govern execution:
+When you pick one stock from the dashboard and decide to plan an actual trade with the agent, each pipe performs one focused job:
 
 | Term | Meaning | Why It Exists |
 | --- | --- | --- |
-| **Entry (`trader-entry`)** | Exact trigger price from the first **closed** bar above the opening-range high (or target level). | Stops impulsive chasing mid-candle. |
-| **Stop-Loss (`trader-exit`)** | Price where the trade idea has failed (`or-mid` = midpoint of opening range, `or-low` = range low, `pct:X`, `atr:K`, or `price:X`). | **Defined before entry.** Note: a stop is an order plan, not a guarantee—fast markets or gaps can fill worse than your stop price. |
-| **Risk per Share** | `Entry Price - Stop Price` (long-side only in v2). | Exact dollar loss per share if filled at the stop. |
-| **Target & `R` (`1R`, `2R`)** | Profit target expressed as multiples of risk (`Target = Entry + R × Risk_per_share`). `2R` means aiming for $2 per $1 risked. | Frames every trade objectively around risk-adjusted payoff. |
-| **Reward:Risk (`R:R`)** | `(Target - Entry) / (Entry - Stop)`. | `trader-risk` blocks trades below your `min_reward_risk` (default `1.0`). |
-| **Flat By (`15:55` ET)** | Hard exit cutoff 5 minutes before the NYSE 16:00 close (`12:55` on 13:00 early closes). | Prevents day trades from turning into accidental overnight holds exposed to after-hours news/earnings gaps. |
-| **Time Machine (`trader-timemachine`)** | 10,000 Monte Carlo replays built from the stock's own last 60 days of 5-minute bars + historical replay of the same setup rule. | Reality-checks whether your `R:R` and stop placement actually have favorable historical odds (`break-even = 1 / (1 + R)`, e.g. `50%` at `1R`, `33%` at `2R`). |
-| **Position Sizing (`trader-budget`)** | Whole shares = minimum of 4 limits:<br>1. `max_loss_per_trade_usd / risk_per_share`<br>2. `(budget × max_position_pct) / entry`<br>3. `max_order_usd / entry`<br>4. `(cash - cash_buffer) / entry` | Guarantees a wide stop automatically forces fewer shares (or a refusal) so one bad trade never wrecks your account. |
-| **Bracket Order** | One entry order paired with a `take_profit_limit_price` and `stop_loss_stop_price` (OCO — one cancels the other). | Automates both exit boundaries at the broker once filled. |
-| **PASS / BLOCK (`trader-risk`)** | Mandatory pre-order gate checking stop presence, max loss per trade, daily loss limit, max trades/day, entry window (`09:45–15:30` ET), blocked tickers, and cash buffer. | Protects you from overtrading and revenge trading. Only exits (closing what you hold) bypass daily limits. |
+| **What `entry.py` Does (Step 4)** | Watches 5m or 1m bars bar-by-bar for 15m ORB (`09:30–09:45` ET) or a price `--level`. Triggers **only** on the first completed bar that **closes** above range high/level (optional `--min-volume-x`), writes `entry.json`, long side only, never places orders. | Stops impulsive chasing mid-candle on temporary wicks. |
+| **What `exit.py` Does (Step 6)** | Reads `entry.json` (or manual price) and computes Stop (`or-mid`, `or-low`, `pct:X`, `atr:K`, `price:X` rounded **down** to the cent), Target (`1R`/`2R`/price), `Risk/share`, `Reward:Risk`, and `flat_by` (`15:55` ET) into `plan.json`. Refuses invalid or sub-spread stops. | **Defined before entry.** Locks in invalidation and profit target before risking capital. |
+| **What `timemachine.py` Does (Step 7)** | Pulls 60 days of 5m bars, keeps only full 78-bar NYSE sessions before the plan date, and runs 10,000 Monte Carlo replays from entry to `flat_by` plus a historical replay of the same rule into `timemachine.json`. | Reality-checks whether your stop + `2R` target beats break-even (`1 / (1 + R)`) or is just a coin flip. |
+| **What `size.py` Does (Step 8)** | Offline only. Computes whole shares = floor of min(`max_loss/risk`, `budget*max_pos_pct/entry`, `max_order/entry`, `(cash-buffer)/entry`) and writes **one** Alpaca-shaped bracket order (`entry`, `stop_loss`, `take_profit`) to `orders.json`. | Guarantees wider stops automatically reduce share count so losses stay capped. |
+| **What `check.py` Does (Step 9)** | Offline pre-trade gate. Checks `orders.json` sequentially against `config.json`, `portfolio.json`, `prices.json`, and `state/broker.json`: stop required, max loss/trade, min R:R, daily loss limit, max trades/day, `09:45–15:30` ET window, blocked tickers, cash buffer -> `PASS`/`BLOCK` in `state/risk.json`. | Protects against overtrading, oversized positions, and out-of-window entries (closing exits bypass day limits). |
+| **What `ticket.py` Does (Step 10)** | Never talks to a broker directly. Shows plain-English bracket ticket, verifies the exact order fingerprint passed `trader-risk` today, records literal word-for-word `yes` (refusing `"ok"`/`"sure"`/`"yes to all"`), logs fills in `portfolio.json`, and builds `flatten` sell tickets by `flat_by`. Paper trading by default. | Enforces strict human-in-the-loop approval (typed `yes` + final tool confirmation click). |
 
 ### G. Phase 2/3 Tab, Time Machine Fan Chart & Automated Pipeline
 
@@ -180,7 +183,22 @@ When you pick one stock from the dashboard and decide to plan an actual trade wi
 | **Outcome Breakdown & `Avg R`** | `Target First %` vs `Stop First %` vs `Neither %` (still open at `flat_by`), `Green %` (target first or above entry at `flat_by`), and mean `Avg R` across all 10,000 paths. | Compares real target odds against break-even (`1 / (1 + R)`, `33.3%` at `2R`) to filter out negative-expectancy setups. |
 | **Time Machine Verdict** | Gap between `Target / (Target + Stop)` and break-even: `< 5 pts` = Close to break-even/coin flip, `5–15 pts` = Leans toward target/stop, `>= 15 pts` = Strongly toward target/stop. | One-line edge indicator (`TM +EV` filter chip highlights positive `Avg R` setups). |
 | **60-Day Historical ORB Backtest** | Re-runs the exact 15m ORB + `or-mid` stop + `2R` target rule across up to 60 full 78-bar NYSE sessions (`Insufficient 5m data` appears for sparse OTC tickers with `< 20` full sessions). | Grounds the Monte Carlo simulation in real recent session outcomes. |
-| **Automated US-ET Cron & Gmail Alerts** | `dashboard/pipeline.py cron-tick` runs Mon–Fri on US Eastern Time (handling EST/EDT, NYSE holidays, and 1:00 p.m. early closes): `08:45 ET` Phase 1, `09:50–15:30 ET` Phase 2/3 every ~10 min, `15:31–16:00 ET` stop/target/`15:55` flat-by checks, `16:05 ET` EOD wrap. | Syncs & pushes `Day-Trader_Dashboard/data/` to GitHub Pages and emails Phase 1 summaries, new ORB triggers with Time Machine odds, and stop/target/flat-by alerts via `~/.config/day-trader-skill/email.env`. |
+| **Automated US-ET Cron & Gmail Alerts** | `dashboard/pipeline.py cron-tick` runs Mon–Fri on US Eastern Time (handling EST/EDT, NYSE holidays, and 1:00 p.m. early closes): `08:45 ET` Phase 1, `09:50–15:30 ET` Phase 2/3 every ~10 min, `15:31–16:00 ET` stop/target/`15:55` flat-by checks, `16:05 ET` EOD wrap. | Syncs & pushes `Day-Trader_Dashboard/data/` to GitHub Pages and emails Phase 1 summaries, new ORB triggers with Time Machine odds & `Candle:` summary, and stop/target/flat-by alerts via `~/.config/day-trader-skill/email.env`. |
+
+### H. Candle Quality Gate — What `candle.py` Does & How to Read It
+
+| Term | Meaning | How It Helps You Trade |
+| --- | --- | --- |
+| **What `candle.py` Does (Step 5)** | Sits between `entry.py` and `exit.py` / `size.py`. Pulls completed `5m` (`range=5d`) bars in New York time (dropping incomplete bars and out-of-hours ticks), locates each triggered US setup's exact breakout bar (`close_time`), computes the 15m Opening Range (`ORH`, `ORL`, `OR avg volume`) and 14-bar ATR (skipping overnight gaps), and scores 5 OHLCV ratios into `candle.json`. | Gives an objective `PASS` / `WARN` / `FAIL` confirmation filter so you skip spike-and-fade traps before risking capital. |
+| **Annotated Candlestick SVG** | Cyan dashed line = 15m Opening Range High (`ORH`). Body (`O` to `C`) is green if `close > open`, red if `close <= open`. Vertical wick spans `L` to `H` with exact OHLC price labels. | Look for a tall green body closing near `H` cleanly above `ORH` with minimal upper tail. Long upper wicks or red bodies signal overhead selling. |
+| **Breakout Volume SVG (`VOL`)** | Horizontal volume bar for the trigger candle compared against the gray dashed 15m OR average volume tick and cyan dashed `1.20x OR` cutoff (`green >= 1.20x`, `amber < 1.20x`). | Real institutional breakouts expand volume above the opening range average; thin volume breakouts fade more easily. |
+| **5 Quality Ratio Meter Bars** | Horizontal gauges with a white vertical tick mark at each cutoff and live values highlighted in green (`PASS`), amber (`WARN`), or red (`FAIL`). | Lets you diagnose in one second whether buyers controlled the candle and which rule triggered a `WARN` or `FAIL`. |
+| **1. Body-to-Range (`>= 0.50`)** | `(close - open) / (high - low)`. **FAIL** if `<= 0` (red bar) or `< 0.50`. | Confirms buyers held control from open to close instead of leaving an indecisive doji or red candle. |
+| **2. Upper Wick (`<= 0.30`)** | `(high - max(open, close)) / (high - low)`. **FAIL** if `> 0.30`. | Catches topping tails where sellers rejected higher prices before the 5m bar closed. |
+| **3. Close Position (`>= 0.70`)** | `(close - low) / (high - low)`. **FAIL** if `< 0.70`. | Verifies the trigger bar finished in the top 30% of its range. |
+| **4. Range / ATR(14) (`<= 2.50`)** | `(high - low) / 14-bar ATR`. **WARN** if `> 2.50`. | Warns when an overextended spike candle forces a wide stop-loss and poor R:R; wait for consolidation or reduce size. |
+| **5. Breakout Vol vs OR (`>= 1.20x`)** | `trigger_bar_volume / avg_15m_OR_volume`. **WARN** if `< 1.20x`. | Flags light-volume breakouts lacking fresh participation; pair with Time Machine `Avg R` before committing. |
+| **`PASS` / `WARN` / `FAIL` Verdicts** | `PASS: STRONG BUYER CONTROL` (all 5 green -> full planned size); `WARN: EXTENDED / OVERBOUGHT` (`> 2.50 ATR` or `< 1.20x OR vol` -> cut size or wait); `FAIL: SELLER REJECTION` (hard ratio breached -> skip setup). | Clear go / caution / no-go decision gate right above the Time Machine Fan Chart inside the detail drawer. |
 
 ---
 
@@ -202,14 +220,15 @@ When you pick one stock from the dashboard and decide to plan an actual trade wi
 4. Optionally check **Congress PTRs** (`trader-pelosi`) to see recent House Clerk disclosures (remembering the 30–45 day reporting lag).
 
 ### Step 3: Plan One Trade Through the Agent (Never Skip Risk Checks)
-Once you narrow your watchlist down to **1–2 clean setups**, ask the agent to run the execution pipeline on that ticker:
+Once you narrow your watchlist down to **1–2 clean setups**, confirm the candle quality and run the execution pipeline on that ticker:
 1. `/trader-entry TICKER` — Wait for a completed 5-minute bar close above the opening range (after `09:45` ET).
-2. `/trader-exit` — Set stop (`or-mid` or `or-low`), target (`1R` or `2R`), and `flat_by` (`15:55` ET).
-3. `/trader-timemachine` — Run 10,000 replays + 60-day history check; skip setups that look like coin flips or worse.
-4. `/trader-budget` — Size whole shares strictly to your max dollar risk per trade.
-5. `/trader-risk` — Confirm **PASS** against your daily limits.
-6. `/trader-broker` — Review the paper-account bracket ticket and explicitly type `yes` only if you want to place it.
-7. `/trader-alerts` — Monitor stop, target, and the `15:55` ET flat-by reminder.
+2. **Candle Quality Gate (`candle.py`)** — Check the **Candle Quality** tab (or the Candle card inside the ticker's drawer): take `PASS` setups, size down or wait on `WARN` (`> 2.50 ATR` or `< 1.20x OR` volume), and skip `FAIL` seller-rejection spikes.
+3. `/trader-exit` — Set stop (`or-mid` or `or-low`), target (`1R` or `2R`), and `flat_by` (`15:55` ET).
+4. `/trader-timemachine` — Run 10,000 replays + 60-day history check; skip setups that look like coin flips or worse.
+5. `/trader-budget` — Size whole shares strictly to your max dollar risk per trade.
+6. `/trader-risk` — Confirm **PASS** against your daily limits.
+7. `/trader-broker` — Review the paper-account bracket ticket and explicitly type `yes` only if you want to place it.
+8. `/trader-alerts` — Monitor stop, target, and the `15:55` ET flat-by reminder.
 
 ---
 
