@@ -12,7 +12,15 @@
     "gd-plan-target": "2026-12-18T20:00:00Z",
     "f-plan-target": "2026-12-18T20:00:00Z",
     "brk.b-plan-stop": "2026-12-21T16:45:33Z",
-    "meta-plan-stop": "2026-12-21T20:43:48Z"
+    "meta-plan-stop": "2026-12-21T20:43:48Z",
+    "meta-plan-flat": "2026-12-22T02:26:24Z",
+    "csco-plan-flat": "2026-12-22T02:26:24Z",
+    "brk.b-plan-flat": "2026-12-22T02:26:24Z",
+    "shop-plan-target": "2026-12-22T02:26:24Z",
+    "shop-plan-flat": "2026-12-22T02:26:24Z",
+    "f-plan-flat": "2026-12-22T02:26:24Z",
+    "rtx-plan-flat": "2026-12-22T02:26:24Z",
+    "gd-plan-flat": "2026-12-22T02:26:24Z"
   },
-  "last_check": "2026-12-21T20:43:48Z"
+  "last_check": "2026-12-22T02:26:24Z"
 }

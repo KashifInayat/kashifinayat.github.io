@@ -26,6 +26,31 @@
       "label": "flat by close (META)"
     },
     {
+      "id": "csco-plan-stop",
+      "symbol": "CSCO",
+      "type": "stop",
+      "price": 131.04,
+      "date": "2026-12-21",
+      "note": "exit plan stop (opening-range midpoint)"
+    },
+    {
+      "id": "csco-plan-target",
+      "symbol": "CSCO",
+      "type": "target",
+      "price": 133.77,
+      "date": "2026-12-21",
+      "note": "exit plan target (2R (two times the risk))"
+    },
+    {
+      "id": "csco-plan-flat",
+      "symbol": "CSCO",
+      "type": "time",
+      "at": "15:55",
+      "before_close": true,
+      "date": "2026-12-21",
+      "label": "flat by close (CSCO)"
+    },
+    {
       "id": "brk.b-plan-stop",
       "symbol": "BRK.B",
       "type": "stop",
