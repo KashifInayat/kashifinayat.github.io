@@ -1,6 +1,6 @@
 {
   "created_by": "trader-candle",
-  "created_at": "2026-12-22T18:40:10Z",
+  "created_at": "2026-12-22T23:33:36Z",
   "results": [
     {
       "verdict": "WARN",
@@ -13,7 +13,7 @@
         "h": 732.419921875,
         "l": 729.02001953125,
         "c": 731.875,
-        "v": 173943.0
+        "v": 173948.0
       },
       "opening_range": {
         "high": 730.69,
@@ -83,7 +83,7 @@
         "h": 576.6824951171875,
         "l": 574.739990234375,
         "c": 576.5750122070312,
-        "v": 3586.0
+        "v": 3553.0
       },
       "opening_range": {
         "high": 576.21,
@@ -98,7 +98,7 @@
         "close_pos": 0.945,
         "atr14": 1.7395,
         "range_atr": 1.117,
-        "vol_mult_or": 0.513
+        "vol_mult_or": 0.509
       },
       "reasons": [],
       "warnings": [
@@ -153,7 +153,7 @@
         "h": 616.135009765625,
         "l": 613.5499877929688,
         "c": 616.135009765625,
-        "v": 9214.0
+        "v": 9213.0
       },
       "opening_range": {
         "high": 615.34,
@@ -299,7 +299,7 @@
       "opening_range": {
         "high": 186.43,
         "low": 182.11,
-        "avg_volume": 230276,
+        "avg_volume": 230275,
         "minutes": 15
       },
       "metrics": {
@@ -325,7 +325,7 @@
         "start": "10:05",
         "close_time": "10:10",
         "slot": 7,
-        "o": 20.469999313354492,
+        "o": 20.459999084472656,
         "h": 20.614999771118164,
         "l": 20.44499969482422,
         "c": 20.584999084472656,
@@ -338,9 +338,9 @@
         "minutes": 15
       },
       "metrics": {
-        "body_ratio": 0.676,
+        "body_ratio": 0.735,
         "upper_wick_ratio": 0.176,
-        "lower_wick_ratio": 0.147,
+        "lower_wick_ratio": 0.088,
         "close_pos": 0.824,
         "atr14": 0.1111,
         "range_atr": 1.531,
@@ -355,6 +355,41 @@
       "verdict": "WARN",
       "bar": {
         "date": "2026-12-22",
+        "start": "14:30",
+        "close_time": "14:35",
+        "slot": 60,
+        "o": 387.6000061035156,
+        "h": 388.2398986816406,
+        "l": 387.4100036621094,
+        "c": 388.0950012207031,
+        "v": 110076.0
+      },
+      "opening_range": {
+        "high": 388.06,
+        "low": 381.34,
+        "avg_volume": 1138571,
+        "minutes": 15
+      },
+      "metrics": {
+        "body_ratio": 0.596,
+        "upper_wick_ratio": 0.175,
+        "lower_wick_ratio": 0.229,
+        "close_pos": 0.825,
+        "atr14": 0.592,
+        "range_atr": 1.402,
+        "vol_mult_or": 0.097
+      },
+      "reasons": [],
+      "warnings": [
+        "light volume 0.10x < 1.20x OR avg"
+      ],
+      "symbol": "AVGO",
+      "date": "2026-12-22"
+    },
+    {
+      "verdict": "WARN",
+      "bar": {
+        "date": "2026-12-22",
         "start": "10:15",
         "close_time": "10:20",
         "slot": 9,
@@ -362,7 +397,7 @@
         "h": 271.89990234375,
         "l": 270.9700012207031,
         "c": 271.67529296875,
-        "v": 454213.0
+        "v": 454212.0
       },
       "opening_range": {
         "high": 271.65,
@@ -397,12 +432,12 @@
         "h": 118.7300033569336,
         "l": 117.75,
         "c": 118.38999938964844,
-        "v": 309316.0
+        "v": 309395.0
       },
       "opening_range": {
         "high": 118.1,
         "low": 116.42,
-        "avg_volume": 1586111,
+        "avg_volume": 1586120,
         "minutes": 15
       },
       "metrics": {
@@ -432,7 +467,7 @@
         "start": "09:45",
         "close_time": "09:50",
         "slot": 3,
-        "o": 97.4000015258789,
+        "o": 97.40499877929688,
         "h": 97.54499816894531,
         "l": 97.33499908447266,
         "c": 97.47000122070312,
@@ -441,20 +476,20 @@
       "opening_range": {
         "high": 97.46,
         "low": 96.86,
-        "avg_volume": 303505,
+        "avg_volume": 303524,
         "minutes": 15
       },
       "metrics": {
-        "body_ratio": 0.333,
+        "body_ratio": 0.31,
         "upper_wick_ratio": 0.357,
-        "lower_wick_ratio": 0.31,
+        "lower_wick_ratio": 0.333,
         "close_pos": 0.643,
         "atr14": 0.1539,
         "range_atr": 1.365,
         "vol_mult_or": 0.449
       },
       "reasons": [
-        "body_ratio 0.33 < 0.50",
+        "body_ratio 0.31 < 0.50",
         "upper_wick 0.36 > 0.30",
         "close_pos 0.64 < 0.70"
       ],

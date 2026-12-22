@@ -1,114 +1,121 @@
 {
-  "as_of": "2026-12-22T18:40:10Z",
+  "as_of": "2026-12-22T23:33:36Z",
   "source": "yahoo",
   "note": "Delayed quotes for alerts and sizing checks. Your broker's price is the one that fills. detail.fetched is when each price was read.",
   "prices": {
-    "META": 734.12,
-    "AMZN": 272.091,
-    "PANW": 495.58,
-    "ORCL": 117.27,
-    "SHOP": 174.545,
-    "ARM": 187.845,
-    "SHEL": 97.5,
+    "META": 732.04,
+    "AMZN": 272.83,
+    "PANW": 492.88,
+    "ORCL": 118.06,
+    "SHOP": 176.01,
+    "ARM": 187.13,
+    "SHEL": 97.51,
     "F": 12.52,
-    "LMT": 615.16,
-    "NOC": 575.31,
-    "PINS": 20.63,
-    "RACE": 410.35,
-    "TM": 221.14,
-    "SAABY": 35.25,
-    "FINMY": 32.34
+    "LMT": 614.74,
+    "NOC": 577.4,
+    "PINS": 20.7,
+    "RACE": 409.68,
+    "TM": 221.12,
+    "SAABY": 35.31,
+    "FINMY": 32.42,
+    "AVGO": 388.94
   },
   "detail": {
     "META": {
       "prev_close": 722.49,
-      "time": "2026-12-22T18:40:10Z",
+      "time": "2026-12-22T23:33:36Z",
       "source": "yahoo",
-      "fetched": "2026-12-22T18:40:10Z"
+      "fetched": "2026-12-22T23:33:36Z"
     },
     "AMZN": {
       "prev_close": 269.62,
-      "time": "2026-12-22T18:40:10Z",
+      "time": "2026-12-22T23:33:36Z",
       "source": "yahoo",
-      "fetched": "2026-12-22T18:40:10Z"
+      "fetched": "2026-12-22T23:33:36Z"
     },
     "PANW": {
       "prev_close": 493.26,
-      "time": "2026-12-22T18:40:10Z",
+      "time": "2026-12-22T23:33:36Z",
       "source": "yahoo",
-      "fetched": "2026-12-22T18:40:10Z"
+      "fetched": "2026-12-22T23:33:36Z"
     },
     "ORCL": {
       "prev_close": 120.98,
-      "time": "2026-12-22T18:40:10Z",
+      "time": "2026-12-22T23:33:36Z",
       "source": "yahoo",
-      "fetched": "2026-12-22T18:40:10Z"
+      "fetched": "2026-12-22T23:33:36Z"
     },
     "SHOP": {
       "prev_close": 173.65,
-      "time": "2026-12-22T18:40:10Z",
+      "time": "2026-12-22T23:33:36Z",
       "source": "yahoo",
-      "fetched": "2026-12-22T18:40:10Z"
+      "fetched": "2026-12-22T23:33:36Z"
     },
     "ARM": {
       "prev_close": 197.2,
-      "time": "2026-12-22T18:40:10Z",
+      "time": "2026-12-22T23:33:36Z",
       "source": "yahoo",
-      "fetched": "2026-12-22T18:40:10Z"
+      "fetched": "2026-12-22T23:33:36Z"
     },
     "SHEL": {
       "prev_close": 95.28,
-      "time": "2026-12-22T18:40:10Z",
+      "time": "2026-12-22T23:33:36Z",
       "source": "yahoo",
-      "fetched": "2026-12-22T18:40:10Z"
+      "fetched": "2026-12-22T23:33:36Z"
     },
     "F": {
       "prev_close": 12.5,
-      "time": "2026-12-22T18:40:10Z",
+      "time": "2026-12-22T23:33:36Z",
       "source": "yahoo",
-      "fetched": "2026-12-22T18:40:10Z"
+      "fetched": "2026-12-22T23:33:36Z"
     },
     "LMT": {
       "prev_close": 609.81,
-      "time": "2026-12-22T18:40:10Z",
+      "time": "2026-12-22T23:33:36Z",
       "source": "yahoo",
-      "fetched": "2026-12-22T18:40:10Z"
+      "fetched": "2026-12-22T23:33:36Z"
     },
     "NOC": {
       "prev_close": 566.83,
-      "time": "2026-12-22T18:40:10Z",
+      "time": "2026-12-22T23:33:36Z",
       "source": "yahoo",
-      "fetched": "2026-12-22T18:40:10Z"
+      "fetched": "2026-12-22T23:33:36Z"
     },
     "PINS": {
       "prev_close": 20.46,
-      "time": "2026-12-22T18:40:10Z",
+      "time": "2026-12-22T23:33:36Z",
       "source": "yahoo",
-      "fetched": "2026-12-22T18:40:10Z"
+      "fetched": "2026-12-22T23:33:36Z"
     },
     "RACE": {
       "prev_close": 404.47,
-      "time": "2026-12-22T18:40:10Z",
+      "time": "2026-12-22T23:33:36Z",
       "source": "yahoo",
-      "fetched": "2026-12-22T18:40:10Z"
+      "fetched": "2026-12-22T23:33:36Z"
     },
     "TM": {
       "prev_close": 217.56,
-      "time": "2026-12-22T18:40:10Z",
+      "time": "2026-12-22T23:33:36Z",
       "source": "yahoo",
-      "fetched": "2026-12-22T18:40:10Z"
+      "fetched": "2026-12-22T23:33:36Z"
     },
     "SAABY": {
       "prev_close": 33.72,
-      "time": "2026-12-22T18:40:10Z",
+      "time": "2026-12-22T23:33:36Z",
       "source": "yahoo",
-      "fetched": "2026-12-22T18:40:10Z"
+      "fetched": "2026-12-22T23:33:36Z"
     },
     "FINMY": {
       "prev_close": 30.49,
-      "time": "2026-12-22T18:40:10Z",
+      "time": "2026-12-22T23:33:36Z",
       "source": "yahoo",
-      "fetched": "2026-12-22T18:40:10Z"
+      "fetched": "2026-12-22T23:33:36Z"
+    },
+    "AVGO": {
+      "prev_close": 399.79,
+      "time": "2026-12-22T23:33:36Z",
+      "source": "yahoo",
+      "fetched": "2026-12-22T23:33:36Z"
     }
   }
 }
