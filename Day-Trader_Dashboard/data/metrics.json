@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-22",
+  "as_of": "2026-12-23",
   "companies": [
     {
       "ticker": "AAOI",
@@ -435,7 +435,7 @@
     },
     {
       "ticker": "KTOS",
-      "name": "KRATOS DEFENSE\u00a0& SECURITY SOLUTIONS,\u00a0INC.",
+      "name": "KRATOS DEFENSE & SECURITY SOLUTIONS, INC.",
       "cik": "0001069258",
       "period_end": "2026-09-27",
       "revenue_ttm": 1646700000,
@@ -867,7 +867,7 @@
     },
     {
       "ticker": "UBER",
-      "name": "UBER TECHNOLOGIES, INC.",
+      "name": "Uber Technologies, Inc",
       "cik": "0001543151",
       "period_end": "2026-09-30",
       "revenue_ttm": 56526000000,

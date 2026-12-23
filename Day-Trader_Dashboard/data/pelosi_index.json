@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-22T18:40:10Z",
+  "as_of": "2026-12-23T15:20:28Z",
   "pelosi_2026": [
     {
       "doc_id": "20037991",
@@ -940,6 +940,6 @@
       "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20024921.pdf"
     }
   ],
-  "since": "2026-11-07",
+  "since": "2026-11-08",
   "note": "Public STOCK Act Periodic Transaction Reports from the U.S. House Clerk (disclosed within 30-45 days of trades; amounts are ranges)."
 }
