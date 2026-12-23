@@ -101,6 +101,31 @@
       "label": "flat by close (PANW)"
     },
     {
+      "id": "orcl-plan-stop",
+      "symbol": "ORCL",
+      "type": "stop",
+      "price": 116.97,
+      "date": "2026-12-23",
+      "note": "exit plan stop (opening-range midpoint)"
+    },
+    {
+      "id": "orcl-plan-target",
+      "symbol": "ORCL",
+      "type": "target",
+      "price": 121.26,
+      "date": "2026-12-23",
+      "note": "exit plan target (2R (two times the risk))"
+    },
+    {
+      "id": "orcl-plan-flat",
+      "symbol": "ORCL",
+      "type": "time",
+      "at": "15:55",
+      "before_close": true,
+      "date": "2026-12-23",
+      "label": "flat by close (ORCL)"
+    },
+    {
       "id": "csco-plan-stop",
       "symbol": "CSCO",
       "type": "stop",

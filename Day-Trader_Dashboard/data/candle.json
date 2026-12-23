@@ -1,6 +1,6 @@
 {
   "created_by": "trader-candle",
-  "created_at": "2026-12-23T18:35:29Z",
+  "created_at": "2026-12-23T23:29:05Z",
   "results": [
     {
       "verdict": "FAIL",
@@ -177,6 +177,41 @@
         "light volume 0.44x < 1.20x OR avg"
       ],
       "symbol": "RACE",
+      "date": "2026-12-23"
+    },
+    {
+      "verdict": "WARN",
+      "bar": {
+        "date": "2026-12-23",
+        "start": "14:55",
+        "close_time": "15:00",
+        "slot": 65,
+        "o": 118.33000183105469,
+        "h": 118.4000015258789,
+        "l": 118.2699966430664,
+        "c": 118.4000015258789,
+        "v": 81601.0
+      },
+      "opening_range": {
+        "high": 118.33,
+        "low": 115.61,
+        "avg_volume": 481112,
+        "minutes": 15
+      },
+      "metrics": {
+        "body_ratio": 0.538,
+        "upper_wick_ratio": 0.0,
+        "lower_wick_ratio": 0.462,
+        "close_pos": 1.0,
+        "atr14": 0.183,
+        "range_atr": 0.71,
+        "vol_mult_or": 0.17
+      },
+      "reasons": [],
+      "warnings": [
+        "light volume 0.17x < 1.20x OR avg"
+      ],
+      "symbol": "ORCL",
       "date": "2026-12-23"
     },
     {
