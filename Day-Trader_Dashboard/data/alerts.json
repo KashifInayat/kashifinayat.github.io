@@ -4,16 +4,16 @@
       "id": "avgo-plan-stop",
       "symbol": "AVGO",
       "type": "stop",
-      "price": 384.7,
-      "date": "2026-12-22",
+      "price": 389.99,
+      "date": "2026-12-23",
       "note": "exit plan stop (opening-range midpoint)"
     },
     {
       "id": "avgo-plan-target",
       "symbol": "AVGO",
       "type": "target",
-      "price": 394.9,
-      "date": "2026-12-22",
+      "price": 409.88,
+      "date": "2026-12-23",
       "note": "exit plan target (2R (two times the risk))"
     },
     {
@@ -22,73 +22,73 @@
       "type": "time",
       "at": "15:55",
       "before_close": true,
-      "date": "2026-12-22",
+      "date": "2026-12-23",
       "label": "flat by close (AVGO)"
     },
     {
-      "id": "meta-plan-stop",
-      "symbol": "META",
+      "id": "pltr-plan-stop",
+      "symbol": "PLTR",
       "type": "stop",
-      "price": 727.88,
-      "date": "2026-12-22",
+      "price": 205.28,
+      "date": "2026-12-23",
       "note": "exit plan stop (opening-range midpoint)"
     },
     {
-      "id": "meta-plan-target",
-      "symbol": "META",
+      "id": "pltr-plan-target",
+      "symbol": "PLTR",
       "type": "target",
-      "price": 739.88,
-      "date": "2026-12-22",
+      "price": 212.06,
+      "date": "2026-12-23",
       "note": "exit plan target (2R (two times the risk))"
     },
     {
-      "id": "meta-plan-flat",
-      "symbol": "META",
+      "id": "pltr-plan-flat",
+      "symbol": "PLTR",
       "type": "time",
       "at": "15:55",
       "before_close": true,
-      "date": "2026-12-22",
-      "label": "flat by close (META)"
+      "date": "2026-12-23",
+      "label": "flat by close (PLTR)"
     },
     {
-      "id": "amzn-plan-stop",
-      "symbol": "AMZN",
+      "id": "nflx-plan-stop",
+      "symbol": "NFLX",
       "type": "stop",
-      "price": 270.76,
-      "date": "2026-12-22",
+      "price": 63.73,
+      "date": "2026-12-23",
       "note": "exit plan stop (opening-range midpoint)"
     },
     {
-      "id": "amzn-plan-target",
-      "symbol": "AMZN",
+      "id": "nflx-plan-target",
+      "symbol": "NFLX",
       "type": "target",
-      "price": 273.52,
-      "date": "2026-12-22",
+      "price": 64.75,
+      "date": "2026-12-23",
       "note": "exit plan target (2R (two times the risk))"
     },
     {
-      "id": "amzn-plan-flat",
-      "symbol": "AMZN",
+      "id": "nflx-plan-flat",
+      "symbol": "NFLX",
       "type": "time",
       "at": "15:55",
       "before_close": true,
-      "date": "2026-12-22",
-      "label": "flat by close (AMZN)"
+      "date": "2026-12-23",
+      "label": "flat by close (NFLX)"
     },
     {
       "id": "panw-plan-stop",
       "symbol": "PANW",
       "type": "stop",
-      "price": 487.79,
-      "date": "2026-12-22",
+      "price": 493.77,
+      "date": "2026-12-23",
       "note": "exit plan stop (opening-range midpoint)"
     },
     {
       "id": "panw-plan-target",
       "symbol": "PANW",
       "type": "target",
-      "price": 501.23,
-      "date": "2026-12-22",
+      "price": 509.85,
+      "date": "2026-12-23",
       "note": "exit plan target (2R (two times the risk))"
     },
     {
@@ -97,48 +97,48 @@
       "type": "time",
       "at": "15:55",
       "before_close": true,
-      "date": "2026-12-22",
+      "date": "2026-12-23",
       "label": "flat by close (PANW)"
     },
     {
-      "id": "orcl-plan-stop",
-      "symbol": "ORCL",
+      "id": "csco-plan-stop",
+      "symbol": "CSCO",
       "type": "stop",
-      "price": 117.26,
-      "date": "2026-12-22",
+      "price": 130.9,
+      "date": "2026-12-23",
       "note": "exit plan stop (opening-range midpoint)"
     },
     {
-      "id": "orcl-plan-target",
-      "symbol": "ORCL",
+      "id": "csco-plan-target",
+      "symbol": "CSCO",
       "type": "target",
-      "price": 120.65,
-      "date": "2026-12-22",
+      "price": 134.47,
+      "date": "2026-12-23",
       "note": "exit plan target (2R (two times the risk))"
     },
     {
-      "id": "orcl-plan-flat",
-      "symbol": "ORCL",
+      "id": "csco-plan-flat",
+      "symbol": "CSCO",
       "type": "time",
       "at": "15:55",
       "before_close": true,
-      "date": "2026-12-22",
-      "label": "flat by close (ORCL)"
+      "date": "2026-12-23",
+      "label": "flat by close (CSCO)"
     },
     {
       "id": "shop-plan-stop",
       "symbol": "SHOP",
       "type": "stop",
-      "price": 172.77,
-      "date": "2026-12-22",
+      "price": 174.55,
+      "date": "2026-12-23",
       "note": "exit plan stop (opening-range midpoint)"
     },
     {
       "id": "shop-plan-target",
       "symbol": "SHOP",
       "type": "target",
-      "price": 179.25,
-      "date": "2026-12-22",
+      "price": 178.63,
+      "date": "2026-12-23",
       "note": "exit plan target (2R (two times the risk))"
     },
     {
@@ -147,23 +147,23 @@
       "type": "time",
       "at": "15:55",
       "before_close": true,
-      "date": "2026-12-22",
+      "date": "2026-12-23",
       "label": "flat by close (SHOP)"
     },
     {
       "id": "arm-plan-stop",
       "symbol": "ARM",
       "type": "stop",
-      "price": 184.27,
-      "date": "2026-12-22",
+      "price": 185.7,
+      "date": "2026-12-23",
       "note": "exit plan stop (opening-range midpoint)"
     },
     {
       "id": "arm-plan-target",
       "symbol": "ARM",
       "type": "target",
-      "price": 191.47,
-      "date": "2026-12-22",
+      "price": 192.93,
+      "date": "2026-12-23",
       "note": "exit plan target (2R (two times the risk))"
     },
     {
@@ -172,73 +172,23 @@
       "type": "time",
       "at": "15:55",
       "before_close": true,
-      "date": "2026-12-22",
+      "date": "2026-12-23",
       "label": "flat by close (ARM)"
-    },
-    {
-      "id": "shel-plan-stop",
-      "symbol": "SHEL",
-      "type": "stop",
-      "price": 97.16,
-      "date": "2026-12-22",
-      "note": "exit plan stop (opening-range midpoint)"
-    },
-    {
-      "id": "shel-plan-target",
-      "symbol": "SHEL",
-      "type": "target",
-      "price": 98.09,
-      "date": "2026-12-22",
-      "note": "exit plan target (2R (two times the risk))"
-    },
-    {
-      "id": "shel-plan-flat",
-      "symbol": "SHEL",
-      "type": "time",
-      "at": "15:55",
-      "before_close": true,
-      "date": "2026-12-22",
-      "label": "flat by close (SHEL)"
-    },
-    {
-      "id": "f-plan-stop",
-      "symbol": "F",
-      "type": "stop",
-      "price": 12.48,
-      "date": "2026-12-22",
-      "note": "exit plan stop (opening-range midpoint)"
-    },
-    {
-      "id": "f-plan-target",
-      "symbol": "F",
-      "type": "target",
-      "price": 12.75,
-      "date": "2026-12-22",
-      "note": "exit plan target (2R (two times the risk))"
-    },
-    {
-      "id": "f-plan-flat",
-      "symbol": "F",
-      "type": "time",
-      "at": "15:55",
-      "before_close": true,
-      "date": "2026-12-22",
-      "label": "flat by close (F)"
     },
     {
       "id": "lmt-plan-stop",
       "symbol": "LMT",
       "type": "stop",
-      "price": 612.68,
-      "date": "2026-12-22",
+      "price": 620.28,
+      "date": "2026-12-23",
       "note": "exit plan stop (opening-range midpoint)"
     },
     {
       "id": "lmt-plan-target",
       "symbol": "LMT",
       "type": "target",
-      "price": 623.06,
-      "date": "2026-12-22",
+      "price": 626.91,
+      "date": "2026-12-23",
       "note": "exit plan target (2R (two times the risk))"
     },
     {
@@ -247,73 +197,23 @@
       "type": "time",
       "at": "15:55",
       "before_close": true,
-      "date": "2026-12-22",
+      "date": "2026-12-23",
       "label": "flat by close (LMT)"
-    },
-    {
-      "id": "noc-plan-stop",
-      "symbol": "NOC",
-      "type": "stop",
-      "price": 574.29,
-      "date": "2026-12-22",
-      "note": "exit plan stop (opening-range midpoint)"
-    },
-    {
-      "id": "noc-plan-target",
-      "symbol": "NOC",
-      "type": "target",
-      "price": 581.16,
-      "date": "2026-12-22",
-      "note": "exit plan target (2R (two times the risk))"
-    },
-    {
-      "id": "noc-plan-flat",
-      "symbol": "NOC",
-      "type": "time",
-      "at": "15:55",
-      "before_close": true,
-      "date": "2026-12-22",
-      "label": "flat by close (NOC)"
-    },
-    {
-      "id": "pins-plan-stop",
-      "symbol": "PINS",
-      "type": "stop",
-      "price": 20.39,
-      "date": "2026-12-22",
-      "note": "exit plan stop (opening-range midpoint)"
-    },
-    {
-      "id": "pins-plan-target",
-      "symbol": "PINS",
-      "type": "target",
-      "price": 20.96,
-      "date": "2026-12-22",
-      "note": "exit plan target (2R (two times the risk))"
-    },
-    {
-      "id": "pins-plan-flat",
-      "symbol": "PINS",
-      "type": "time",
-      "at": "15:55",
-      "before_close": true,
-      "date": "2026-12-22",
-      "label": "flat by close (PINS)"
     },
     {
       "id": "race-plan-stop",
       "symbol": "RACE",
       "type": "stop",
-      "price": 407.34,
-      "date": "2026-12-22",
+      "price": 411.11,
+      "date": "2026-12-23",
       "note": "exit plan stop (opening-range midpoint)"
     },
     {
       "id": "race-plan-target",
       "symbol": "RACE",
       "type": "target",
-      "price": 410.91,
-      "date": "2026-12-22",
+      "price": 414.68,
+      "date": "2026-12-23",
       "note": "exit plan target (2R (two times the risk))"
     },
     {
@@ -322,48 +222,48 @@
       "type": "time",
       "at": "15:55",
       "before_close": true,
-      "date": "2026-12-22",
+      "date": "2026-12-23",
       "label": "flat by close (RACE)"
     },
     {
-      "id": "tm-plan-stop",
-      "symbol": "TM",
+      "id": "hmc-plan-stop",
+      "symbol": "HMC",
       "type": "stop",
-      "price": 220.64,
-      "date": "2026-12-22",
+      "price": 35.94,
+      "date": "2026-12-23",
       "note": "exit plan stop (opening-range midpoint)"
     },
     {
-      "id": "tm-plan-target",
-      "symbol": "TM",
+      "id": "hmc-plan-target",
+      "symbol": "HMC",
       "type": "target",
-      "price": 222.92,
-      "date": "2026-12-22",
+      "price": 36.51,
+      "date": "2026-12-23",
       "note": "exit plan target (2R (two times the risk))"
     },
     {
-      "id": "tm-plan-flat",
-      "symbol": "TM",
+      "id": "hmc-plan-flat",
+      "symbol": "HMC",
       "type": "time",
       "at": "15:55",
       "before_close": true,
-      "date": "2026-12-22",
-      "label": "flat by close (TM)"
+      "date": "2026-12-23",
+      "label": "flat by close (HMC)"
     },
     {
       "id": "saaby-plan-stop",
       "symbol": "SAABY",
       "type": "stop",
-      "price": 35.28,
-      "date": "2026-12-22",
+      "price": 35.84,
+      "date": "2026-12-23",
       "note": "exit plan stop (opening-range midpoint)"
     },
     {
       "id": "saaby-plan-target",
       "symbol": "SAABY",
       "type": "target",
-      "price": 35.49,
-      "date": "2026-12-22",
+      "price": 36.02,
+      "date": "2026-12-23",
       "note": "exit plan target (2R (two times the risk))"
     },
     {
@@ -372,23 +272,23 @@
       "type": "time",
       "at": "15:55",
       "before_close": true,
-      "date": "2026-12-22",
+      "date": "2026-12-23",
       "label": "flat by close (SAABY)"
     },
     {
       "id": "finmy-plan-stop",
       "symbol": "FINMY",
       "type": "stop",
-      "price": 32.14,
-      "date": "2026-12-22",
+      "price": 32.51,
+      "date": "2026-12-23",
       "note": "exit plan stop (opening-range midpoint)"
     },
     {
       "id": "finmy-plan-target",
       "symbol": "FINMY",
       "type": "target",
-      "price": 32.56,
-      "date": "2026-12-22",
+      "price": 32.72,
+      "date": "2026-12-23",
       "note": "exit plan target (2R (two times the risk))"
     },
     {
@@ -397,7 +297,7 @@
       "type": "time",
       "at": "15:55",
       "before_close": true,
-      "date": "2026-12-22",
+      "date": "2026-12-23",
       "label": "flat by close (FINMY)"
     }
   ]

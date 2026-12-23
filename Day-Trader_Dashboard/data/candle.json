@@ -1,164 +1,166 @@
 {
   "created_by": "trader-candle",
-  "created_at": "2026-12-22T23:33:36Z",
+  "created_at": "2026-12-23T18:35:29Z",
   "results": [
+    {
+      "verdict": "FAIL",
+      "bar": {
+        "date": "2026-12-23",
+        "start": "09:55",
+        "close_time": "10:00",
+        "slot": 5,
+        "o": 131.83999633789062,
+        "h": 132.25999450683594,
+        "l": 131.6199951171875,
+        "c": 132.0850067138672,
+        "v": 226450.0
+      },
+      "opening_range": {
+        "high": 131.91,
+        "low": 129.9,
+        "avg_volume": 263187,
+        "minutes": 15
+      },
+      "metrics": {
+        "body_ratio": 0.383,
+        "upper_wick_ratio": 0.273,
+        "lower_wick_ratio": 0.344,
+        "close_pos": 0.727,
+        "atr14": 0.5101,
+        "range_atr": 1.255,
+        "vol_mult_or": 0.86
+      },
+      "reasons": [
+        "body_ratio 0.38 < 0.50"
+      ],
+      "warnings": [
+        "light volume 0.86x < 1.20x OR avg"
+      ],
+      "symbol": "CSCO",
+      "date": "2026-12-23"
+    },
     {
       "verdict": "WARN",
       "bar": {
-        "date": "2026-12-22",
+        "date": "2026-12-23",
+        "start": "10:55",
+        "close_time": "11:00",
+        "slot": 17,
+        "o": 621.469970703125,
+        "h": 622.7299194335938,
+        "l": 621.4000244140625,
+        "c": 622.489990234375,
+        "v": 5689.0
+      },
+      "opening_range": {
+        "high": 622.22,
+        "low": 618.34,
+        "avg_volume": 9197,
+        "minutes": 15
+      },
+      "metrics": {
+        "body_ratio": 0.767,
+        "upper_wick_ratio": 0.18,
+        "lower_wick_ratio": 0.053,
+        "close_pos": 0.82,
+        "atr14": 1.2807,
+        "range_atr": 1.038,
+        "vol_mult_or": 0.619
+      },
+      "reasons": [],
+      "warnings": [
+        "light volume 0.62x < 1.20x OR avg"
+      ],
+      "symbol": "LMT",
+      "date": "2026-12-23"
+    },
+    {
+      "verdict": "WARN",
+      "bar": {
+        "date": "2026-12-23",
+        "start": "10:30",
+        "close_time": "10:35",
+        "slot": 12,
+        "o": 497.260009765625,
+        "h": 499.48968505859375,
+        "l": 497.010009765625,
+        "c": 499.1300048828125,
+        "v": 97020.0
+      },
+      "opening_range": {
+        "high": 497.54,
+        "low": 490.01,
+        "avg_volume": 143876,
+        "minutes": 15
+      },
+      "metrics": {
+        "body_ratio": 0.754,
+        "upper_wick_ratio": 0.145,
+        "lower_wick_ratio": 0.101,
+        "close_pos": 0.855,
+        "atr14": 3.0459,
+        "range_atr": 0.814,
+        "vol_mult_or": 0.674
+      },
+      "reasons": [],
+      "warnings": [
+        "light volume 0.67x < 1.20x OR avg"
+      ],
+      "symbol": "PANW",
+      "date": "2026-12-23"
+    },
+    {
+      "verdict": "WARN",
+      "bar": {
+        "date": "2026-12-23",
         "start": "10:25",
         "close_time": "10:30",
         "slot": 11,
-        "o": 729.030029296875,
-        "h": 732.419921875,
-        "l": 729.02001953125,
-        "c": 731.875,
-        "v": 173948.0
+        "o": 36.04999923706055,
+        "h": 36.150001525878906,
+        "l": 36.040000915527344,
+        "c": 36.130001068115234,
+        "v": 9978.0
       },
       "opening_range": {
-        "high": 730.69,
-        "low": 725.08,
-        "avg_volume": 416521,
+        "high": 36.12,
+        "low": 35.76,
+        "avg_volume": 24653,
         "minutes": 15
       },
       "metrics": {
-        "body_ratio": 0.837,
-        "upper_wick_ratio": 0.16,
-        "lower_wick_ratio": 0.003,
-        "close_pos": 0.84,
-        "atr14": 2.9536,
-        "range_atr": 1.151,
-        "vol_mult_or": 0.418
+        "body_ratio": 0.727,
+        "upper_wick_ratio": 0.182,
+        "lower_wick_ratio": 0.091,
+        "close_pos": 0.818,
+        "atr14": 0.0717,
+        "range_atr": 1.534,
+        "vol_mult_or": 0.405
       },
       "reasons": [],
       "warnings": [
-        "light volume 0.42x < 1.20x OR avg"
+        "light volume 0.40x < 1.20x OR avg"
       ],
-      "symbol": "META",
-      "date": "2026-12-22"
+      "symbol": "HMC",
+      "date": "2026-12-23"
     },
     {
       "verdict": "WARN",
       "bar": {
-        "date": "2026-12-22",
-        "start": "10:15",
-        "close_time": "10:20",
-        "slot": 9,
-        "o": 407.7799987792969,
-        "h": 408.67999267578125,
-        "l": 407.7749938964844,
-        "c": 408.5299987792969,
-        "v": 3637.0
+        "date": "2026-12-23",
+        "start": "12:45",
+        "close_time": "12:50",
+        "slot": 39,
+        "o": 411.5950012207031,
+        "h": 412.29998779296875,
+        "l": 411.5950012207031,
+        "c": 412.29998779296875,
+        "v": 2334.0
       },
       "opening_range": {
-        "high": 408.3,
-        "low": 406.38,
-        "avg_volume": 5280,
-        "minutes": 15
-      },
-      "metrics": {
-        "body_ratio": 0.829,
-        "upper_wick_ratio": 0.166,
-        "lower_wick_ratio": 0.006,
-        "close_pos": 0.834,
-        "atr14": 0.7082,
-        "range_atr": 1.278,
-        "vol_mult_or": 0.689
-      },
-      "reasons": [],
-      "warnings": [
-        "light volume 0.69x < 1.20x OR avg"
-      ],
-      "symbol": "RACE",
-      "date": "2026-12-22"
-    },
-    {
-      "verdict": "WARN",
-      "bar": {
-        "date": "2026-12-22",
-        "start": "10:10",
-        "close_time": "10:15",
-        "slot": 8,
-        "o": 574.9400024414062,
-        "h": 576.6824951171875,
-        "l": 574.739990234375,
-        "c": 576.5750122070312,
-        "v": 3553.0
-      },
-      "opening_range": {
-        "high": 576.21,
-        "low": 572.38,
-        "avg_volume": 6986,
-        "minutes": 15
-      },
-      "metrics": {
-        "body_ratio": 0.842,
-        "upper_wick_ratio": 0.055,
-        "lower_wick_ratio": 0.103,
-        "close_pos": 0.945,
-        "atr14": 1.7395,
-        "range_atr": 1.117,
-        "vol_mult_or": 0.509
-      },
-      "reasons": [],
-      "warnings": [
-        "light volume 0.51x < 1.20x OR avg"
-      ],
-      "symbol": "NOC",
-      "date": "2026-12-22"
-    },
-    {
-      "verdict": "WARN",
-      "bar": {
-        "date": "2026-12-22",
-        "start": "09:45",
-        "close_time": "09:50",
-        "slot": 3,
-        "o": 221.10000610351562,
-        "h": 221.39999389648438,
-        "l": 220.99000549316406,
-        "c": 221.39999389648438,
-        "v": 4072.0
-      },
-      "opening_range": {
-        "high": 221.29,
-        "low": 220.0,
-        "avg_volume": 26394,
-        "minutes": 15
-      },
-      "metrics": {
-        "body_ratio": 0.732,
-        "upper_wick_ratio": 0.0,
-        "lower_wick_ratio": 0.268,
-        "close_pos": 1.0,
-        "atr14": 0.3537,
-        "range_atr": 1.159,
-        "vol_mult_or": 0.154
-      },
-      "reasons": [],
-      "warnings": [
-        "light volume 0.15x < 1.20x OR avg"
-      ],
-      "symbol": "TM",
-      "date": "2026-12-22"
-    },
-    {
-      "verdict": "WARN",
-      "bar": {
-        "date": "2026-12-22",
-        "start": "10:10",
-        "close_time": "10:15",
-        "slot": 8,
-        "o": 613.5499877929688,
-        "h": 616.135009765625,
-        "l": 613.5499877929688,
-        "c": 616.135009765625,
-        "v": 9213.0
-      },
-      "opening_range": {
-        "high": 615.34,
-        "low": 610.03,
-        "avg_volume": 10987,
+        "high": 412.05,
+        "low": 410.17,
+        "avg_volume": 5331,
         "minutes": 15
       },
       "metrics": {
@@ -166,338 +168,229 @@
         "upper_wick_ratio": 0.0,
         "lower_wick_ratio": 0.0,
         "close_pos": 1.0,
-        "atr14": 1.8325,
-        "range_atr": 1.411,
-        "vol_mult_or": 0.839
+        "atr14": 0.3375,
+        "range_atr": 2.089,
+        "vol_mult_or": 0.438
       },
       "reasons": [],
       "warnings": [
-        "light volume 0.84x < 1.20x OR avg"
+        "light volume 0.44x < 1.20x OR avg"
       ],
-      "symbol": "LMT",
-      "date": "2026-12-22"
-    },
-    {
-      "verdict": "PASS",
-      "bar": {
-        "date": "2026-12-22",
-        "start": "11:15",
-        "close_time": "11:20",
-        "slot": 21,
-        "o": 12.53499984741211,
-        "h": 12.579999923706055,
-        "l": 12.529999732971191,
-        "c": 12.574999809265137,
-        "v": 1312878.0
-      },
-      "opening_range": {
-        "high": 12.57,
-        "low": 12.39,
-        "avg_volume": 657841,
-        "minutes": 15
-      },
-      "metrics": {
-        "body_ratio": 0.8,
-        "upper_wick_ratio": 0.1,
-        "lower_wick_ratio": 0.1,
-        "close_pos": 0.9,
-        "atr14": 0.04,
-        "range_atr": 1.25,
-        "vol_mult_or": 1.996
-      },
-      "reasons": [],
-      "warnings": [],
-      "symbol": "F",
-      "date": "2026-12-22"
+      "symbol": "RACE",
+      "date": "2026-12-23"
     },
     {
       "verdict": "WARN",
       "bar": {
-        "date": "2026-12-22",
-        "start": "10:15",
-        "close_time": "10:20",
-        "slot": 9,
-        "o": 487.8800048828125,
-        "h": 493.1199951171875,
-        "l": 487.8299865722656,
-        "c": 492.2699890136719,
-        "v": 62364.0
-      },
-      "opening_range": {
-        "high": 492.0,
-        "low": 483.59,
-        "avg_volume": 348450,
-        "minutes": 15
-      },
-      "metrics": {
-        "body_ratio": 0.83,
-        "upper_wick_ratio": 0.161,
-        "lower_wick_ratio": 0.009,
-        "close_pos": 0.839,
-        "atr14": 3.073,
-        "range_atr": 1.721,
-        "vol_mult_or": 0.179
-      },
-      "reasons": [],
-      "warnings": [
-        "light volume 0.18x < 1.20x OR avg"
-      ],
-      "symbol": "PANW",
-      "date": "2026-12-22"
-    },
-    {
-      "verdict": "FAIL",
-      "bar": {
-        "date": "2026-12-22",
+        "date": "2026-12-23",
         "start": "09:45",
         "close_time": "09:50",
         "slot": 3,
-        "o": 174.32000732421875,
-        "h": 175.3000030517578,
-        "l": 174.25999450683594,
-        "c": 174.92999267578125,
-        "v": 262587.0
+        "o": 187.42999267578125,
+        "h": 188.36000061035156,
+        "l": 187.1199951171875,
+        "c": 188.11000061035156,
+        "v": 100773.0
       },
       "opening_range": {
-        "high": 174.52,
-        "low": 171.03,
-        "avg_volume": 260155,
+        "high": 187.71,
+        "low": 183.69,
+        "avg_volume": 224133,
         "minutes": 15
       },
       "metrics": {
-        "body_ratio": 0.587,
-        "upper_wick_ratio": 0.356,
-        "lower_wick_ratio": 0.058,
-        "close_pos": 0.644,
-        "atr14": 1.0926,
-        "range_atr": 0.952,
-        "vol_mult_or": 1.009
-      },
-      "reasons": [
-        "upper_wick 0.36 > 0.30",
-        "close_pos 0.64 < 0.70"
-      ],
-      "warnings": [
-        "light volume 1.01x < 1.20x OR avg"
-      ],
-      "symbol": "SHOP",
-      "date": "2026-12-22"
-    },
-    {
-      "verdict": "WARN",
-      "bar": {
-        "date": "2026-12-22",
-        "start": "10:15",
-        "close_time": "10:20",
-        "slot": 9,
-        "o": 184.97999572753906,
-        "h": 186.89999389648438,
-        "l": 184.92999267578125,
-        "c": 186.6699981689453,
-        "v": 75652.0
-      },
-      "opening_range": {
-        "high": 186.43,
-        "low": 182.11,
-        "avg_volume": 230275,
-        "minutes": 15
-      },
-      "metrics": {
-        "body_ratio": 0.858,
-        "upper_wick_ratio": 0.117,
-        "lower_wick_ratio": 0.025,
-        "close_pos": 0.883,
-        "atr14": 1.6224,
-        "range_atr": 1.214,
-        "vol_mult_or": 0.329
+        "body_ratio": 0.548,
+        "upper_wick_ratio": 0.202,
+        "lower_wick_ratio": 0.25,
+        "close_pos": 0.798,
+        "atr14": 0.9999,
+        "range_atr": 1.24,
+        "vol_mult_or": 0.45
       },
       "reasons": [],
-      "warnings": [
-        "light volume 0.33x < 1.20x OR avg"
-      ],
-      "symbol": "ARM",
-      "date": "2026-12-22"
-    },
-    {
-      "verdict": "PASS",
-      "bar": {
-        "date": "2026-12-22",
-        "start": "10:05",
-        "close_time": "10:10",
-        "slot": 7,
-        "o": 20.459999084472656,
-        "h": 20.614999771118164,
-        "l": 20.44499969482422,
-        "c": 20.584999084472656,
-        "v": 166143.0
-      },
-      "opening_range": {
-        "high": 20.53,
-        "low": 20.25,
-        "avg_volume": 107559,
-        "minutes": 15
-      },
-      "metrics": {
-        "body_ratio": 0.735,
-        "upper_wick_ratio": 0.176,
-        "lower_wick_ratio": 0.088,
-        "close_pos": 0.824,
-        "atr14": 0.1111,
-        "range_atr": 1.531,
-        "vol_mult_or": 1.545
-      },
-      "reasons": [],
-      "warnings": [],
-      "symbol": "PINS",
-      "date": "2026-12-22"
-    },
-    {
-      "verdict": "WARN",
-      "bar": {
-        "date": "2026-12-22",
-        "start": "14:30",
-        "close_time": "14:35",
-        "slot": 60,
-        "o": 387.6000061035156,
-        "h": 388.2398986816406,
-        "l": 387.4100036621094,
-        "c": 388.0950012207031,
-        "v": 110076.0
-      },
-      "opening_range": {
-        "high": 388.06,
-        "low": 381.34,
-        "avg_volume": 1138571,
-        "minutes": 15
-      },
-      "metrics": {
-        "body_ratio": 0.596,
-        "upper_wick_ratio": 0.175,
-        "lower_wick_ratio": 0.229,
-        "close_pos": 0.825,
-        "atr14": 0.592,
-        "range_atr": 1.402,
-        "vol_mult_or": 0.097
-      },
-      "reasons": [],
-      "warnings": [
-        "light volume 0.10x < 1.20x OR avg"
-      ],
-      "symbol": "AVGO",
-      "date": "2026-12-22"
-    },
-    {
-      "verdict": "WARN",
-      "bar": {
-        "date": "2026-12-22",
-        "start": "10:15",
-        "close_time": "10:20",
-        "slot": 9,
-        "o": 271.0498962402344,
-        "h": 271.89990234375,
-        "l": 270.9700012207031,
-        "c": 271.67529296875,
-        "v": 454212.0
-      },
-      "opening_range": {
-        "high": 271.65,
-        "low": 269.88,
-        "avg_volume": 1078049,
-        "minutes": 15
-      },
-      "metrics": {
-        "body_ratio": 0.673,
-        "upper_wick_ratio": 0.242,
-        "lower_wick_ratio": 0.086,
-        "close_pos": 0.758,
-        "atr14": 0.7739,
-        "range_atr": 1.202,
-        "vol_mult_or": 0.421
-      },
-      "reasons": [],
-      "warnings": [
-        "light volume 0.42x < 1.20x OR avg"
-      ],
-      "symbol": "AMZN",
-      "date": "2026-12-22"
-    },
-    {
-      "verdict": "FAIL",
-      "bar": {
-        "date": "2026-12-22",
-        "start": "10:20",
-        "close_time": "10:25",
-        "slot": 10,
-        "o": 117.92500305175781,
-        "h": 118.7300033569336,
-        "l": 117.75,
-        "c": 118.38999938964844,
-        "v": 309395.0
-      },
-      "opening_range": {
-        "high": 118.1,
-        "low": 116.42,
-        "avg_volume": 1586120,
-        "minutes": 15
-      },
-      "metrics": {
-        "body_ratio": 0.474,
-        "upper_wick_ratio": 0.347,
-        "lower_wick_ratio": 0.179,
-        "close_pos": 0.653,
-        "atr14": 0.719,
-        "range_atr": 1.363,
-        "vol_mult_or": 0.195
-      },
-      "reasons": [
-        "body_ratio 0.47 < 0.50",
-        "upper_wick 0.35 > 0.30",
-        "close_pos 0.65 < 0.70"
-      ],
-      "warnings": [
-        "light volume 0.20x < 1.20x OR avg"
-      ],
-      "symbol": "ORCL",
-      "date": "2026-12-22"
-    },
-    {
-      "verdict": "FAIL",
-      "bar": {
-        "date": "2026-12-22",
-        "start": "09:45",
-        "close_time": "09:50",
-        "slot": 3,
-        "o": 97.40499877929688,
-        "h": 97.54499816894531,
-        "l": 97.33499908447266,
-        "c": 97.47000122070312,
-        "v": 136214.0
-      },
-      "opening_range": {
-        "high": 97.46,
-        "low": 96.86,
-        "avg_volume": 303524,
-        "minutes": 15
-      },
-      "metrics": {
-        "body_ratio": 0.31,
-        "upper_wick_ratio": 0.357,
-        "lower_wick_ratio": 0.333,
-        "close_pos": 0.643,
-        "atr14": 0.1539,
-        "range_atr": 1.365,
-        "vol_mult_or": 0.449
-      },
-      "reasons": [
-        "body_ratio 0.31 < 0.50",
-        "upper_wick 0.36 > 0.30",
-        "close_pos 0.64 < 0.70"
-      ],
       "warnings": [
         "light volume 0.45x < 1.20x OR avg"
       ],
-      "symbol": "SHEL",
-      "date": "2026-12-22"
+      "symbol": "ARM",
+      "date": "2026-12-23"
+    },
+    {
+      "verdict": "WARN",
+      "bar": {
+        "date": "2026-12-23",
+        "start": "09:55",
+        "close_time": "10:00",
+        "slot": 5,
+        "o": 206.89999389648438,
+        "h": 207.5500030517578,
+        "l": 206.5399932861328,
+        "c": 207.5449981689453,
+        "v": 179695.0
+      },
+      "opening_range": {
+        "high": 207.24,
+        "low": 203.33,
+        "avg_volume": 818942,
+        "minutes": 15
+      },
+      "metrics": {
+        "body_ratio": 0.639,
+        "upper_wick_ratio": 0.005,
+        "lower_wick_ratio": 0.356,
+        "close_pos": 0.995,
+        "atr14": 0.9489,
+        "range_atr": 1.064,
+        "vol_mult_or": 0.219
+      },
+      "reasons": [],
+      "warnings": [
+        "light volume 0.22x < 1.20x OR avg"
+      ],
+      "symbol": "PLTR",
+      "date": "2026-12-23"
+    },
+    {
+      "verdict": "FAIL",
+      "bar": {
+        "date": "2026-12-23",
+        "start": "09:55",
+        "close_time": "10:00",
+        "slot": 5,
+        "o": 175.6699981689453,
+        "h": 175.99000549316406,
+        "l": 175.14999389648438,
+        "c": 175.91000366210938,
+        "v": 73336.0
+      },
+      "opening_range": {
+        "high": 175.8,
+        "low": 173.3,
+        "avg_volume": 172257,
+        "minutes": 15
+      },
+      "metrics": {
+        "body_ratio": 0.286,
+        "upper_wick_ratio": 0.095,
+        "lower_wick_ratio": 0.619,
+        "close_pos": 0.905,
+        "atr14": 0.9563,
+        "range_atr": 0.878,
+        "vol_mult_or": 0.426
+      },
+      "reasons": [
+        "body_ratio 0.29 < 0.50"
+      ],
+      "warnings": [
+        "light volume 0.43x < 1.20x OR avg"
+      ],
+      "symbol": "SHOP",
+      "date": "2026-12-23"
+    },
+    {
+      "verdict": "WARN",
+      "bar": {
+        "date": "2026-12-23",
+        "start": "09:55",
+        "close_time": "10:00",
+        "slot": 5,
+        "o": 395.4100036621094,
+        "h": 396.7497863769531,
+        "l": 394.87200927734375,
+        "c": 396.6199951171875,
+        "v": 223221.0
+      },
+      "opening_range": {
+        "high": 395.98,
+        "low": 384.0,
+        "avg_volume": 948628,
+        "minutes": 15
+      },
+      "metrics": {
+        "body_ratio": 0.644,
+        "upper_wick_ratio": 0.069,
+        "lower_wick_ratio": 0.287,
+        "close_pos": 0.931,
+        "atr14": 2.0016,
+        "range_atr": 0.938,
+        "vol_mult_or": 0.235
+      },
+      "reasons": [],
+      "warnings": [
+        "light volume 0.24x < 1.20x OR avg"
+      ],
+      "symbol": "AVGO",
+      "date": "2026-12-23"
+    },
+    {
+      "verdict": "WARN",
+      "bar": {
+        "date": "2026-12-23",
+        "start": "09:55",
+        "close_time": "10:00",
+        "slot": 5,
+        "o": 63.945098876953125,
+        "h": 64.08999633789062,
+        "l": 63.935001373291016,
+        "c": 64.06999969482422,
+        "v": 362305.0
+      },
+      "opening_range": {
+        "high": 64.06,
+        "low": 63.4,
+        "avg_volume": 658111,
+        "minutes": 15
+      },
+      "metrics": {
+        "body_ratio": 0.806,
+        "upper_wick_ratio": 0.129,
+        "lower_wick_ratio": 0.065,
+        "close_pos": 0.871,
+        "atr14": 0.1763,
+        "range_atr": 0.879,
+        "vol_mult_or": 0.551
+      },
+      "reasons": [],
+      "warnings": [
+        "light volume 0.55x < 1.20x OR avg"
+      ],
+      "symbol": "NFLX",
+      "date": "2026-12-23"
+    },
+    {
+      "verdict": "FAIL",
+      "bar": {
+        "date": "2026-12-23",
+        "start": "10:35",
+        "close_time": "10:40",
+        "slot": 13,
+        "o": 32.59000015258789,
+        "h": 32.59000015258789,
+        "l": 32.58000183105469,
+        "c": 32.58000183105469,
+        "v": 855.0
+      },
+      "opening_range": {
+        "high": 32.52,
+        "low": 32.51,
+        "avg_volume": 50,
+        "minutes": 15
+      },
+      "metrics": {
+        "body_ratio": -1.0,
+        "upper_wick_ratio": 0.0,
+        "lower_wick_ratio": 0.0,
+        "close_pos": 0.0,
+        "atr14": 0.0214,
+        "range_atr": 0.467,
+        "vol_mult_or": 17.1
+      },
+      "reasons": [
+        "red trigger bar (close <= open)",
+        "close_pos 0.00 < 0.70"
+      ],
+      "warnings": [],
+      "symbol": "FINMY",
+      "date": "2026-12-23"
     },
     {
       "verdict": "FAIL",
@@ -506,48 +399,22 @@
       ],
       "metrics": {},
       "bar": {
-        "date": "2026-12-22",
+        "date": "2026-12-23",
         "start": "10:10",
         "close_time": "10:15",
         "slot": 8,
-        "o": 32.279998779296875,
-        "h": 32.279998779296875,
-        "l": 32.279998779296875,
-        "c": 32.279998779296875,
-        "v": 20.0
-      },
-      "symbol": "FINMY",
-      "date": "2026-12-22",
-      "opening_range": {
-        "high": 32.22,
-        "low": 32.07,
-        "avg_volume": 3,
-        "minutes": 15
-      }
-    },
-    {
-      "verdict": "FAIL",
-      "reasons": [
-        "zero-range bar"
-      ],
-      "metrics": {},
-      "bar": {
-        "date": "2026-12-22",
-        "start": "10:20",
-        "close_time": "10:25",
-        "slot": 10,
-        "o": 35.349998474121094,
-        "h": 35.349998474121094,
-        "l": 35.349998474121094,
-        "c": 35.349998474121094,
-        "v": 146.0
+        "o": 35.900001525878906,
+        "h": 35.900001525878906,
+        "l": 35.900001525878906,
+        "c": 35.900001525878906,
+        "v": 100.0
       },
       "symbol": "SAABY",
-      "date": "2026-12-22",
+      "date": "2026-12-23",
       "opening_range": {
-        "high": 35.31,
-        "low": 35.25,
-        "avg_volume": 243,
+        "high": 35.89,
+        "low": 35.79,
+        "avg_volume": 103,
         "minutes": 15
       }
     }
