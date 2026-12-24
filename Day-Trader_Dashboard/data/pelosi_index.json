@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-23T18:35:29Z",
+  "as_of": "2026-12-24T18:13:52Z",
   "pelosi_2026": [
     {
       "doc_id": "20037991",
@@ -75,6 +75,18 @@
     }
   ],
   "recent_house_ptrs_45d": [
+    {
+      "doc_id": "20038106",
+      "type": "P",
+      "type_name": "Periodic Transaction Report",
+      "last": "Evans",
+      "first": "Dwight",
+      "name": "Hon. Dwight Evans",
+      "district": "PA03",
+      "year": 2026,
+      "filed": "2026-12-23",
+      "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20038106.pdf"
+    },
     {
       "doc_id": "20038076",
       "type": "P",
@@ -976,6 +988,6 @@
       "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20024921.pdf"
     }
   ],
-  "since": "2026-11-08",
+  "since": "2026-11-09",
   "note": "Public STOCK Act Periodic Transaction Reports from the U.S. House Clerk (disclosed within 30-45 days of trades; amounts are ranges)."
 }
