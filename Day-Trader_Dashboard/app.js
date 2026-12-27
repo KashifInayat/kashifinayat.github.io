@@ -856,6 +856,8 @@ function renderFiles() {
     ["trader/watchlist.json", "./data/watchlist.json", "trader-scanner daily setup hits"],
     ["trader/alerts.json", "./data/alerts.json", "trader-alerts active stop, target & flat-by rules"],
     ["trader/prices.json", "./data/prices.json", "trader-alerts latest delayed quotes"],
+    ["trader/market_data.json", "./data/market_data.json", "Alpaca IEX & Twelve Data market quotes"],
+    ["trader/portfolio.json", "./data/portfolio.json", "Trading 212 synced portfolio holdings & cash"],
     ["trader/metrics.json", "./data/metrics.json", "trader-analyst SEC EDGAR TTM metrics"],
     ["trader/pelosi_index.json", "./data/pelosi_index.json", "trader-pelosi House Clerk PTR index"],
     ["trader/state/news.json", "./data/state/news.json", "trader-news seen state and CIK map"],

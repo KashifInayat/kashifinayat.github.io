@@ -53,6 +53,27 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Sync Trading 212 portfolio
+        working-directory: Day-Trader_Dashboard
+        env:
+          T212_API_KEY: ${{ secrets.T212_API_KEY }}
+          T212_API_SECRET: ${{ secrets.T212_API_SECRET }}
+          T212_ENV: ${{ secrets.T212_ENV }}
+        run: |
+          echo "T212 secret check -> KEY: $([ -n "${T212_API_KEY:-}" ] && echo set || echo EMPTY), SECRET: $([ -n "${T212_API_SECRET:-}" ] && echo set || echo EMPTY), ENV: ${T212_ENV:-live}"
+          python3 pipeline/sync_t212.py
+
+      - name: Sync Alpaca and Twelve Data market quotes
+        working-directory: Day-Trader_Dashboard
+        env:
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_API_SECRET: ${{ secrets.ALPACA_API_SECRET }}
+          ALPACA_DATA_URL: ${{ secrets.ALPACA_DATA_URL }}
+          TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
+        run: |
+          echo "Market data secret check -> ALPACA_KEY: $([ -n "${ALPACA_API_KEY:-}" ] && echo set || echo EMPTY), ALPACA_SECRET: $([ -n "${ALPACA_API_SECRET:-}" ] && echo set || echo EMPTY), TWELVE_DATA_KEY: $([ -n "${TWELVE_DATA_API_KEY:-}" ] && echo set || echo EMPTY)"
+          python3 pipeline/market_data.py --catalog data/companies_96.json --portfolio data/portfolio.json --write data/market_data.json
+
       - name: Run Day Trader pipeline
         env:
           SMTP_HOST: smtp.gmail.com
@@ -61,6 +82,11 @@ jobs:
           SMTP_TO: ${{ secrets.SMTP_TO }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_API_SECRET: ${{ secrets.ALPACA_API_SECRET }}
+          ALPACA_BASE_URL: ${{ secrets.ALPACA_BASE_URL }}
+          ALPACA_DATA_URL: ${{ secrets.ALPACA_DATA_URL }}
+          TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
         run: |
           echo "Secret check -> SMTP_USER: $([ -n "${SMTP_USER:-}" ] && echo set || echo EMPTY), SMTP_TO: $([ -n "${SMTP_TO:-}" ] && echo set || echo EMPTY), SMTP_PASSWORD: $([ -n "${SMTP_PASSWORD:-}" ] && echo set || echo EMPTY), SEC_USER_AGENT: $([ -n "${SEC_USER_AGENT:-}" ] && echo set || echo EMPTY)"
           if [ -z "${SEC_USER_AGENT:-}" ] && [ -n "${SMTP_USER:-}" ]; then

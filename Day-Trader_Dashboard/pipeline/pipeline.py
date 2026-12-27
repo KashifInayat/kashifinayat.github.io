@@ -45,6 +45,8 @@ ALERTS_RULES_PATH = os.path.join(TRADER_DIR, "alerts.json")
 ALERTS_STATE_PATH = os.path.join(TRADER_DIR, "state", "alerts.json")
 PHASE23_PATH = os.path.join(TRADER_DIR, "phase23_data.json")
 CANDLE_PATH = os.path.join(TRADER_DIR, "candle.json")
+PORTFOLIO_PATH = os.path.join(TRADER_DIR, "portfolio.json")
+MARKET_DATA_PATH = os.path.join(TRADER_DIR, "market_data.json")
 DASHBOARD_DATA_PATH = os.path.join(TRADER_DIR, "dashboard_data.json")
 CRON_STATE_PATH = os.path.join(TRADER_DIR, "state", "cron_state.json")
 CRON_LOCK_PATH = os.path.join(TRADER_DIR, "state", "cron.lock")
@@ -131,6 +133,7 @@ entry_mod = _load_mod("dts_entry", os.path.join("trader-entry", "entry.py"))
 exit_mod = _load_mod("dts_exit", os.path.join("trader-exit", "exit.py"))
 tm_mod = _load_mod("dts_tm", os.path.join("trader-timemachine", "timemachine.py"))
 mailer_mod = _load_mod("dts_mailer", os.path.join("dashboard", "mailer.py"))
+market_data_mod = _load_mod("dts_market_data", "market_data.py")
 
 
 def log(msg):
@@ -467,6 +470,37 @@ def _run_congress_ptrs(now_utc):
         return read_json(PELOSI_PATH, {"pelosi_2026": [], "recent_house_ptrs_45d": [], "since": since})
 
 
+def _portfolio_symbols(portfolio_doc):
+    syms = []
+    seen = set()
+    if not isinstance(portfolio_doc, dict):
+        return syms
+    for row in (portfolio_doc.get("holdings") or []) + (portfolio_doc.get("positions") or []):
+        if not isinstance(row, dict):
+            continue
+        sym = str(row.get("symbol") or row.get("ticker") or "").strip().upper()
+        if sym and sym not in seen:
+            seen.add(sym)
+            syms.append(sym)
+    return syms
+
+
+def _market_data_quote_for_alerts(md_q, now_utc):
+    if not md_q or md_q.get("price") is None:
+        return None
+    return {
+        "symbol": md_q["symbol"],
+        "price": float(md_q["price"]),
+        "prev_close": md_q.get("prev_close"),
+        "open": md_q.get("open"),
+        "high": md_q.get("high"),
+        "low": md_q.get("low"),
+        "time": md_q.get("time") or now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "currency": "USD" if "." not in str(md_q["symbol"]) else None,
+        "source": md_q.get("source") or "market_data",
+    }
+
+
 def run_phase1(now_utc=None, refresh_sec=False, push=True, send_mail=True):
     now_utc = now_utc or alerts_mod.parse_now(None)
     ny_now = alerts_mod.to_eastern(now_utc)
@@ -476,40 +510,75 @@ def run_phase1(now_utc=None, refresh_sec=False, push=True, send_mail=True):
     prev_dash = read_json(DASHBOARD_DATA_PATH, {})
     prev_companies = {c["symbol"]: c for c in prev_dash.get("companies") or []}
     symbols = [c["symbol"] for c in catalog]
+    portfolio_doc = read_json(PORTFOLIO_PATH)
+    portfolio_syms = _portfolio_symbols(portfolio_doc)
+    all_quote_syms = list(dict.fromkeys(symbols + portfolio_syms))
 
-    # 1. Yahoo spark (3mo/1d) for scanner + quotes
+    # 1. Yahoo spark (3mo/1d) for scanner + quotes, with Alpaca IEX / Twelve Data enrichment & fallback
     spark_data = _build_spark_and_quotes(symbols, now_utc)
     watchlist_doc, scanner_by_sym = _run_scanner_for_catalog(catalog, spark_data, now_utc)
     write_json(WATCHLIST_PATH, watchlist_doc)
 
+    md_quotes = {}
+    if market_data_mod.alpaca_configured() or market_data_mod.twelvedata_configured():
+        try:
+            md_doc = market_data_mod.collect_market_quotes(all_quote_syms, max_twelvedata=6)
+            md_quotes = md_doc.get("quotes") or {}
+            write_json(MARKET_DATA_PATH, md_doc)
+            log(f"market_data.py: collected {md_doc.get('count', 0)}/{md_doc.get('requested', 0)} quotes")
+        except Exception as exc:
+            log(f"market_data.py warning: {exc}")
+
     quotes_by_sym = {}
     prices_doc_quotes = {}
-    for sym in symbols:
+    for sym in all_quote_syms:
         s = spark_data.get(sym)
-        if s:
-            q = _extract_quote_from_series(sym, s)
-            if q:
-                quotes_by_sym[sym] = {
-                    "price": q["price"],
-                    "prev_close": q["prev_close"],
-                    "change_pct": q["change_pct"],
-                    "moving": q["moving"],
-                    "volume": q["volume"],
-                    "as_of": q["as_of"],
-                }
-                prices_doc_quotes[sym] = {
-                    "symbol": sym,
-                    "price": q["price"],
-                    "prev_close": q["prev_close"],
-                    "time": q["as_of"],
-                    "currency": q["currency"],
-                    "source": "yahoo",
-                }
+        q = _extract_quote_from_series(sym, s) if s else None
+        md_q = md_quotes.get(sym)
+        if q:
+            quotes_by_sym[sym] = {
+                "price": q["price"],
+                "prev_close": q["prev_close"],
+                "change_pct": q["change_pct"],
+                "moving": q["moving"],
+                "volume": q["volume"],
+                "as_of": q["as_of"],
+            }
+            if md_q and md_q.get("price") is not None:
+                quotes_by_sym[sym]["market_data_price"] = md_q["price"]
+                quotes_by_sym[sym]["market_data_source"] = md_q.get("source")
+            prices_doc_quotes[sym] = {
+                "symbol": sym,
+                "price": q["price"],
+                "prev_close": q["prev_close"],
+                "time": q["as_of"],
+                "currency": q["currency"],
+                "source": "yahoo",
+            }
+        elif md_q and md_q.get("price") is not None:
+            chg_pct = md_q.get("change_pct")
+            quotes_by_sym[sym] = {
+                "price": md_q["price"],
+                "prev_close": md_q.get("prev_close"),
+                "change_pct": chg_pct,
+                "moving": (abs(chg_pct) >= 3.0) if chg_pct is not None else False,
+                "volume": md_q.get("volume"),
+                "as_of": md_q.get("time") or now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "market_data_source": md_q.get("source"),
+            }
+            prices_doc_quotes[sym] = {
+                "symbol": sym,
+                "price": md_q["price"],
+                "prev_close": md_q.get("prev_close"),
+                "time": md_q.get("time") or now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "currency": "USD" if "." not in sym else None,
+                "source": md_q.get("source") or "market_data",
+            }
     if prices_doc_quotes:
         write_json(PRICES_PATH, {
             "created_by": "trader-alerts",
             "updated_at": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "source": "yahoo",
+            "source": "yahoo+market_data" if md_quotes else "yahoo",
             "quotes": prices_doc_quotes,
         })
 
@@ -568,6 +637,7 @@ def run_phase1(now_utc=None, refresh_sec=False, push=True, send_mail=True):
         "with_sec_metrics": sum(1 for c in companies if (c.get("analyst") or {}).get("summary")),
         "pelosi_2026_ptrs": len(congress_ptrs.get("pelosi_2026") or []),
         "recent_house_ptrs_45d": len(congress_ptrs.get("recent_house_ptrs_45d") or []),
+        "portfolio_holdings": len((portfolio_doc or {}).get("holdings") or []),
     }
 
     dash = {
@@ -579,6 +649,7 @@ def run_phase1(now_utc=None, refresh_sec=False, push=True, send_mail=True):
         "watchlist_hits": watchlist_doc["hits"],
         "congress_ptrs": congress_ptrs,
         "phase23": phase23_doc,
+        "portfolio": portfolio_doc,
     }
     write_json(DASHBOARD_DATA_PATH, dash, compact=True)
     log(
@@ -782,6 +853,10 @@ def run_phase23(now_utc=None, force=False, push=True, send_mail=True):
     latest_quotes = {}
     errors = []
 
+    us_hit_syms = [h["symbol"].upper() for h, _ in us_hits]
+    alpaca_snaps = market_data_mod.get_alpaca_snapshots(us_hit_syms) if market_data_mod.alpaca_configured() else {}
+    td_fallback_used = 0
+
     for idx, (hit, meta) in enumerate(us_hits):
         sym = hit["symbol"].upper()
         if idx:
@@ -793,6 +868,12 @@ def run_phase23(now_utc=None, force=False, push=True, send_mail=True):
             msg = f"{sym}: fetch error ({exc})"
             errors.append(msg)
             log(msg)
+            fallback_q = _market_data_quote_for_alerts(alpaca_snaps.get(sym), now_utc)
+            if not fallback_q and td_fallback_used < 6:
+                td_fallback_used += 1
+                fallback_q = _market_data_quote_for_alerts(market_data_mod.get_latest_price(sym), now_utc)
+            if fallback_q:
+                latest_quotes[sym] = fallback_q
             if sym in prev_items_by_sym:
                 items.append(prev_items_by_sym[sym])
             continue
@@ -808,7 +889,7 @@ def run_phase23(now_utc=None, force=False, push=True, send_mail=True):
                 items.append(prev_items_by_sym[sym])
             continue
 
-        # Capture latest price for alerts.py
+        # Capture latest price for alerts.py (Yahoo primary, Alpaca IEX / Twelve Data fallback)
         res_meta = ((chart_raw.get("chart") or {}).get("result") or [{}])[0].get("meta") or {}
         if res_meta.get("regularMarketPrice") is not None:
             latest_quotes[sym] = {
@@ -822,6 +903,15 @@ def run_phase23(now_utc=None, force=False, push=True, send_mail=True):
                 "currency": res_meta.get("currency"),
                 "source": "yahoo",
             }
+        elif sym in alpaca_snaps:
+            fallback_q = _market_data_quote_for_alerts(alpaca_snaps.get(sym), now_utc)
+            if fallback_q:
+                latest_quotes[sym] = fallback_q
+        elif td_fallback_used < 6:
+            td_fallback_used += 1
+            fallback_q = _market_data_quote_for_alerts(market_data_mod.get_latest_price(sym), now_utc)
+            if fallback_q:
+                latest_quotes[sym] = fallback_q
 
         eval_res = entry_mod.evaluate(
             chart_parsed, now_utc, setup="orb", or_minutes=15, interval="5m", cfg=entry_cfg
@@ -1013,6 +1103,11 @@ def run_phase23(now_utc=None, force=False, push=True, send_mail=True):
         dash["generated_at"] = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
         dash["market_clock"] = format_market_clock(now_utc)
         dash["phase23"] = phase23_doc
+        portfolio_doc = read_json(PORTFOLIO_PATH)
+        if portfolio_doc is not None:
+            dash["portfolio"] = portfolio_doc
+            if isinstance(dash.get("counts"), dict):
+                dash["counts"]["portfolio_holdings"] = len(portfolio_doc.get("holdings") or [])
         write_json(DASHBOARD_DATA_PATH, dash, compact=True)
 
     log(
@@ -1060,6 +1155,18 @@ def check_alerts_now(now_utc=None, quotes_override=None, send_mail=True):
     if missing_syms:
         fetched, _ = alerts_mod.get_quotes(missing_syms, "yahoo", None)
         quotes.update(fetched)
+        still_missing = [s for s in missing_syms if s not in quotes]
+        if still_missing and (market_data_mod.alpaca_configured() or market_data_mod.twelvedata_configured()):
+            snaps = market_data_mod.get_alpaca_snapshots(still_missing) if market_data_mod.alpaca_configured() else {}
+            td_calls = 0
+            for s in still_missing:
+                md_q = snaps.get(s)
+                if not md_q and td_calls < 6:
+                    td_calls += 1
+                    md_q = market_data_mod.get_latest_price(s)
+                aq = _market_data_quote_for_alerts(md_q, now_utc)
+                if aq:
+                    quotes[s] = aq
 
     state = alerts_mod._read(ALERTS_STATE_PATH, {})
     rings, state = alerts_mod.evaluate(rules, quotes, status, state, now_utc)
@@ -1094,6 +1201,8 @@ def sync_and_push_dashboard(commit_msg):
         (PELOSI_PATH, os.path.join(PAGES_DATA_DIR, "pelosi_index.json")),
         (PHASE23_PATH, os.path.join(PAGES_DATA_DIR, "phase23_data.json")),
         (CANDLE_PATH, os.path.join(PAGES_DATA_DIR, "candle.json")),
+        (PORTFOLIO_PATH, os.path.join(PAGES_DATA_DIR, "portfolio.json")),
+        (MARKET_DATA_PATH, os.path.join(PAGES_DATA_DIR, "market_data.json")),
         (ALERTS_RULES_PATH, os.path.join(PAGES_DATA_DIR, "alerts.json")),
         (NEWS_STATE_PATH, os.path.join(PAGES_DATA_DIR, "state", "news.json")),
         (os.path.join(TRADER_DIR, "universe.txt"), os.path.join(PAGES_DATA_DIR, "universe.txt")),
