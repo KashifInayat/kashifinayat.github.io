@@ -1,0 +1,35 @@
+{
+  "generated_at": "2026-12-27T23:38:39Z",
+  "providers": {
+    "alpaca_iex": true,
+    "twelvedata": true
+  },
+  "requested": 99,
+  "count": 2,
+  "quotes": {
+    "QCOM": {
+      "symbol": "QCOM",
+      "price": 164.86,
+      "prev_close": 164.19,
+      "change_pct": 0.41,
+      "open": 163.62,
+      "high": 166.2,
+      "low": 163.0,
+      "volume": 3426000,
+      "time": "2026-12-24",
+      "source": "twelvedata"
+    },
+    "ARM": {
+      "symbol": "ARM",
+      "price": 184.79,
+      "prev_close": 187.6,
+      "change_pct": -1.5,
+      "open": 186.0099945,
+      "high": 187.080002,
+      "low": 183.32001,
+      "volume": 2016600,
+      "time": "2026-12-24",
+      "source": "twelvedata"
+    }
+  }
+}

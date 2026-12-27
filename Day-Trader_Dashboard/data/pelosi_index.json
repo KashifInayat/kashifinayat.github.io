@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-24T18:13:52Z",
+  "as_of": "2026-12-27T23:38:37Z",
   "pelosi_2026": [
     {
       "doc_id": "20037991",
@@ -902,92 +902,8 @@
       "year": 2026,
       "filed": "2026-11-12",
       "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20035831.pdf"
-    },
-    {
-      "doc_id": "20035826",
-      "type": "P",
-      "type_name": "Periodic Transaction Report",
-      "last": "Doggett",
-      "first": "Lloyd",
-      "name": "Hon. Lloyd Doggett",
-      "district": "TX37",
-      "year": 2026,
-      "filed": "2026-11-11",
-      "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20035826.pdf"
-    },
-    {
-      "doc_id": "20035821",
-      "type": "P",
-      "type_name": "Periodic Transaction Report",
-      "last": "Allen",
-      "first": "Richard W.",
-      "name": "Hon. Richard W. Allen",
-      "district": "GA12",
-      "year": 2026,
-      "filed": "2026-11-11",
-      "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20035821.pdf"
-    },
-    {
-      "doc_id": "9116403",
-      "type": "P",
-      "type_name": "Periodic Transaction Report",
-      "last": "Fleischmann",
-      "first": "Charles J. \"Chuck\"",
-      "name": "Hon. Charles J. \"Chuck\" Fleischmann",
-      "district": "TN03",
-      "year": 2026,
-      "filed": "2026-11-10",
-      "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/9116403.pdf"
-    },
-    {
-      "doc_id": "20035806",
-      "type": "P",
-      "type_name": "Periodic Transaction Report",
-      "last": "Johnson",
-      "first": "Julie",
-      "name": "Hon. Julie Johnson",
-      "district": "TX32",
-      "year": 2026,
-      "filed": "2026-11-10",
-      "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20035806.pdf"
-    },
-    {
-      "doc_id": "20035788",
-      "type": "P",
-      "type_name": "Periodic Transaction Report",
-      "last": "Cisneros",
-      "first": "Gilbert",
-      "name": "Hon. Gilbert Cisneros",
-      "district": "CA31",
-      "year": 2026,
-      "filed": "2026-11-10",
-      "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20035788.pdf"
-    },
-    {
-      "doc_id": "20035014",
-      "type": "P",
-      "type_name": "Periodic Transaction Report",
-      "last": "Suozzi",
-      "first": "Thomas",
-      "name": "Hon. Thomas Suozzi",
-      "district": "NY03",
-      "year": 2026,
-      "filed": "2026-11-09",
-      "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20035014.pdf"
-    },
-    {
-      "doc_id": "20024921",
-      "type": "P",
-      "type_name": "Periodic Transaction Report",
-      "last": "Kustoff",
-      "first": "David",
-      "name": "Hon. David Kustoff",
-      "district": "TN08",
-      "year": 2026,
-      "filed": "2026-11-09",
-      "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20024921.pdf"
     }
   ],
-  "since": "2026-11-09",
+  "since": "2026-11-12",
   "note": "Public STOCK Act Periodic Transaction Reports from the U.S. House Clerk (disclosed within 30-45 days of trades; amounts are ranges)."
 }
