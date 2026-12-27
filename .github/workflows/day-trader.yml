@@ -71,8 +71,8 @@ jobs:
           ALPACA_DATA_URL: ${{ secrets.ALPACA_DATA_URL }}
           TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
         run: |
-          echo "Market data secret check -> ALPACA_KEY: $([ -n "${ALPACA_API_KEY:-}" ] && echo set || echo EMPTY), ALPACA_SECRET: $([ -n "${ALPACA_API_SECRET:-}" ] && echo set || echo EMPTY), TWELVE_DATA_KEY: $([ -n "${TWELVE_DATA_API_KEY:-}" ] && echo set || echo EMPTY)"
-          python3 pipeline/market_data.py --catalog data/companies_96.json --portfolio data/portfolio.json --write data/market_data.json
+          echo "Market data secret check -> ALPACA_KEY: $([ -n "${ALPACA_API_KEY:-}" ] && echo set || echo EMPTY), ALPACA_SECRET: $([ -n "${ALPACA_API_SECRET:-}" ] && echo set || echo EMPTY), ALPACA_DATA_URL: $([ -n "${ALPACA_DATA_URL:-}" ] && echo custom || echo default), TWELVE_DATA_KEY: $([ -n "${TWELVE_DATA_API_KEY:-}" ] && echo set || echo EMPTY)"
+          python3 pipeline/market_data.py --catalog data/companies_96.json --portfolio data/portfolio.json --max-twelvedata 6 --write data/market_data.json
 
       - name: Run Day Trader pipeline
         env:

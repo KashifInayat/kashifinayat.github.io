@@ -3,6 +3,7 @@ import datetime
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -10,14 +11,20 @@ import urllib.request
 
 DASHBOARD_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATA_DIR = Path(os.environ.get("DAY_TRADER_DATA_DIR") or (DASHBOARD_ROOT / "data"))
+DEFAULT_ALPACA_DATA_URL = "https://data.alpaca.markets/v2"
+ALPACA_BATCH_SIZE = 50
 
 
 def _alpaca_creds():
     key = os.environ.get("ALPACA_API_KEY", "").strip()
     secret = os.environ.get("ALPACA_API_SECRET", "").strip()
-    data_url = (os.environ.get("ALPACA_DATA_URL") or "https://data.alpaca.markets/v2").strip().rstrip("/")
-    if not data_url.endswith("/v2"):
-        data_url = f"{data_url}/v2"
+    raw_url = (os.environ.get("ALPACA_DATA_URL") or DEFAULT_ALPACA_DATA_URL).strip().rstrip("/")
+    parsed = urllib.parse.urlparse(raw_url)
+    host = (parsed.hostname or "").lower()
+    if host in ("paper-api.alpaca.markets", "api.alpaca.markets"):
+        data_url = DEFAULT_ALPACA_DATA_URL
+    else:
+        data_url = raw_url if raw_url.endswith("/v2") else f"{raw_url}/v2"
     return key, secret, data_url
 
 
@@ -34,10 +41,148 @@ def twelvedata_configured() -> bool:
     return bool(_twelvedata_key())
 
 
-def _http_get_json(url: str, headers: dict | None = None):
+def _http_get_json_status(url: str, headers: dict | None = None) -> tuple[int, dict | list | None, str]:
+    """Perform GET and return (http_status, parsed_json_or_none, raw_body_text)."""
     req = urllib.request.Request(url, headers=headers or {}, method="GET")
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            text = resp.read().decode("utf-8", "replace")
+            try:
+                return resp.status, json.loads(text), text
+            except ValueError:
+                return resp.status, None, text
+    except urllib.error.HTTPError as exc:
+        try:
+            text = exc.read().decode("utf-8", "replace")
+        except Exception:
+            text = ""
+        finally:
+            try:
+                exc.close()
+            except Exception:
+                pass
+        try:
+            parsed = json.loads(text) if text else None
+        except ValueError:
+            parsed = None
+        return exc.code, parsed, text
+
+
+def _http_get_json(url: str, headers: dict | None = None):
+    status, data, text = _http_get_json_status(url, headers=headers)
+    if status >= 400:
+        raise RuntimeError(f"HTTP {status}: {text[:240]}")
+    return data if data is not None else {}
+
+
+def _extract_invalid_alpaca_symbols(data, raw_text: str) -> list[str]:
+    """Extract offending ticker(s) from Alpaca HTTP 400 'invalid symbol(s): ...' payload."""
+    msg = ""
+    if isinstance(data, dict):
+        msg = str(data.get("message") or "")
+    if not msg:
+        msg = raw_text or ""
+    found = []
+    for match in re.findall(r"invalid symbols?:\s*([^\"}\n]+)", msg, flags=re.IGNORECASE):
+        for part in match.split(","):
+            sym = part.strip().strip("[]'\" ").upper()
+            if sym and sym not in found:
+                found.append(sym)
+    return found
+
+
+def _parse_alpaca_snapshot(sym: str, snap: dict) -> dict | None:
+    if not isinstance(snap, dict):
+        return None
+    trade = snap.get("latestTrade") or {}
+    mbar = snap.get("minuteBar") or {}
+    dbar = snap.get("dailyBar") or {}
+    pbar = snap.get("prevDailyBar") or {}
+    price = trade.get("p") or mbar.get("c") or dbar.get("c")
+    if price is None:
+        return None
+    prev_close = pbar.get("c")
+    when = trade.get("t") or mbar.get("t") or dbar.get("t") or ""
+    price_f = round(float(price), 4)
+    prev_f = round(float(prev_close), 4) if prev_close is not None else None
+    chg_pct = round((price_f / prev_f - 1.0) * 100.0, 2) if prev_f else None
+    return {
+        "symbol": sym.upper(),
+        "price": price_f,
+        "prev_close": prev_f,
+        "change_pct": chg_pct,
+        "open": dbar.get("o"),
+        "high": dbar.get("h"),
+        "low": dbar.get("l"),
+        "volume": dbar.get("v"),
+        "time": str(when),
+        "source": "alpaca_iex",
+    }
+
+
+def _fetch_alpaca_snapshot_batch(
+    batch: list[str],
+    data_url: str,
+    headers: dict,
+    out: dict[str, dict],
+    invalid_symbols: list[str],
+    errors: list[str],
+) -> bool:
+    """Fetch a batch from /v2/stocks/snapshots; handles Alpaca's all-or-nothing HTTP 400.
+
+    Returns False if a fatal auth/permission error (401/403) occurs so caller stops retrying.
+    """
+    if not batch:
+        return True
+    params = urllib.parse.urlencode({"symbols": ",".join(batch), "feed": "iex"})
+    url = f"{data_url}/stocks/snapshots?{params}"
+    try:
+        status, data, raw_text = _http_get_json_status(url, headers=headers)
+    except Exception as exc:
+        errors.append(f"alpaca request error ({len(batch)} syms): {exc}")
+        return True
+
+    if status == 200 and isinstance(data, dict):
+        for sym, snap in data.items():
+            parsed = _parse_alpaca_snapshot(sym, snap)
+            if parsed:
+                out[parsed["symbol"]] = parsed
+        return True
+
+    if status in (401, 403):
+        detail = data.get("message") if isinstance(data, dict) else raw_text
+        errors.append(f"alpaca HTTP {status}: {str(detail)[:200]}")
+        return False
+
+    if status == 429:
+        detail = data.get("message") if isinstance(data, dict) else raw_text
+        errors.append(f"alpaca HTTP 429 rate limit: {str(detail)[:200]}")
+        return False
+
+    if status in (400, 404, 422):
+        # Alpaca rejects the entire batch if even one ticker is invalid/unsupported on IEX.
+        bad = _extract_invalid_alpaca_symbols(data, raw_text)
+        if bad:
+            bad_set = set(bad)
+            remaining = [s for s in batch if s not in bad_set]
+            for s in bad:
+                if s not in invalid_symbols:
+                    invalid_symbols.append(s)
+            if len(remaining) < len(batch):
+                return _fetch_alpaca_snapshot_batch(remaining, data_url, headers, out, invalid_symbols, errors)
+        if len(batch) > 1:
+            mid = len(batch) // 2
+            ok_left = _fetch_alpaca_snapshot_batch(batch[:mid], data_url, headers, out, invalid_symbols, errors)
+            if not ok_left:
+                return False
+            return _fetch_alpaca_snapshot_batch(batch[mid:], data_url, headers, out, invalid_symbols, errors)
+        if batch[0] not in invalid_symbols:
+            invalid_symbols.append(batch[0])
+        return True
+
+    detail = data.get("message") if isinstance(data, dict) else raw_text
+    errors.append(f"alpaca HTTP {status}: {str(detail)[:200]}")
+    return True
 
 
 def get_alpaca_bars(symbol: str, timeframe: str = "5Min", limit: int = 100, start: str | None = None):
@@ -49,7 +194,7 @@ def get_alpaca_bars(symbol: str, timeframe: str = "5Min", limit: int = 100, star
         days = 30 if timeframe in ("1Day", "1D") else 7
         start = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
     params = urllib.parse.urlencode({
-        "symbols": symbol,
+        "symbols": symbol.strip().upper(),
         "timeframe": timeframe,
         "limit": limit,
         "start": start,
@@ -63,14 +208,21 @@ def get_alpaca_bars(symbol: str, timeframe: str = "5Min", limit: int = 100, star
         "Accept": "application/json",
     }
     data = _http_get_json(url, headers=headers)
-    return data.get("bars", {}).get(symbol, [])
+    return data.get("bars", {}).get(symbol.strip().upper(), [])
 
 
-def get_alpaca_snapshots(symbols: list[str]) -> dict[str, dict]:
+def get_alpaca_snapshots(symbols: list[str], diagnostics: dict | None = None) -> dict[str, dict]:
     """Batch-fetch latest US quotes, prev_close, OHLC, and volume via Alpaca IEX snapshots."""
     key, secret, data_url = _alpaca_creds()
     if not (key and secret):
         return {}
+    raw_env_url = os.environ.get("ALPACA_DATA_URL", "").strip()
+    if raw_env_url and ("paper-api.alpaca.markets" in raw_env_url or "://api.alpaca.markets" in raw_env_url):
+        print(
+            f"market_data warning: ALPACA_DATA_URL pointed to Trading API host; using {DEFAULT_ALPACA_DATA_URL} instead.",
+            file=sys.stderr,
+        )
+
     us_syms = []
     seen = set()
     for raw in symbols:
@@ -87,78 +239,144 @@ def get_alpaca_snapshots(symbols: list[str]) -> dict[str, dict]:
         "APCA-API-SECRET-KEY": secret,
         "Accept": "application/json",
     }
-    out = {}
-    for i in range(0, len(us_syms), 50):
-        batch = us_syms[i:i + 50]
-        params = urllib.parse.urlencode({"symbols": ",".join(batch), "feed": "iex"})
-        url = f"{data_url}/stocks/snapshots?{params}"
-        try:
-            data = _http_get_json(url, headers=headers)
-        except Exception:
-            continue
-        if not isinstance(data, dict):
-            continue
-        for sym, snap in data.items():
-            if not isinstance(snap, dict):
+    out: dict[str, dict] = {}
+    invalid_symbols: list[str] = []
+    errors: list[str] = []
+
+    for i in range(0, len(us_syms), ALPACA_BATCH_SIZE):
+        batch = us_syms[i:i + ALPACA_BATCH_SIZE]
+        ok = _fetch_alpaca_snapshot_batch(batch, data_url, headers, out, invalid_symbols, errors)
+        if not ok:
+            break
+
+    if diagnostics is not None:
+        diagnostics.setdefault("invalid_alpaca_symbols", []).extend(
+            s for s in invalid_symbols if s not in diagnostics.setdefault("invalid_alpaca_symbols", [])
+        )
+        diagnostics.setdefault("errors", []).extend(errors)
+
+    for err in errors:
+        print(f"market_data alpaca warning: {err}", file=sys.stderr)
+    return out
+
+
+def _parse_twelvedata_item(sym_hint: str, item: dict) -> dict | None:
+    if not isinstance(item, dict):
+        return None
+    if item.get("status") == "error" or item.get("code") in (400, 401, 403, 404, 429):
+        return None
+    price_raw = item.get("close")
+    if price_raw is None:
+        return None
+    try:
+        price_f = round(float(price_raw), 4)
+    except (TypeError, ValueError):
+        return None
+    prev_raw = item.get("previous_close")
+    chg_raw = item.get("percent_change")
+    vol_raw = item.get("volume")
+    return {
+        "symbol": (item.get("symbol") or sym_hint).upper(),
+        "price": price_f,
+        "prev_close": round(float(prev_raw), 4) if prev_raw not in (None, "") else None,
+        "change_pct": round(float(chg_raw), 2) if chg_raw not in (None, "") else None,
+        "open": float(item["open"]) if item.get("open") not in (None, "") else None,
+        "high": float(item["high"]) if item.get("high") not in (None, "") else None,
+        "low": float(item["low"]) if item.get("low") not in (None, "") else None,
+        "volume": int(float(vol_raw)) if vol_raw not in (None, "") else None,
+        "time": str(item.get("datetime") or ""),
+        "source": "twelvedata",
+    }
+
+
+def get_twelvedata_quotes(symbols: list[str], diagnostics: dict | None = None) -> dict[str, dict]:
+    """Batch-fetch quotes via Twelve Data /quote (1 API credit per symbol; Basic 8 = 8/min, 800/day)."""
+    td_key = _twelvedata_key()
+    if not td_key:
+        return {}
+    ordered = []
+    seen = set()
+    for raw in symbols:
+        sym = (raw or "").strip().upper()
+        if sym and sym not in seen:
+            seen.add(sym)
+            ordered.append(sym)
+    if not ordered:
+        return {}
+
+    errors: list[str] = []
+    params = urllib.parse.urlencode({
+        "symbol": ",".join(ordered),
+        "apikey": td_key,
+    })
+    url = f"https://api.twelvedata.com/quote?{params}"
+    try:
+        status, data, raw_text = _http_get_json_status(url)
+    except Exception as exc:
+        err = f"twelvedata request error: {exc}"
+        errors.append(err)
+        if diagnostics is not None:
+            diagnostics.setdefault("errors", []).extend(errors)
+        print(f"market_data {err}", file=sys.stderr)
+        return {}
+
+    if status == 429 or (isinstance(data, dict) and data.get("code") == 429):
+        msg = data.get("message") if isinstance(data, dict) else raw_text
+        err = f"twelvedata rate limit (429): {str(msg)[:200]}"
+        errors.append(err)
+        if diagnostics is not None:
+            diagnostics.setdefault("errors", []).extend(errors)
+        print(f"market_data {err}", file=sys.stderr)
+        return {}
+
+    if status >= 400 or not isinstance(data, dict):
+        msg = data.get("message") if isinstance(data, dict) else raw_text
+        err = f"twelvedata HTTP {status}: {str(msg)[:200]}"
+        errors.append(err)
+        if diagnostics is not None:
+            diagnostics.setdefault("errors", []).extend(errors)
+        print(f"market_data {err}", file=sys.stderr)
+        return {}
+
+    if data.get("status") == "error" and "close" not in data:
+        err = f"twelvedata error: {str(data.get('message') or '')[:200]}"
+        errors.append(err)
+        if diagnostics is not None:
+            diagnostics.setdefault("errors", []).extend(errors)
+        print(f"market_data {err}", file=sys.stderr)
+        return {}
+
+    out: dict[str, dict] = {}
+    if len(ordered) == 1 and ("close" in data or "symbol" in data):
+        parsed = _parse_twelvedata_item(ordered[0], data)
+        if parsed:
+            out[ordered[0]] = parsed
+        elif data.get("status") == "error":
+            errors.append(f"twelvedata {ordered[0]}: {str(data.get('message') or '')[:160]}")
+    else:
+        for sym in ordered:
+            item = data.get(sym)
+            if not isinstance(item, dict):
                 continue
-            trade = snap.get("latestTrade") or {}
-            mbar = snap.get("minuteBar") or {}
-            dbar = snap.get("dailyBar") or {}
-            pbar = snap.get("prevDailyBar") or {}
-            price = trade.get("p") or mbar.get("c") or dbar.get("c")
-            if price is None:
-                continue
-            prev_close = pbar.get("c")
-            when = trade.get("t") or mbar.get("t") or dbar.get("t") or ""
-            price_f = round(float(price), 4)
-            prev_f = round(float(prev_close), 4) if prev_close is not None else None
-            chg_pct = round((price_f / prev_f - 1.0) * 100.0, 2) if prev_f else None
-            out[sym] = {
-                "symbol": sym,
-                "price": price_f,
-                "prev_close": prev_f,
-                "change_pct": chg_pct,
-                "open": dbar.get("o"),
-                "high": dbar.get("h"),
-                "low": dbar.get("l"),
-                "volume": dbar.get("v"),
-                "time": str(when),
-                "source": "alpaca_iex",
-            }
+            parsed = _parse_twelvedata_item(sym, item)
+            if parsed:
+                out[sym] = parsed
+            elif item.get("status") == "error":
+                errors.append(f"twelvedata {sym}: {str(item.get('message') or '')[:160]}")
+
+    if diagnostics is not None and errors:
+        diagnostics.setdefault("errors", []).extend(errors)
+    for err in errors:
+        print(f"market_data {err}", file=sys.stderr)
     return out
 
 
 def get_twelvedata_quote(symbol: str):
-    """Cross-check quote via Twelve Data Basic 8 (8 credits/min limit)."""
-    td_key = _twelvedata_key()
-    if not td_key:
+    """Single-symbol quote lookup via Twelve Data Basic 8 (1 credit)."""
+    sym = (symbol or "").strip().upper()
+    if not sym:
         return None
-    params = urllib.parse.urlencode({
-        "symbol": symbol,
-        "apikey": td_key,
-    })
-    url = f"https://api.twelvedata.com/quote?{params}"
-    data = _http_get_json(url)
-    if not isinstance(data, dict) or data.get("status") == "error":
-        return None
-    price_raw = data.get("close")
-    if price_raw is None:
-        return None
-    prev_raw = data.get("previous_close")
-    chg_raw = data.get("percent_change")
-    vol_raw = data.get("volume")
-    return {
-        "symbol": (data.get("symbol") or symbol).upper(),
-        "price": round(float(price_raw), 4),
-        "prev_close": round(float(prev_raw), 4) if prev_raw else None,
-        "change_pct": round(float(chg_raw), 2) if chg_raw else None,
-        "open": float(data["open"]) if data.get("open") else None,
-        "high": float(data["high"]) if data.get("high") else None,
-        "low": float(data["low"]) if data.get("low") else None,
-        "volume": int(float(vol_raw)) if vol_raw else None,
-        "time": str(data.get("datetime") or ""),
-        "source": "twelvedata",
-    }
+    return get_twelvedata_quotes([sym]).get(sym)
 
 
 def get_latest_price(symbol: str, allow_twelvedata: bool = True):
@@ -192,7 +410,7 @@ def get_latest_price(symbol: str, allow_twelvedata: bool = True):
 
 
 def collect_market_quotes(symbols: list[str], max_twelvedata: int = 6) -> dict:
-    """Collect quotes from Alpaca IEX (batch) and Twelve Data (capped for Basic 8 rate limit)."""
+    """Collect quotes from Alpaca IEX (batch, resilient to bad tickers) + Twelve Data (1 batch call capped to Basic 8)."""
     ordered = []
     seen = set()
     for raw in symbols:
@@ -201,22 +419,20 @@ def collect_market_quotes(symbols: list[str], max_twelvedata: int = 6) -> dict:
             seen.add(sym)
             ordered.append(sym)
 
-    quotes = get_alpaca_snapshots(ordered) if alpaca_configured() else {}
+    diagnostics: dict = {"invalid_alpaca_symbols": [], "errors": []}
+    quotes = get_alpaca_snapshots(ordered, diagnostics=diagnostics) if alpaca_configured() else {}
 
-    td_calls = 0
     if twelvedata_configured() and max_twelvedata > 0:
-        for sym in ordered:
-            if sym in quotes:
-                continue
-            if td_calls >= max_twelvedata:
-                break
-            td_calls += 1
-            try:
-                td = get_twelvedata_quote(sym)
-                if td and td.get("price") is not None:
-                    quotes[sym] = td
-            except Exception:
-                continue
+        missing = [sym for sym in ordered if sym not in quotes]
+        if missing:
+            td_batch = missing[:max_twelvedata]
+            td_quotes = get_twelvedata_quotes(td_batch, diagnostics=diagnostics)
+            quotes.update(td_quotes)
+
+    counts_by_source: dict[str, int] = {}
+    for q in quotes.values():
+        src = q.get("source") or "unknown"
+        counts_by_source[src] = counts_by_source.get(src, 0) + 1
 
     return {
         "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -226,6 +442,9 @@ def collect_market_quotes(symbols: list[str], max_twelvedata: int = 6) -> dict:
         },
         "requested": len(ordered),
         "count": len(quotes),
+        "counts_by_source": counts_by_source,
+        "invalid_alpaca_symbols": diagnostics["invalid_alpaca_symbols"],
+        "errors": diagnostics["errors"],
         "quotes": quotes,
     }
 
@@ -262,7 +481,7 @@ def main(argv=None):
     ap.add_argument("--symbols", nargs="*", default=[], help="Explicit ticker symbols")
     ap.add_argument("--catalog", type=Path, default=DEFAULT_DATA_DIR / "companies_96.json")
     ap.add_argument("--portfolio", type=Path, default=DEFAULT_DATA_DIR / "portfolio.json")
-    ap.add_argument("--max-twelvedata", type=int, default=6, help="Cap Twelve Data lookups per run (Basic 8 = 8/min)")
+    ap.add_argument("--max-twelvedata", type=int, default=6, help="Cap Twelve Data credits per run (Basic 8 = 8/min)")
     ap.add_argument("--write", type=Path, default=DEFAULT_DATA_DIR / "market_data.json")
     args = ap.parse_args(argv)
 
@@ -273,7 +492,13 @@ def main(argv=None):
     syms = _load_symbols_from_args(args)
     doc = collect_market_quotes(syms, max_twelvedata=args.max_twelvedata)
     _write_json_atomic(args.write, doc)
-    print(f"Collected {doc['count']}/{doc['requested']} market_data quotes -> {args.write}")
+    print(
+        f"Collected {doc['count']}/{doc['requested']} market_data quotes "
+        f"(sources: {doc['counts_by_source']}, invalid_alpaca: {len(doc['invalid_alpaca_symbols'])}, "
+        f"errors: {len(doc['errors'])}) -> {args.write}"
+    )
+    if doc["invalid_alpaca_symbols"]:
+        print(f"Skipped invalid/unsupported Alpaca IEX symbols: {', '.join(doc['invalid_alpaca_symbols'])}")
     return 0
 
 

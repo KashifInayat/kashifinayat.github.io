@@ -501,6 +501,29 @@ def _market_data_quote_for_alerts(md_q, now_utc):
     }
 
 
+def _load_fresh_market_data(now_utc, max_age_seconds=180):
+    """Reuse market_data.json if generated recently (avoids double-burning Twelve Data 8/min quota)."""
+    md_doc = read_json(MARKET_DATA_PATH)
+    if not isinstance(md_doc, dict) or not md_doc.get("generated_at"):
+        return None
+    if (md_doc.get("count") or 0) <= 0:
+        return None
+    try:
+        gen_str = str(md_doc["generated_at"]).strip().replace("Z", "+00:00")
+        gen_dt = datetime.datetime.fromisoformat(gen_str)
+        if gen_dt.tzinfo is not None:
+            gen_dt = gen_dt.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+        ref_dt = now_utc
+        if ref_dt.tzinfo is not None:
+            ref_dt = ref_dt.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+        age = (ref_dt - gen_dt).total_seconds()
+    except ValueError:
+        return None
+    if -30 <= age <= max_age_seconds:
+        return md_doc
+    return None
+
+
 def run_phase1(now_utc=None, refresh_sec=False, push=True, send_mail=True):
     now_utc = now_utc or alerts_mod.parse_now(None)
     ny_now = alerts_mod.to_eastern(now_utc)
@@ -522,10 +545,22 @@ def run_phase1(now_utc=None, refresh_sec=False, push=True, send_mail=True):
     md_quotes = {}
     if market_data_mod.alpaca_configured() or market_data_mod.twelvedata_configured():
         try:
-            md_doc = market_data_mod.collect_market_quotes(all_quote_syms, max_twelvedata=6)
-            md_quotes = md_doc.get("quotes") or {}
-            write_json(MARKET_DATA_PATH, md_doc)
-            log(f"market_data.py: collected {md_doc.get('count', 0)}/{md_doc.get('requested', 0)} quotes")
+            md_doc = _load_fresh_market_data(now_utc, max_age_seconds=180)
+            if md_doc is not None:
+                md_quotes = md_doc.get("quotes") or {}
+                log(
+                    f"market_data.py: reusing fresh market_data.json "
+                    f"({md_doc.get('count', 0)}/{md_doc.get('requested', 0)} quotes, "
+                    f"sources={md_doc.get('counts_by_source')})"
+                )
+            else:
+                md_doc = market_data_mod.collect_market_quotes(all_quote_syms, max_twelvedata=6)
+                md_quotes = md_doc.get("quotes") or {}
+                write_json(MARKET_DATA_PATH, md_doc)
+                log(
+                    f"market_data.py: collected {md_doc.get('count', 0)}/{md_doc.get('requested', 0)} quotes "
+                    f"(sources={md_doc.get('counts_by_source')})"
+                )
         except Exception as exc:
             log(f"market_data.py warning: {exc}")
 
