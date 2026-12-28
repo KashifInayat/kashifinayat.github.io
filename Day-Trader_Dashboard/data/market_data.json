@@ -1,11 +1,19 @@
 {
-  "generated_at": "2026-12-27T23:38:39Z",
+  "generated_at": "2026-12-28T00:01:05Z",
   "providers": {
     "alpaca_iex": true,
     "twelvedata": true
   },
   "requested": 99,
-  "count": 2,
+  "count": 6,
+  "counts_by_source": {
+    "twelvedata": 6
+  },
+  "invalid_alpaca_symbols": [],
+  "errors": [
+    "alpaca request error (50 syms): <urlopen error unknown url type: [https>",
+    "alpaca request error (24 syms): <urlopen error unknown url type: [https>"
+  ],
   "quotes": {
     "QCOM": {
       "symbol": "QCOM",
@@ -28,6 +36,54 @@
       "high": 187.080002,
       "low": 183.32001,
       "volume": 2016600,
+      "time": "2026-12-24",
+      "source": "twelvedata"
+    },
+    "NVDA": {
+      "symbol": "NVDA",
+      "price": 141.83,
+      "prev_close": 140.81,
+      "change_pct": 0.72,
+      "open": 140.020004,
+      "high": 143.57001,
+      "low": 139.88,
+      "volume": 116821500,
+      "time": "2026-12-24",
+      "source": "twelvedata"
+    },
+    "AMD": {
+      "symbol": "AMD",
+      "price": 481.1,
+      "prev_close": 487.62,
+      "change_pct": -1.34,
+      "open": 484.70001,
+      "high": 492.17001,
+      "low": 478.029999,
+      "volume": 9152000,
+      "time": "2026-12-24",
+      "source": "twelvedata"
+    },
+    "INTC": {
+      "symbol": "INTC",
+      "price": 57.07,
+      "prev_close": 58.0,
+      "change_pct": -1.6,
+      "open": 57.61,
+      "high": 58.18,
+      "low": 56.53,
+      "volume": 39582200,
+      "time": "2026-12-24",
+      "source": "twelvedata"
+    },
+    "CBRS": {
+      "symbol": "CBRS",
+      "price": 131.31,
+      "prev_close": 130.3,
+      "change_pct": 0.78,
+      "open": 128.37,
+      "high": 134.28999,
+      "low": 127.54,
+      "volume": 2491200,
       "time": "2026-12-24",
       "source": "twelvedata"
     }
