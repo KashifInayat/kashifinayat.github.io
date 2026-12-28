@@ -12,6 +12,7 @@ DASHBOARD_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATA_DIR = Path(os.environ.get("DAY_TRADER_DATA_DIR") or (DASHBOARD_ROOT / "data"))
 DEFAULT_PORTFOLIO_PATH = DEFAULT_DATA_DIR / "portfolio.json"
 
+DEFAULT_CATALOG_PATH = DEFAULT_DATA_DIR / "companies_96.json"
 SUFFIX_BY_EXCHANGE = {
     "UK": "L",
     "LN": "L",
@@ -57,14 +58,44 @@ def t212_get(path: str, base_url: str, api_key: str, api_secret: str):
         return json.loads(resp.read().decode("utf-8"))
 
 
-def normalize_symbol(t212_ticker: str) -> str:
-    """Convert Trading 212 ticker (e.g. AAPL_US_EQ, VUSA_UK_EQ) to Yahoo/pipeline symbol."""
-    parts = (t212_ticker or "").split("_")
+def _load_catalog_symbols(catalog_path: Path = DEFAULT_CATALOG_PATH) -> set[str]:
+    if not catalog_path.is_file():
+        return set()
+    try:
+        rows = json.loads(catalog_path.read_text(encoding="utf-8"))
+        return {str(r["symbol"]).strip().upper() for r in rows if isinstance(r, dict) and r.get("symbol")}
+    except Exception:
+        return set()
+
+
+def normalize_symbol(t212_ticker: str, catalog_symbols: set[str] | None = None) -> str:
+    """Convert Trading 212 ticker (e.g. AAPL_US_EQ, VUSA_UK_EQ, RHMd_EQ, SNDK1_US_EQ) to pipeline symbol."""
+    raw = (t212_ticker or "").strip()
+    parts = raw.split("_")
     base = parts[0]
     if len(parts) >= 2:
         suf = SUFFIX_BY_EXCHANGE.get(parts[1].upper())
         if suf:
             return f"{base}.{suf}"
+    if catalog_symbols:
+        up_base = base.upper()
+        if up_base in catalog_symbols:
+            return up_base
+        # Trading 212 appends lowercase exchange markers (e.g. RHMd_EQ -> RHM.DE, HY9Hd_EQ -> HY9H.F)
+        if base.endswith("d") and len(base) > 1:
+            stem = base[:-1].upper()
+            for ext in (".DE", ".F"):
+                if f"{stem}{ext}" in catalog_symbols:
+                    return f"{stem}{ext}"
+        if base.endswith("l") and len(base) > 1 and f"{base[:-1].upper()}.L" in catalog_symbols:
+            return f"{base[:-1].upper()}.L"
+        if base.endswith("p") and len(base) > 1 and f"{base[:-1].upper()}.PA" in catalog_symbols:
+            return f"{base[:-1].upper()}.PA"
+        # Trading 212 occasionally appends a trailing digit for US corporate-action tickers (e.g. SNDK1_US_EQ -> SNDK)
+        if len(parts) >= 2 and parts[1].upper() == "US" and len(base) > 1 and base[-1].isdigit():
+            stem = base.rstrip("0123456789").upper()
+            if stem in catalog_symbols:
+                return stem
     return base
 
 
@@ -106,11 +137,12 @@ def sync_portfolio(output_path: Path = DEFAULT_PORTFOLIO_PATH, strict: bool = Fa
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
         print(f"Trading 212 account summary warning: {exc}", file=sys.stderr)
 
+    catalog_symbols = _load_catalog_symbols()
     holdings = []
     compat_positions = []
     for p in positions or []:
         raw_ticker = p.get("ticker", "")
-        sym = normalize_symbol(raw_ticker)
+        sym = normalize_symbol(raw_ticker, catalog_symbols=catalog_symbols)
         qty = p.get("quantity", 0)
         avg_p = p.get("averagePrice", 0)
         cur_p = p.get("currentPrice", 0)

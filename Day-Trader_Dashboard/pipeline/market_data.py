@@ -13,6 +13,12 @@ DASHBOARD_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATA_DIR = Path(os.environ.get("DAY_TRADER_DATA_DIR") or (DASHBOARD_ROOT / "data"))
 DEFAULT_ALPACA_DATA_URL = "https://data.alpaca.markets/v2"
 ALPACA_BATCH_SIZE = 50
+NON_US_SUFFIXES = (".DE", ".PA", ".MC", ".F", ".L", ".AS", ".SW", ".IL", ".MI", ".TO", ".HK")
+
+
+def _is_non_us_suffix(symbol: str) -> bool:
+    s = (symbol or "").strip().upper()
+    return any(s.endswith(suf) for suf in NON_US_SUFFIXES)
 
 
 def _alpaca_creds():
@@ -227,7 +233,8 @@ def get_alpaca_snapshots(symbols: list[str], diagnostics: dict | None = None) ->
     seen = set()
     for raw in symbols:
         sym = (raw or "").strip().upper()
-        if not sym or "." in sym or sym in seen:
+        # Allow US share-class dots like BRK.B / BF.B; exclude Yahoo non-US exchange suffixes (.DE, .L, .PA, etc.).
+        if not sym or _is_non_us_suffix(sym) or sym in seen:
             continue
         seen.add(sym)
         us_syms.append(sym)
@@ -384,7 +391,7 @@ def get_latest_price(symbol: str, allow_twelvedata: bool = True):
     sym = (symbol or "").strip().upper()
     if not sym:
         return None
-    if "." not in sym and alpaca_configured():
+    if not _is_non_us_suffix(sym) and alpaca_configured():
         snaps = get_alpaca_snapshots([sym])
         if sym in snaps:
             return snaps[sym]
@@ -424,8 +431,21 @@ def collect_market_quotes(symbols: list[str], max_twelvedata: int = 6) -> dict:
 
     if twelvedata_configured() and max_twelvedata > 0:
         missing = [sym for sym in ordered if sym not in quotes]
-        if missing:
-            td_batch = missing[:max_twelvedata]
+        # Prioritize plain US/OTC symbols (e.g. KXIAY, SAABY, FINMY, BYDDY, MZDAY) so Basic 8 credits
+        # aren't burned on Yahoo-formatted European suffixes (.DE, .F, .IL, .MC) or malformed aliases.
+        invalid_set = set(diagnostics["invalid_alpaca_symbols"])
+        plain_us_missing = [
+            sym for sym in missing
+            if not _is_non_us_suffix(sym) and sym not in invalid_set
+        ]
+        other_us_missing = [
+            sym for sym in missing
+            if not _is_non_us_suffix(sym) and sym in invalid_set
+        ]
+        eu_missing = [sym for sym in missing if _is_non_us_suffix(sym)]
+        td_candidates = plain_us_missing + other_us_missing + eu_missing
+        if td_candidates:
+            td_batch = td_candidates[:max_twelvedata]
             td_quotes = get_twelvedata_quotes(td_batch, diagnostics=diagnostics)
             quotes.update(td_quotes)
 

@@ -496,7 +496,7 @@ def _market_data_quote_for_alerts(md_q, now_utc):
         "high": md_q.get("high"),
         "low": md_q.get("low"),
         "time": md_q.get("time") or now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "currency": "USD" if "." not in str(md_q["symbol"]) else None,
+        "currency": "USD" if not market_data_mod._is_non_us_suffix(md_q["symbol"]) else None,
         "source": md_q.get("source") or "market_data",
     }
 
@@ -606,7 +606,7 @@ def run_phase1(now_utc=None, refresh_sec=False, push=True, send_mail=True):
                 "price": md_q["price"],
                 "prev_close": md_q.get("prev_close"),
                 "time": md_q.get("time") or now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                "currency": "USD" if "." not in sym else None,
+                "currency": "USD" if not market_data_mod._is_non_us_suffix(sym) else None,
                 "source": md_q.get("source") or "market_data",
             }
     if prices_doc_quotes:

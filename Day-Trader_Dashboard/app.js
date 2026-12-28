@@ -14,6 +14,454 @@ let candleData = null;
 let candleFilter = "ALL"; // ALL | PASS | WARN | FAIL | EXTENDED | LIGHT_VOL
 let CANDLE_SELECTED = null;
 
+// State for My Portfolio (Trading 212 + Market Data + Alerts)
+let portfolioData = null;
+let marketData = null;
+let alertsData = null;
+let PF_FILTER = "all";
+let PF_SEARCH = "";
+
+async function loadOptionalJson(url) {
+  try {
+    const res = await fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function loadPortfolioExtras() {
+  const [pf, md, al] = await Promise.all([
+    loadOptionalJson("./data/portfolio.json"),
+    loadOptionalJson("./data/market_data.json"),
+    loadOptionalJson("./data/alerts.json"),
+  ]);
+  portfolioData = pf || DATA?.portfolio || null;
+  marketData = md;
+  alertsData = al;
+}
+
+function matchPortfolioCompany(holding) {
+  const companies = DATA?.companies || [];
+  if (!holding || !companies.length) return null;
+  const rawSym = String(holding.symbol || holding.ticker || "").trim();
+  const upSym = rawSym.toUpperCase();
+  const rawT212 = String(holding.t212_ticker || "").trim();
+  const parts = rawT212.split("_");
+  const base = parts[0] || rawSym;
+
+  const findBySym = (target) => {
+    const t = String(target || "").trim().toUpperCase();
+    return t ? companies.find((c) => String(c.symbol || "").toUpperCase() === t) || null : null;
+  };
+
+  let hit = findBySym(upSym);
+  if (hit) return hit;
+
+  // Handle legacy Trading 212 suffixes (e.g. RHMd_EQ -> RHM.DE, HY9Hd_EQ -> HY9H.F, SNDK1_US_EQ -> SNDK)
+  if (base.endsWith("d") && base.length > 1) {
+    const stem = base.slice(0, -1).toUpperCase();
+    hit = findBySym(`${stem}.DE`) || findBySym(`${stem}.F`);
+    if (hit) return hit;
+  }
+  if (base.endsWith("l") && base.length > 1) {
+    hit = findBySym(`${base.slice(0, -1).toUpperCase()}.L`);
+    if (hit) return hit;
+  }
+  if (base.endsWith("p") && base.length > 1) {
+    hit = findBySym(`${base.slice(0, -1).toUpperCase()}.PA`);
+    if (hit) return hit;
+  }
+  if (/\d+$/.test(base) && (parts[1] || "").toUpperCase() === "US") {
+    hit = findBySym(base.replace(/\d+$/, "").toUpperCase());
+    if (hit) return hit;
+  }
+  return findBySym(base.toUpperCase());
+}
+
+function getPortfolioAlerts(sym) {
+  const s = String(sym || "").toUpperCase();
+  const rules = alertsData?.rules || [];
+  return s ? rules.filter((r) => String(r.symbol || "").toUpperCase() === s) : [];
+}
+
+function findMarketDataQuote(sym, rawSym) {
+  const quotes = marketData?.quotes || {};
+  const k1 = String(sym || "").toUpperCase();
+  const k2 = String(rawSym || "").toUpperCase();
+  return (k1 && quotes[k1]) || (k2 && quotes[k2]) || null;
+}
+
+function fmtMoneySigned(val) {
+  if (val == null || Number.isNaN(Number(val))) return "--";
+  const n = Number(val);
+  const sign = n > 0 ? "+" : n < 0 ? "-" : "";
+  return `${sign}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function fmtMoney(val) {
+  if (val == null || Number.isNaN(Number(val))) return "--";
+  return `$${Number(val).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function fmtQty(val) {
+  if (val == null || Number.isNaN(Number(val))) return "--";
+  const n = Number(val);
+  return n >= 10 ? n.toFixed(2) : n >= 1 ? n.toFixed(4) : n.toFixed(5);
+}
+
+function buildPortfolioRows() {
+  const pf = portfolioData || DATA?.portfolio;
+  const holdings = pf?.holdings || [];
+  return holdings.map((h, idx) => {
+    const comp = matchPortfolioCompany(h);
+    const sym = comp?.symbol || h.symbol || h.ticker || "--";
+    const mdQ = findMarketDataQuote(sym, h.symbol);
+    const p23Item = (DATA?.phase23?.items || []).find((x) => x.symbol === sym) || null;
+    const candleItem = findCandleResult(sym);
+    const alerts = getPortfolioAlerts(sym);
+    const qty = Number(h.quantity ?? h.shares ?? 0);
+    const avg = Number(h.average_price ?? h.avg_price ?? 0);
+    const cur = Number(h.current_price ?? 0);
+    const value = qty * cur;
+    const ppl = h.ppl != null ? Number(h.ppl) : null;
+    const pplPct = avg > 0 && cur > 0 ? ((cur / avg) - 1) * 100 : null;
+    const important8k = (comp?.news || []).some((n) => n.important);
+    return {
+      idx,
+      holding: h,
+      comp,
+      sym,
+      mdQ,
+      p23Item,
+      candleItem,
+      alerts,
+      qty,
+      avg,
+      cur,
+      value,
+      ppl,
+      pplPct,
+      important8k,
+    };
+  });
+}
+
+function renderPortfolio() {
+  const pf = portfolioData || DATA?.portfolio;
+  const holdings = pf?.holdings || [];
+  if (!pf || !holdings.length) {
+    return `<section class="card">
+      <h2>My Trading 212 Portfolio</h2>
+      <p class="muted">No synced portfolio data yet. Ensure <code>T212_API_KEY</code> and <code>T212_API_SECRET</code> are set in GitHub Secrets and run the Day Trader Automation workflow.</p>
+    </section>`;
+  }
+
+  const allRows = buildPortfolioRows();
+  const cash = pf.cash || {};
+  const matchedCount = allRows.filter((r) => r.comp).length;
+  const sigCount = allRows.filter((r) => (r.comp?.scanner?.setups?.length || 0) > 0 || r.p23Item).length;
+  const newsCount = allRows.filter((r) => (r.comp?.news?.length || 0) > 0).length;
+  const secCount = allRows.filter((r) => r.comp?.analyst?.summary).length;
+
+  const mdCounts = marketData?.counts_by_source || {};
+  const mdAlpaca = mdCounts.alpaca_iex || 0;
+  const mdTwelve = mdCounts.twelvedata || 0;
+  const yahooFreshCount = (DATA?.companies || []).filter((c) => c.quote?.price != null).length;
+  const mdInvalid = marketData?.invalid_alpaca_symbols || [];
+  const mdErrors = marketData?.errors || [];
+
+  const q = PF_SEARCH.trim().toLowerCase();
+  const rows = allRows.filter((r) => {
+    if (PF_FILTER === "profit" && !(r.ppl != null && r.ppl > 0)) return false;
+    if (PF_FILTER === "loss" && !(r.ppl != null && r.ppl < 0)) return false;
+    if (PF_FILTER === "signals" && !((r.comp?.scanner?.setups?.length || 0) > 0 || r.p23Item)) return false;
+    if (PF_FILTER === "news" && !((r.comp?.news?.length || 0) > 0)) return false;
+    if (PF_FILTER === "sec" && !r.comp?.analyst?.summary) return false;
+    if (q) {
+      const hay = [
+        r.sym,
+        r.holding.symbol,
+        r.holding.t212_ticker,
+        r.comp?.company,
+        r.comp?.yahoo_name,
+        r.comp?.category,
+      ].join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const chips = [
+    ["all", `All (${allRows.length})`],
+    ["profit", "In Profit"],
+    ["loss", "In Loss"],
+    ["signals", `Scanner / ORB (${sigCount})`],
+    ["news", `Has News (${newsCount})`],
+    ["sec", `Has SEC (${secCount})`],
+  ];
+
+  const pplCls = cash.ppl == null ? "muted" : cash.ppl >= 0 ? "pos" : "neg";
+
+  const tableRows = rows.map((r) => {
+    const comp = r.comp;
+    const sc = comp?.scanner || {};
+    const qObj = comp?.quote || {};
+    const mt = comp?.analyst?.summary;
+    const chgCls = qObj.change_pct == null ? "muted" : qObj.change_pct >= 0 ? "pos" : "neg";
+    const rowPplCls = r.ppl == null ? "muted" : r.ppl >= 0 ? "pos" : "neg";
+
+    const quotePrice = r.mdQ?.price ?? qObj.price;
+    const quoteSrc = r.mdQ?.source || (qObj.market_data_source ? qObj.market_data_source : (qObj.price != null ? "yahoo" : "--"));
+    const srcBadgeCls = quoteSrc === "alpaca_iex" ? "b-green" : quoteSrc === "twelvedata" ? "b-purple" : "b-blue";
+
+    let orbHtml = `<span class="muted">--</span>`;
+    if (r.p23Item) {
+      const st = r.p23Item.entry_status || "--";
+      const tm = r.p23Item.timemachine?.mc;
+      const stCls = st === "triggered" ? "b-green" : st === "waiting" ? "b-blue" : "b-cat";
+      const avgR = tm?.avg_R != null ? ` · ${tm.avg_R >= 0 ? "+" : ""}${Number(tm.avg_R).toFixed(2)}R` : "";
+      orbHtml = `<span class="badge ${stCls}">${esc(st.toUpperCase())}</span><div class="sub-tag">${esc(avgR || r.p23Item.entry_phase || "")}</div>`;
+    }
+
+    let candleHtml = `<span class="muted">--</span>`;
+    if (r.candleItem) {
+      const v = r.candleItem.verdict;
+      const cCls = v === "PASS" ? "b-green" : v === "WARN" ? "b-amber" : "b-red";
+      candleHtml = `<span class="badge ${cCls}">${esc(v)}</span>`;
+    }
+
+    const newsLen = (comp?.news || []).length;
+    const newsHtml = newsLen
+      ? `<strong>${newsLen}</strong>${r.important8k ? ` <span class="badge b-amber">! 8-K</span>` : ""}`
+      : `<span class="muted">0</span>`;
+
+    const secHtml = mt
+      ? `<div>${fmtCompact(mt.revenue_ttm)}</div><div class="sub-tag ${mt.revenue_growth_yoy >= 0 ? "pos" : "neg"}">YoY ${fmtPct(mt.revenue_growth_yoy)}</div>`
+      : `<span class="muted">--</span>`;
+
+    return `<tr class="clickable" data-pf-idx="${r.idx}">
+      <td>
+        <div class="ticker-cell">
+          <span class="sym">${esc(r.sym)}</span>
+          ${comp ? `<span class="badge b-cat">${esc(comp.category)}</span>` : `<span class="badge b-amber">unmapped</span>`}
+        </div>
+        <div class="comp-name">${esc(comp?.company || r.holding.t212_ticker || "--")}</div>
+        <div class="sub-tag">${esc(r.holding.t212_ticker || "")}</div>
+      </td>
+      <td class="num">${fmtQty(r.qty)}</td>
+      <td class="num">${fmtPrice(r.avg, comp?.currency || "USD")}</td>
+      <td class="num"><strong>${fmtPrice(r.cur, comp?.currency || "USD")}</strong></td>
+      <td class="num">${fmtMoney(r.value)}</td>
+      <td class="num ${rowPplCls}">
+        <div><strong>${fmtMoneySigned(r.ppl)}</strong></div>
+        <div class="sub-tag">${fmtPct(r.pplPct)}</div>
+      </td>
+      <td class="num">
+        <div>${quotePrice != null ? fmtPrice(quotePrice, comp?.currency || "USD") : "--"}</div>
+        <div class="sub-tag ${chgCls}">${fmtPct(qObj.change_pct)} · <span class="badge ${srcBadgeCls}">${esc(quoteSrc)}</span></div>
+      </td>
+      <td>
+        ${renderSetupBadges(sc.setups)}
+        <div class="sub-tag">RSI ${sc.rsi != null ? Number(sc.rsi).toFixed(1) : "--"}</div>
+      </td>
+      <td>${orbHtml}</td>
+      <td>${candleHtml}</td>
+      <td>${newsHtml}</td>
+      <td class="num">${secHtml}</td>
+      <td class="num">${r.alerts.length ? `<span class="badge b-blue">${r.alerts.length}</span>` : `<span class="muted">0</span>`}</td>
+    </tr>`;
+  }).join("");
+
+  return `
+    <div class="card" style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <div>
+          <h2 style="margin:0 0 6px">My Trading 212 Portfolio <span class="badge b-blue">${esc(pf.source || "trading212")}</span></h2>
+          <div class="muted" style="font-size:12px">
+            Last synced: <code>${esc(pf.updated_at || "--")}</code> · Matched ${matchedCount}/${allRows.length} holdings to full 96-company pipelines
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="badge b-green">Alpaca IEX: ${mdAlpaca}</span>
+          <span class="badge b-purple">Twelve Data: ${mdTwelve}</span>
+          <span class="badge b-blue">Yahoo Catalog: ${yahooFreshCount}</span>
+          <span class="badge b-cat">Alerts Rules: ${(alertsData?.rules || []).length}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stat-grid" style="margin-bottom:14px">
+      <div class="stat-box"><div class="k">Total Value (T212)</div><div class="v">${fmtMoney(cash.total)}</div></div>
+      <div class="stat-box"><div class="k">Available Cash</div><div class="v">${fmtMoney(cash.free)}</div></div>
+      <div class="stat-box"><div class="k">Unrealized P&amp;L</div><div class="v ${pplCls}">${fmtMoneySigned(cash.ppl)}</div></div>
+      <div class="stat-box"><div class="k">Holdings</div><div class="v">${allRows.length} <span class="muted" style="font-size:12px">(${matchedCount} linked)</span></div></div>
+      <div class="stat-box"><div class="k">With Scanner / ORB</div><div class="v">${sigCount}</div></div>
+      <div class="stat-box"><div class="k">With 7d News</div><div class="v">${newsCount}</div></div>
+    </div>
+
+    <div class="toolbar">
+      <input class="search-input" id="pfSearchInput" type="search" placeholder="Search holdings by symbol, T212 ticker, or sector..." value="${esc(PF_SEARCH)}" />
+      <div class="chip-row">
+        ${chips.map(([k, lbl]) => `<button type="button" class="chip ${PF_FILTER === k ? "active" : ""}" data-pffilter="${esc(k)}">${esc(lbl)}</button>`).join("")}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Holding</th>
+              <th class="num">Qty</th>
+              <th class="num">Avg Buy</th>
+              <th class="num">T212 Price</th>
+              <th class="num">Est. Value</th>
+              <th class="num">Unreal. P&amp;L</th>
+              <th class="num">Market Quote</th>
+              <th>Scanner</th>
+              <th>Phase 2/3 &amp; TM</th>
+              <th>Candle</th>
+              <th>News / 8-K</th>
+              <th class="num">SEC TTM</th>
+              <th class="num">Alerts</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${tableRows || `<tr><td colspan="13" class="muted" style="text-align:center;padding:24px">No holdings match the active filter.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div style="font-size:12px;color:#94a3b8;line-height:1.6">
+        <strong>Pipeline Data Flow:</strong>
+        Trading 212 holdings come from <code>data/portfolio.json</code> (<code>sync_t212.py</code>).
+        US live quotes &amp; fallback snapshots come from <code>data/market_data.json</code> (Alpaca IEX + Twelve Data Basic 8, capped at 6 credits/run).
+        Yahoo Finance provides the backup quotes, 3-month daily scanner history (<code>watchlist.json</code>), 5-minute intraday ORB/Time Machine/Candle charts (<code>phase23_data.json</code>, <code>candle.json</code>), and RSS news feeds (<code>state/news.json</code>).
+        SEC EDGAR provides 8-Ks and XBRL financials (<code>metrics.json</code>), and the U.S. House Clerk provides PTR disclosures (<code>pelosi_index.json</code>).
+        ${mdInvalid.length ? `<div style="margin-top:6px">Alpaca skipped unsupported symbols: <code>${esc(mdInvalid.join(", "))}</code></div>` : ""}
+        ${mdErrors.length ? `<div style="margin-top:4px">Market data notes (${mdErrors.length}): <code>${esc(mdErrors.slice(0, 3).join(" | "))}</code></div>` : ""}
+      </div>
+    </div>
+  `;
+}
+
+function openPortfolioDrawer(idx) {
+  const row = buildPortfolioRows().find((r) => r.idx === Number(idx));
+  if (!row) return;
+  const { holding: h, comp, sym, mdQ, p23Item, candleItem, alerts, qty, avg, cur, value, ppl, pplPct } = row;
+  const q = comp?.quote || {};
+  const sc = comp?.scanner || {};
+  const mt = comp?.analyst?.summary;
+  const det = comp?.analyst?.detail;
+  const pplCls = ppl == null ? "muted" : ppl >= 0 ? "pos" : "neg";
+  const chgCls = q.change_pct == null ? "muted" : q.change_pct >= 0 ? "pos" : "neg";
+
+  const alertsHtml = alerts.length
+    ? `<div class="panel"><div class="table-wrap"><table>
+        <thead><tr><th>Type</th><th>Rule</th><th>Date</th><th>Note</th></tr></thead>
+        <tbody>${alerts.map((a) => `<tr>
+          <td><span class="badge b-blue">${esc(a.type)}</span></td>
+          <td>${a.price != null ? `$${Number(a.price).toFixed(2)}` : esc(a.at || "--")}</td>
+          <td>${esc(a.date || "daily")}</td>
+          <td class="muted">${esc(a.note || a.label || "")}</td>
+        </tr>`).join("")}</tbody>
+      </table></div></div>`
+    : `<div class="muted">No active alert rules in <code>alerts.json</code> for ${esc(sym)}.</div>`;
+
+  const p23Html = p23Item
+    ? `<div class="stat-grid">
+        <div class="stat-box"><div class="k">ORB Status</div><div class="v">${esc(p23Item.entry_status || "--")}</div></div>
+        <div class="stat-box"><div class="k">Entry / Stop / Target</div><div class="v" style="font-size:13px">${p23Item.plan?.entry != null ? `$${p23Item.plan.entry} / $${p23Item.plan.stop} / $${p23Item.plan.target}` : "--"}</div></div>
+        <div class="stat-box"><div class="k">TM Avg R</div><div class="v">${p23Item.timemachine?.mc?.avg_R != null ? `${Number(p23Item.timemachine.mc.avg_R).toFixed(3)}R` : "--"}</div></div>
+        <div class="stat-box"><div class="k">TM Verdict</div><div class="v" style="font-size:12px">${esc(p23Item.timemachine?.verdict || "--")}</div></div>
+      </div>`
+    : `<div class="muted">Not currently in today's US Phase 2/3 ORB scan.</div>`;
+
+  const newsHtml = (comp?.news || []).length
+    ? `<div class="panel"><div class="feed-list">
+        ${comp.news.slice(0, 10).map((n) => `<div class="feed-item">
+          <div class="feed-meta">
+            <span>${esc((n.time || "").replace("T", " ").slice(0, 19))}</span>
+            <span>·</span><span>${esc(n.source || "")}</span>
+            ${(n.tags || []).map((t) => `<span class="badge b-blue">${esc(t)}</span>`).join("")}
+            ${n.important ? `<span class="badge b-amber">! 8-K</span>` : ""}
+          </div>
+          <div class="feed-title"><a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a></div>
+        </div>`).join("")}
+      </div></div>`
+    : `<div class="muted">No news or 8-K items found in the last 7 days.</div>`;
+
+  const quartersHtml = det?.rows?.length
+    ? `<div class="panel"><div class="table-wrap"><table>
+        <thead><tr><th>Fiscal</th><th>Period End</th><th class="num">Revenue</th><th class="num">Rev YoY</th><th class="num">Net Inc</th><th class="num">EPS</th><th class="num">Net %</th></tr></thead>
+        <tbody>${det.rows.slice(0, 6).map((qr) => `<tr>
+          <td>${esc(qr.fiscal || "")}</td>
+          <td>${esc(qr.end)}</td>
+          <td class="num">${fmtCompact(qr.revenue)}</td>
+          <td class="num ${qr.revenue_yoy >= 0 ? "pos" : "neg"}">${fmtPct(qr.revenue_yoy)}</td>
+          <td class="num">${fmtCompact(qr.net_income)}</td>
+          <td class="num">${qr.eps_diluted != null ? "$" + Number(qr.eps_diluted).toFixed(2) : "--"}</td>
+          <td class="num">${qr.net_margin != null ? qr.net_margin.toFixed(1) + "%" : "--"}</td>
+        </tr>`).join("")}</tbody>
+      </table></div></div>`
+    : `<div class="muted">No SEC XBRL quarterly facts available for ${esc(sym)}.</div>`;
+
+  document.getElementById("drawerBody").innerHTML = `
+    <div class="drawer-head">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="sym" style="font-size:20px">${esc(sym)}</span>
+          <span class="badge b-blue">${esc(h.t212_ticker || "")}</span>
+          ${comp ? `<span class="badge b-cat">${esc(comp.category)}</span>` : ""}
+          ${comp?.exchange ? `<span class="badge b-cat">${esc(comp.exchange)} · ${esc(comp.currency || "--")}</span>` : ""}
+        </div>
+        <div style="font-size:16px;font-weight:600;margin-top:4px">${esc(comp?.yahoo_name || comp?.company || sym)}</div>
+      </div>
+      <button class="close-btn" id="closeDrawer">Close ✕</button>
+    </div>
+
+    <div class="section-title">Trading 212 Position (${esc(portfolioData?.source || "trading212")})</div>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="k">Quantity</div><div class="v">${fmtQty(qty)}</div></div>
+      <div class="stat-box"><div class="k">Avg Buy Price</div><div class="v">${fmtPrice(avg, comp?.currency || "USD")}</div></div>
+      <div class="stat-box"><div class="k">T212 Current</div><div class="v">${fmtPrice(cur, comp?.currency || "USD")}</div></div>
+      <div class="stat-box"><div class="k">Est. Value</div><div class="v">${fmtMoney(value)}</div></div>
+      <div class="stat-box"><div class="k">Unrealized P&amp;L</div><div class="v ${pplCls}">${fmtMoneySigned(ppl)}</div></div>
+      <div class="stat-box"><div class="k">Return vs Avg</div><div class="v ${pplCls}">${fmtPct(pplPct)}</div></div>
+    </div>
+
+    <div class="section-title">Multi-Source Quotes Comparison</div>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="k">Yahoo Finance</div><div class="v">${q.price != null ? fmtPrice(q.price, comp?.currency || "USD") : "--"}</div><div class="sub-tag ${chgCls}">${fmtPct(q.change_pct)} · ${esc((q.as_of || "").slice(0, 16))}</div></div>
+      <div class="stat-box"><div class="k">${esc(mdQ?.source || "Alpaca / Twelve Data")}</div><div class="v">${mdQ?.price != null ? fmtPrice(mdQ.price, comp?.currency || "USD") : "--"}</div><div class="sub-tag">${esc(mdQ?.time ? String(mdQ.time).slice(0, 19) : "not returned")}</div></div>
+      <div class="stat-box"><div class="k">Scanner RSI-14</div><div class="v">${sc.rsi != null ? Number(sc.rsi).toFixed(1) : "--"}</div><div class="sub-tag">${renderSetupBadges(sc.setups)}</div></div>
+      <div class="stat-box"><div class="k">SEC TTM Revenue</div><div class="v">${mt ? fmtCompact(mt.revenue_ttm) : "--"}</div><div class="sub-tag">${mt ? `YoY ${fmtPct(mt.revenue_growth_yoy)}` : "n/a"}</div></div>
+    </div>
+
+    <div class="section-title">Active Alerts (alerts.json)</div>
+    ${alertsHtml}
+
+    <div class="section-title">Phase 2/3 ORB &amp; Time Machine</div>
+    ${p23Html}
+
+    ${candleItem ? `<div class="section-title">Candle Quality Gate (candle.py)</div>${renderCandleVisualCard(candleItem)}` : ""}
+
+    <div class="section-title">News &amp; SEC 8-K Filings (7d)</div>
+    ${newsHtml}
+
+    <div class="section-title">SEC Quarterly Financials</div>
+    ${quartersHtml}
+  `;
+
+  document.getElementById("drawerBackdrop").classList.add("open");
+  document.getElementById("closeDrawer").onclick = () => {
+    document.getElementById("drawerBackdrop").classList.remove("open");
+  };
+}
+
 async function loadCandleData() {
   try {
     const res = await fetch("./data/candle.json?t=" + Date.now(), { cache: "no-store" });
@@ -435,8 +883,19 @@ function renderKPIs() {
   const c = DATA.counts || {};
   const p23c = DATA.phase23?.counts;
   const movingCount = DATA.companies.filter((r) => r.quote?.moving).length;
+  const pfHoldings = (portfolioData || DATA?.portfolio)?.holdings || [];
+  const pfCash = (portfolioData || DATA?.portfolio)?.cash || {};
   const kpis = [
     { label: "Companies", val: c.total_entries ?? 0, hint: `${c.unique_symbols ?? 0} unique symbols` },
+    ...(pfHoldings.length
+      ? [
+          {
+            label: "My Portfolio",
+            val: `${pfHoldings.length} held`,
+            hint: `${fmtMoney(pfCash.total)} · P&L ${fmtMoneySigned(pfCash.ppl)}`,
+          },
+        ]
+      : []),
     { label: "Live Quotes", val: c.with_quotes ?? 0, hint: `${movingCount} moving >= 3%` },
     { label: "Scanner Hits", val: c.with_scanner_signals ?? 0, hint: "daily close setups" },
     ...(p23c
@@ -1007,6 +1466,20 @@ function renderGuide() {
         ["Filter Chips & Drawer Sync", "Use All, PASS, WARN, FAIL, Extended Range (>2.5 ATR), and Light Vol (<1.2x OR) chips to slice results; click any row to preview its SVGs and open #drawerBody.", "Combines candle quality with Time Machine Monte Carlo odds and 60d history in one drawer."],
       ],
     },
+    {
+      id: "g-portfolio",
+      title: "I. My Portfolio, Trading 212 Sync & Multi-Source Market Data",
+      rows: [
+        ["sync_t212.py (portfolio.json)", "Runs first in GitHub Actions (.github/workflows/day-trader.yml) using T212_API_KEY, T212_API_SECRET, and optional T212_ENV (defaults to live). Writes data/portfolio.json with updated_at, cash (free/total/ppl), holdings, and a compatible positions array for trader-news, trader-pelosi, and trader-alerts. Safely skips without breaking the workflow if secrets are unset or Trading 212 returns a transient error.", "Keeps your live Trading 212 holdings, cost basis, and cash balance synced alongside all dashboard pipelines."],
+        ["T212 Symbol Mapping", "Preserves the exact t212_ticker (e.g. RHMd_EQ, HY9Hd_EQ, SNDK1_US_EQ) while mapping symbol against companies_96.json (RHM.DE, HY9H.F, SNDK). Legacy portfolio files are also auto-matched in the browser by matchPortfolioCompany().", "Links every Trading 212 holding to its scanner setups, Phase 2/3 ORB, Candle Quality, News/8-Ks, SEC financials, and alerts."],
+        ["market_data.py (market_data.json)", "Runs after sync_t212.py using ALPACA_API_KEY, ALPACA_API_SECRET, ALPACA_DATA_URL (must be https://data.alpaca.markets/v2), and TWELVE_DATA_API_KEY. Saves counts_by_source, invalid_alpaca_symbols, errors, and quotes into data/market_data.json. pipeline.py reuses a fresh (<180s) market_data.json instead of double-querying providers in the same minute.", "Provides dedicated US quote coverage, cross-checking, and diagnostics so provider limits or bad symbols never fail silently."],
+        ["Alpaca IEX Batching & Recovery", "Queries /v2/stocks/snapshots?feed=iex in batches of 50 (free Basic tier; feed=sip returns 403). Allows US share-class dots like BRK.B while skipping Yahoo non-US suffixes (.DE, .PA, .MC, .F, .L, .AS, .SW, .IL, .MI, .TO, .HK). Because Alpaca rejects an entire batch with HTTP 400 if any single ticker is invalid, _fetch_alpaca_snapshot_batch parses and strips offending symbols (or binary-splits the batch) and records them in invalid_alpaca_symbols.", "Pulls ~66+ US equities cleanly in 1–2 calls without a single bad/renamed ticker knocking out the whole batch."],
+        ["Twelve Data Basic 8 (6 Credits/Run)", "Batches up to --max-twelvedata 6 missing symbols into a single /quote?symbol=... call (1 credit/symbol, safely inside the 8 credits/min and 800/day free cap). Prioritizes plain US/OTC ADRs missing from Alpaca (e.g. KXIAY, SAABY, FINMY, BYDDY, MZDAY) ahead of EU Yahoo-formatted suffixes and malformed aliases. Handles per-symbol errors and HTTP/JSON 429 cleanly.", "Fills OTC ADRs and US tickers not on IEX without wasting credits on Yahoo suffixes or triggering 429 rate limits."],
+        ["Where Yahoo Finance Is Used", "Primary source for 3mo/1d daily scanner bars (watchlist.json), 60d/5m intraday ORB/Time Machine/Candle charts (phase23_data.json, candle.json), European equity quotes, and RSS headlines (state/news.json). Acts as the catalog quote source in prices.json alongside Alpaca IEX / Twelve Data enrichment and fallback (and Phase 2/3 & alerts fall back to Alpaca/Twelve Data if Yahoo misses a quote).", "Combines free deep history, EU coverage, and news from Yahoo with faster US quote verification and fallback from Alpaca IEX & Twelve Data."],
+        ["My Portfolio Tab & Drawer", "Shows Total Value, Available Cash, Unrealized P&L, provider coverage badges (Alpaca IEX / Twelve Data / Yahoo / Alerts), filter chips (In Profit, In Loss, Scanner/ORB, Has News, Has SEC), and a unified holdings table. Clicking any row opens a dossier drawer comparing T212 vs Yahoo vs Alpaca/Twelve Data quotes alongside active alerts, ORB/Time Machine, Candle card, 7d News/8-Ks, and SEC quarters.", "Gives a single-screen command center for everything you actually own across every pipeline."],
+        ["GitHub Secrets Checklist", "T212_API_KEY, T212_API_SECRET, optional T212_ENV (live|demo); ALPACA_API_KEY, ALPACA_API_SECRET, ALPACA_DATA_URL (plain https://data.alpaca.markets/v2), ALPACA_BASE_URL (plain https://paper-api.alpaca.markets); TWELVE_DATA_API_KEY; SMTP_USER, SMTP_TO, SMTP_PASSWORD; SEC_USER_AGENT. Store plain strings only (no Markdown brackets).", "The workflow logs set/EMPTY (and custom/default for URLs) without ever printing secret values."],
+      ],
+    },
   ];
 
   const pipeHtml = pipeline
@@ -1048,7 +1521,7 @@ function renderGuide() {
 
   return `
     <div class="toolbar">
-      <input class="search-input" id="guideSearch" type="search" placeholder="Search manual terms, formulas, or skills (e.g. RSI, 8-K, ORB, 2R, TTM, flat by)..." value="${esc(GUIDE_SEARCH)}" />
+      <input class="search-input" id="guideSearch" type="search" placeholder="Search manual terms, formulas, or skills (e.g. RSI, 8-K, ORB, 2R, TTM, Alpaca, Twelve Data, Trading 212)..." value="${esc(GUIDE_SEARCH)}" />
       <a class="tab-btn" href="./README.md" target="_blank" rel="noopener noreferrer">Open Raw README.md ↗</a>
     </div>
     <div class="guide-layout">
@@ -1063,6 +1536,7 @@ function renderGuide() {
         <a href="#g-exec">F. Execution &amp; Risk</a>
         <a href="#g-phase23">G. Phase 2/3 &amp; Automation</a>
         <a href="#g-candle">H. Candle Quality Gate</a>
+        <a href="#g-portfolio">I. Portfolio &amp; Market Data</a>
         <a href="#g-playbook">Daily Trading Playbook</a>
       </aside>
       <div class="guide-content">
@@ -1076,6 +1550,7 @@ function renderGuide() {
           <h2>Daily Trading Playbook (Step-by-Step)</h2>
           <ol class="playbook-list">
             <li><strong>Morning Sector Scan:</strong> Open <em>Companies &amp; Screener</em> and check the 7 sector cards (<code>CPU_GPU</code>, <code>Memories</code>, <code>Semicon</code>, <code>EDA</code>, <code>Automobile</code>, <code>Software</code>, <code>Malls/Pumps</code>) to see where strength or weakness is concentrated.</li>
+            <li><strong>Review My Portfolio:</strong> Open <em>My Portfolio</em> to check your synced Trading 212 holdings, P&amp;L, Alpaca IEX / Twelve Data / Yahoo quote parity, active alerts, and any new 8-Ks or signals on stocks you already own.</li>
             <li><strong>Filter Technical Setups:</strong> Click <code>Scanner Hits</code>, <code>20D Breakout</code>, or <code>Moving &gt;=3%</code> to narrow 96 names down to active charts.</li>
             <li><strong>Screen Out Traps (News &amp; 8-Ks):</strong> Click a stock to open its drawer. Check for <code>! IMPORTANT 8-K</code>, upcoming <code>earnings</code>, <code>capital</code> offerings, or <code>regulatory</code> risk. Never trust a chart blind to news.</li>
             <li><strong>Check Fundamental Health:</strong> Review <code>TTM Revenue</code>, <code>Rev YoY %</code>, and margins in <em>SEC Financials</em>. Avoid holding day trades overnight into an earnings report.</li>
@@ -1515,6 +1990,7 @@ function openPhase23Drawer(sym) {
 function render() {
   const main = document.getElementById("mainView");
   if (ACTIVE_TAB === "overview") main.innerHTML = renderOverview();
+  else if (ACTIVE_TAB === "portfolio") main.innerHTML = renderPortfolio();
   else if (ACTIVE_TAB === "scanner") main.innerHTML = renderScanner();
   else if (ACTIVE_TAB === "phase23") main.innerHTML = renderPhase23();
   else if (ACTIVE_TAB === "candle") {
@@ -1555,6 +2031,28 @@ function render() {
   main.querySelectorAll("tr.clickable[data-p23-sym]").forEach((el) => {
     el.onclick = () => openPhase23Drawer(el.dataset.p23Sym);
   });
+  main.querySelectorAll(".chip[data-pffilter]").forEach((el) => {
+    el.onclick = () => {
+      PF_FILTER = el.dataset.pffilter;
+      render();
+    };
+  });
+  main.querySelectorAll("tr.clickable[data-pf-idx]").forEach((el) => {
+    el.onclick = () => openPortfolioDrawer(el.dataset.pfIdx);
+  });
+  const pfSearchEl = document.getElementById("pfSearchInput");
+  if (pfSearchEl) {
+    pfSearchEl.oninput = (e) => {
+      PF_SEARCH = e.target.value;
+      const pos = e.target.selectionStart;
+      render();
+      const again = document.getElementById("pfSearchInput");
+      if (again) {
+        again.focus();
+        again.setSelectionRange(pos, pos);
+      }
+    };
+  }
   const searchEl = document.getElementById("searchInput");
   if (searchEl) {
     searchEl.oninput = (e) => {
@@ -1687,7 +2185,7 @@ async function loadDashboard(username) {
     throw new Error(`HTTP ${res.status}`);
   }
   DATA = await res.json();
-  await loadCandleData();
+  await Promise.all([loadCandleData(), loadPortfolioExtras()]);
   document.getElementById("subtitle").textContent = `Generated ${DATA.generated_at} · ${DATA.counts.total_entries} companies across 7 sectors`;
   document.getElementById("marketClock").textContent = DATA.market_clock || "NYSE Clock";
   renderKPIs();
