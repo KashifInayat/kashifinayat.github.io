@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-28T01:03:05Z",
+  "as_of": "2026-12-28T21:55:32Z",
   "pelosi_2026": [
     {
       "doc_id": "20037991",
@@ -890,20 +890,8 @@
       "year": 2026,
       "filed": "2026-11-13",
       "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20035757.pdf"
-    },
-    {
-      "doc_id": "20035831",
-      "type": "P",
-      "type_name": "Periodic Transaction Report",
-      "last": "Taylor",
-      "first": "David J.",
-      "name": "Hon. David J. Taylor",
-      "district": "OH02",
-      "year": 2026,
-      "filed": "2026-11-12",
-      "url": "https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/2026/20035831.pdf"
     }
   ],
-  "since": "2026-11-12",
+  "since": "2026-11-13",
   "note": "Public STOCK Act Periodic Transaction Reports from the U.S. House Clerk (disclosed within 30-45 days of trades; amounts are ranges)."
 }
