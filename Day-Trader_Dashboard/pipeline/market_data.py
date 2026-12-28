@@ -191,30 +191,44 @@ def _fetch_alpaca_snapshot_batch(
     return True
 
 
-def get_alpaca_bars(symbol: str, timeframe: str = "5Min", limit: int = 100, start: str | None = None):
-    """Fetch free US intraday/historical bars from Alpaca IEX."""
+def get_alpaca_bars(symbol: str, timeframe: str = "5Min", limit: int = 1000, start: str | None = None, days: int = 120):
+    """Fetch free US intraday/historical bars from Alpaca IEX (supports 120+ days with pagination)."""
     key, secret, data_url = _alpaca_creds()
     if not (key and secret):
         return []
     if start is None:
-        days = 30 if timeframe in ("1Day", "1D") else 7
         start = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    params = urllib.parse.urlencode({
-        "symbols": symbol.strip().upper(),
-        "timeframe": timeframe,
-        "limit": limit,
-        "start": start,
-        "feed": "iex",
-        "adjustment": "split",
-    })
-    url = f"{data_url}/stocks/bars?{params}"
+    sym = symbol.strip().upper()
     headers = {
         "APCA-API-KEY-ID": key,
         "APCA-API-SECRET-KEY": secret,
         "Accept": "application/json",
     }
-    data = _http_get_json(url, headers=headers)
-    return data.get("bars", {}).get(symbol.strip().upper(), [])
+    bars = []
+    page_token = None
+    max_pages = 10
+    for _ in range(max_pages):
+        remaining = limit - len(bars)
+        if remaining <= 0:
+            break
+        query = {
+            "symbols": sym,
+            "timeframe": timeframe,
+            "limit": min(remaining, 1000),
+            "start": start,
+            "feed": "iex",
+            "adjustment": "split",
+        }
+        if page_token:
+            query["page_token"] = page_token
+        url = f"{data_url}/stocks/bars?{urllib.parse.urlencode(query)}"
+        data = _http_get_json(url, headers=headers)
+        chunk = (data.get("bars") or {}).get(sym) or []
+        bars.extend(chunk)
+        page_token = data.get("next_page_token")
+        if not page_token or not chunk:
+            break
+    return bars
 
 
 def get_alpaca_snapshots(symbols: list[str], diagnostics: dict | None = None) -> dict[str, dict]:

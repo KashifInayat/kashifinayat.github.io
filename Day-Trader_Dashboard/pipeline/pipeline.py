@@ -95,12 +95,37 @@ def _run_candle_batch(now_utc):
     script = _find_candle_script()
     if not script or not os.path.isfile(WATCHLIST_PATH):
         return None
+    watchlist_arg = WATCHLIST_PATH
+    tmp_wl = None
+    try:
+        wl_doc = read_json(WATCHLIST_PATH, {}) or {}
+        pf_doc = read_json(os.path.join(TRADER_DIR, "portfolio.json"), {}) or {}
+        pf_holdings = pf_doc.get("holdings") or pf_doc.get("positions") or []
+        hits = list(wl_doc.get("hits") or [])
+        seen = {str(h.get("symbol") or "").upper() for h in hits if isinstance(h, dict)}
+        added = 0
+        for h in pf_holdings:
+            sym = str(h.get("symbol") or h.get("ticker") or "").strip().upper()
+            if not sym or sym in seen or market_data_mod._is_non_us_suffix(sym):
+                continue
+            hits.append({"symbol": sym, "setups": ["portfolio"]})
+            seen.add(sym)
+            added += 1
+        if added > 0:
+            tmp_wl = os.path.join(STATE_DIR, "candle_watchlist.json")
+            os.makedirs(STATE_DIR, exist_ok=True)
+            merged = dict(wl_doc)
+            merged["hits"] = hits
+            write_json(tmp_wl, merged)
+            watchlist_arg = tmp_wl
+    except Exception as exc:
+        log(f"candle.py portfolio merge warning: {exc}")
     cmd = [
         sys.executable,
         script,
         "batch",
         "--watchlist",
-        WATCHLIST_PATH,
+        watchlist_arg,
         "--now",
         now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "--write",
@@ -501,6 +526,57 @@ def _market_data_quote_for_alerts(md_q, now_utc):
     }
 
 
+def _alpaca_bars_to_yahoo_chart_text(sym, bars, snap=None):
+    """Wrap Alpaca IEX 5Min bars into Yahoo chart JSON shape for entry_mod.parse_chart."""
+    if not bars:
+        return None
+    timestamps = []
+    opens, highs, lows, closes, volumes = [], [], [], [], []
+    for b in bars:
+        t_raw = b.get("t")
+        if not t_raw:
+            continue
+        dt = datetime.datetime.fromisoformat(t_raw.replace("Z", "+00:00"))
+        timestamps.append(int(dt.timestamp()))
+        opens.append(b.get("o"))
+        highs.append(b.get("h"))
+        lows.append(b.get("l"))
+        closes.append(b.get("c"))
+        volumes.append(b.get("v"))
+    if not timestamps:
+        return None
+    meta = {
+        "symbol": sym,
+        "currency": "USD",
+        "exchangeName": "IEX",
+        "dataGranularity": "5m",
+        "regularMarketPrice": (snap or {}).get("price") or closes[-1],
+        "previousClose": (snap or {}).get("prev_close"),
+        "regularMarketDayHigh": (snap or {}).get("high"),
+        "regularMarketDayLow": (snap or {}).get("low"),
+        "source": "alpaca_iex",
+    }
+    doc = {
+        "chart": {
+            "result": [{
+                "meta": meta,
+                "timestamp": timestamps,
+                "indicators": {
+                    "quote": [{
+                        "open": opens,
+                        "high": highs,
+                        "low": lows,
+                        "close": closes,
+                        "volume": volumes,
+                    }]
+                },
+            }],
+            "error": None,
+        }
+    }
+    return json.dumps(doc)
+
+
 def _load_fresh_market_data(now_utc, max_age_seconds=180):
     """Reuse market_data.json if generated recently (avoids double-burning Twelve Data 8/min quota)."""
     md_doc = read_json(MARKET_DATA_PATH)
@@ -896,22 +972,34 @@ def run_phase23(now_utc=None, force=False, push=True, send_mail=True):
         sym = hit["symbol"].upper()
         if idx:
             time.sleep(0.5)
+        chart_text = None
         try:
             chart_text = tm_mod.fetch_chart(sym)
             chart_raw = json.loads(chart_text)
         except Exception as exc:
-            msg = f"{sym}: fetch error ({exc})"
-            errors.append(msg)
-            log(msg)
-            fallback_q = _market_data_quote_for_alerts(alpaca_snaps.get(sym), now_utc)
-            if not fallback_q and td_fallback_used < 6:
-                td_fallback_used += 1
-                fallback_q = _market_data_quote_for_alerts(market_data_mod.get_latest_price(sym), now_utc)
-            if fallback_q:
-                latest_quotes[sym] = fallback_q
-            if sym in prev_items_by_sym:
-                items.append(prev_items_by_sym[sym])
-            continue
+            msg = f"{sym}: Yahoo fetch error ({exc})"
+            if market_data_mod.alpaca_configured() and not market_data_mod._is_non_us_suffix(sym):
+                try:
+                    alp_bars = market_data_mod.get_alpaca_bars(sym, timeframe="5Min", limit=10000, days=120)
+                    chart_text = _alpaca_bars_to_yahoo_chart_text(sym, alp_bars, snap=alpaca_snaps.get(sym))
+                    if chart_text:
+                        chart_raw = json.loads(chart_text)
+                        log(f"{sym}: recovered using {len(alp_bars)} Alpaca IEX 5m bars")
+                except Exception as alp_exc:
+                    msg += f"; Alpaca bars fallback error ({alp_exc})"
+                    chart_text = None
+            if not chart_text:
+                errors.append(msg)
+                log(msg)
+                fallback_q = _market_data_quote_for_alerts(alpaca_snaps.get(sym), now_utc)
+                if not fallback_q and td_fallback_used < 6:
+                    td_fallback_used += 1
+                    fallback_q = _market_data_quote_for_alerts(market_data_mod.get_latest_price(sym), now_utc)
+                if fallback_q:
+                    latest_quotes[sym] = fallback_q
+                if sym in prev_items_by_sym:
+                    items.append(prev_items_by_sym[sym])
+                continue
 
         # Parse 5m chart for entry.py
         try:
