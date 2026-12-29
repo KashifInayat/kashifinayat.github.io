@@ -16,7 +16,7 @@ let ANALYST_SEARCH = "";
 let PELOSI_VIEW = "all";
 let PELOSI_SEARCH = "";
 
-// State for the Candle Quality tab
+// State for the CandleScan (Bar Quality) tab
 let candleData = null;
 let candleFilter = "ALL"; // ALL | PASS | WARN | FAIL | EXTENDED | LIGHT_VOL
 let CANDLE_SELECTED = null;
@@ -203,7 +203,7 @@ function renderPortfolio() {
     ["all", `All (${allRows.length})`],
     ["profit", "In Profit"],
     ["loss", "In Loss"],
-    ["signals", `Scanner / ORB (${sigCount})`],
+    ["signals", `DailyBarScan / OrbScan (${sigCount})`],
     ["news", `Has News (${newsCount})`],
     ["sec", `Has SEC (${secCount})`],
   ];
@@ -303,7 +303,7 @@ function renderPortfolio() {
       <div class="stat-box"><div class="k">Available Cash</div><div class="v">${fmtMoney(cash.free)}</div></div>
       <div class="stat-box"><div class="k">Unrealized P&amp;L</div><div class="v ${pplCls}">${fmtMoneySigned(cash.ppl)}</div></div>
       <div class="stat-box"><div class="k">Holdings</div><div class="v">${allRows.length} <span class="muted" style="font-size:12px">(${matchedCount} linked)</span></div></div>
-      <div class="stat-box"><div class="k">With Scanner / ORB</div><div class="v">${sigCount}</div></div>
+      <div class="stat-box"><div class="k">With Scan Signals</div><div class="v">${sigCount}</div></div>
       <div class="stat-box"><div class="k">With 7d News</div><div class="v">${newsCount}</div></div>
     </div>
 
@@ -331,9 +331,9 @@ function renderPortfolio() {
               <th class="num">Est. Value</th>
               <th class="num">Unreal. P&amp;L</th>
               <th class="num">Market Quote</th>
-              <th>Scanner</th>
-              <th>Phase 2/3 &amp; TM</th>
-              <th>Candle</th>
+              <th>DailyBarScan</th>
+              <th>OrbScan &amp; TM</th>
+              <th>CandleScan</th>
               <th>News / 8-K</th>
               <th class="num">SEC TTM</th>
               <th class="num">Alerts</th>
@@ -351,7 +351,7 @@ function renderPortfolio() {
       <div class="collapsible-body">
         Trading 212 holdings come from <code>data/portfolio.json</code> (<code>sync_t212.py</code>).
         US live quotes &amp; fallback snapshots come from <code>data/market_data.json</code> (Alpaca IEX + Twelve Data Basic 8, capped at 6 credits/run).
-        Yahoo Finance provides the backup quotes, 3-month daily scanner history (<code>watchlist.json</code>), 5-minute intraday ORB/Time Machine/Candle charts (<code>phase23_data.json</code>, <code>candle.json</code>), and RSS news feeds (<code>state/news.json</code>).
+        Yahoo Finance provides backup quotes, 3-month daily bar history for <strong>DailyBarScan</strong> (<code>watchlist.json</code>), intraday 5-minute charts for <strong>OrbScan</strong> / Time Machine / <strong>CandleScan</strong> (<code>phase23_data.json</code>, <code>candle.json</code>), and RSS news feeds (<code>state/news.json</code>).
         SEC EDGAR provides 8-Ks and XBRL financials (<code>metrics.json</code>), and the U.S. House Clerk provides PTR disclosures (<code>pelosi_index.json</code>).
         ${mdInvalid.length ? `<div style="margin-top:6px">Alpaca skipped unsupported symbols: <code>${esc(mdInvalid.join(", "))}</code></div>` : ""}
         ${mdErrors.length ? `<div style="margin-top:4px">Market data notes (${mdErrors.length}): <code>${esc(mdErrors.slice(0, 3).join(" | "))}</code></div>` : ""}
@@ -390,7 +390,7 @@ function openPortfolioDrawer(idx, fromHistory = false) {
         <div class="stat-box"><div class="k">TM Avg R</div><div class="v">${p23Item.timemachine?.mc?.avg_R != null ? `${Number(p23Item.timemachine.mc.avg_R).toFixed(3)}R` : "--"}</div></div>
         <div class="stat-box"><div class="k">TM Verdict</div><div class="v" style="font-size:12px">${esc(p23Item.timemachine?.verdict || "--")}</div></div>
       </div>`
-    : `<div class="muted">Not currently in today's US Phase 2/3 ORB scan.</div>`;
+    : `<div class="muted">Not currently in today's US OrbScan watchlist.</div>`;
 
   const newsHtml = (comp?.news || []).length
     ? `<div class="panel"><div class="feed-list">
@@ -459,10 +459,10 @@ function openPortfolioDrawer(idx, fromHistory = false) {
     <div class="section-title">Active Alerts (alerts.json)</div>
     ${alertsHtml}
 
-    <div class="section-title">Phase 2/3 ORB &amp; Time Machine</div>
+    <div class="section-title">OrbScan &amp; Time Machine</div>
     ${p23Html}
 
-    ${candleItem ? `<div class="section-title">Candle Quality Gate (candle.py)</div>${renderCandleVisualCard(candleItem)}` : ""}
+    ${candleItem ? `<div class="section-title">CandleScan — Trigger Bar Audit (candle.py)</div>${renderCandleVisualCard(candleItem)}` : ""}
 
     <div class="section-title">News &amp; SEC 8-K Filings (7d)</div>
     ${newsHtml}
@@ -713,8 +713,8 @@ function renderCandleTab(container) {
   if (!rows.length) {
     container.innerHTML = `
       <section class="card">
-        <h2>Candle Quality Gate</h2>
-        <p class="muted">No candle audits yet. Triggered US setups are scored automatically every ~10 minutes during 09:50–15:30 ET (12:30 ET on early closes).</p>
+        <h2>CandleScan (Trigger-Bar Quality Gate)</h2>
+        <p class="muted">No CandleScan audits yet. Triggered US <strong>OrbScan</strong> setups are graded automatically every ~10 minutes during 09:50–15:30 ET (12:30 ET on early closes).</p>
       </section>`;
     return;
   }
@@ -917,11 +917,11 @@ function renderKPIs() {
         ]
       : []),
     { label: "Live Quotes", val: c.with_quotes ?? 0, hint: `${movingCount} moving >= 3%` },
-    { label: "Scanner Hits", val: c.with_scanner_signals ?? 0, hint: "daily close setups" },
+    { label: "DailyBarScan Hits", val: c.with_scanner_signals ?? 0, hint: "daily closing-bar setups" },
     ...(p23c
       ? [
           {
-            label: "Phase 2/3 ORB",
+            label: "OrbScan (Intraday)",
             val: `${p23c.triggered ?? 0}/${p23c.us_candidates ?? 0}`,
             hint: `${p23c.timemachine_ready ?? 0} Time Machine · ${p23c.positive_edge ?? 0} +EV`,
           },
@@ -1116,7 +1116,7 @@ function renderOverview() {
               <th class="num" data-sort="change">1D Change</th>
               <th>30D Trend</th>
               <th class="num" data-sort="rsi">RSI-14</th>
-              <th>Scanner Setups</th>
+              <th>DailyBarScan Setups</th>
               <th class="num" data-sort="rev">TTM Rev</th>
               <th class="num" data-sort="rev_yoy">Rev YoY</th>
               <th class="num" data-sort="margin">Net Margin</th>
@@ -1203,7 +1203,7 @@ function renderScanner() {
         <table>
           <thead>
             <tr>
-              <th>Scanner Setup Hits (${hits.length})</th>
+              <th>DailyBarScan Hits (${hits.length})</th>
               <th>Category</th>
               <th class="num">Price</th>
               <th class="num">RSI-14</th>
@@ -1438,10 +1438,10 @@ function renderPelosi() {
 
 function renderFiles() {
   const files = [
-    ["trader/dashboard_data.json", "./data/dashboard_data.json", "Consolidated company dataset across all skills"],
-    ["trader/phase23_data.json", "./data/phase23_data.json", "Phase 2/3 ORB plans, Time Machine replays & 60d histories"],
-    ["trader/candle.json", "./data/candle.json", "trader-candle trigger bar quality audit (PASS/WARN/FAIL)"],
-    ["trader/watchlist.json", "./data/watchlist.json", "trader-scanner daily setup hits"],
+    ["trader/dashboard_data.json", "./data/dashboard_data.json", "Consolidated company dataset across all scans & skills"],
+    ["trader/phase23_data.json", "./data/phase23_data.json", "OrbScan intraday ORB plans, Time Machine replays & 200d backtests"],
+    ["trader/candle.json", "./data/candle.json", "CandleScan trigger-bar quality audit (PASS/WARN/FAIL)"],
+    ["trader/watchlist.json", "./data/watchlist.json", "DailyBarScan daily closing-bar setup hits"],
     ["trader/alerts.json", "./data/alerts.json", "trader-alerts active stop, target & flat-by rules"],
     ["trader/prices.json", "./data/prices.json", "trader-alerts latest delayed quotes"],
     ["trader/market_data.json", "./data/market_data.json", "Alpaca IEX & Twelve Data market quotes"],
@@ -1565,22 +1565,32 @@ function renderGuide() {
       ],
     },
     {
-      id: "g-phase23",
-      title: "G. Phase 2/3, Time Machine Fan Chart & Pipeline Automation (pipeline.py)",
+      id: "g-scans",
+      title: "0. Scan Engines Glossary — DailyBarScan, OrbScan, CandleScan & Time Machine",
       rows: [
-        ["What pipeline.py Does (Cron)", "Standard-library orchestrator (cron-tick) running Mon–Fri on US Eastern Time (handling EST/EDT, NYSE holidays, early closes): 08:45 ET Phase 1 (scan, quotes, news, SEC, PTRs); 09:50–15:30 ET every ~10m runs Phase 2/3 ORB + Time Machine + candle.py batch + alerts; 15:31–16:00 ET alerts; 16:05 ET EOD wrap. Syncs Day-Trader_Dashboard/data/ and emails via email.env.", "Automates the entire daily research, simulation, candle audit, and alert loop hands-free."],
-        ["Phase 2/3 US Candidates", "All US-listed stocks selected by Phase 1 Scanner Hits (non-US listings such as .DE, .PA, .L, .MC, .F, .BR, .OL, .ST, .SR, .T, .KS, .HK, .NS, .JK, .AX, .TO are logged under Excluded because they trade outside NYSE 09:30–16:00 ET).", "Automatically narrows the 185-company universe down to actionable US intraday ORB setups."],
+        ["DailyBarScan (watchlist.json)", "Pre-market daily closing-bar scan (scan.py daily, runs once/day ≥08:45 ET). Evaluates the last 3 months of daily closes across the entire company catalog to flag 20D Breakout, Bull Flag, Reclaim MA20, Oversold, and Oversold Bounce, then refreshes quotes, News/8-Ks, SEC XBRL financials, and Congress PTRs.", "Step 1 funnel: narrows the full watchlist down to technically active stocks before the opening bell."],
+        ["OrbScan (phase23_data.json)", "Intraday 5-minute Opening-Range Breakout scan (entry.py + exit.py, runs every ~10m during 09:50–15:30 ET). Watches only US-listed DailyBarScan hits, builds the 15m Opening Range (09:30–09:45 ET), confirms bar-close breakouts above OR High, and computes Entry, Stop (or-mid), and 2R Target.", "Step 2 funnel: turns daily watchlists into live intraday trigger signals with pre-defined risk levels."],
+        ["Time Machine (timemachine.py)", "Statistical odds & historical backtest engine attached to every OrbScan candidate. Runs 10,000 Monte Carlo replays from entry to flat-by (15:55 ET) using 200 days of 5m bars (hybrid Yahoo 60d + Alpaca IEX) plus a historical replay of the exact same ORB rule.", "Checks whether a breakout actually has positive expectancy (+EV) vs being a coin flip before risking money."],
+        ["CandleScan (candle.json)", "Trigger-bar quality audit (candle.py). Inspects the exact 5-minute breakout candle from OrbScan across 5 buyer-control & volume ratios: Body-to-Range, Upper Wick, Close Position, Range/ATR(14), and Breakout Volume vs OR average.", "Step 3 filter: separates strong institutional breakouts (PASS) from extended spikes (WARN) and seller-rejection traps (FAIL)."],
+      ],
+    },
+    {
+      id: "g-phase23",
+      title: "G. OrbScan, Time Machine Fan Chart & Automation (pipeline.py)",
+      rows: [
+        ["What pipeline.py Does (Cron)", "Standard-library orchestrator (cron-tick) running Mon–Fri on US Eastern Time (handling EST/EDT, NYSE holidays, early closes): ≥08:45 ET DailyBarScan (daily bars, quotes, news, SEC, PTRs); 09:50–15:30 ET every ~10m runs OrbScan + Time Machine + CandleScan + alerts; 15:31–16:00 ET alerts; 16:05 ET EOD wrap. Syncs Day-Trader_Dashboard/data/ and emails via SMTP.", "Automates the entire daily research, breakout scan, odds simulation, candle audit, and alert loop hands-free."],
+        ["OrbScan US Candidates", "All US-listed stocks shortlisted by DailyBarScan (non-US listings such as .DE, .PA, .L, .MC, .F, .BR, .OL, .ST, .SR, .T, .KS, .HK, .NS, .JK, .AX, .TO are logged under Excluded because they trade outside NYSE 09:30–16:00 ET).", "Automatically narrows the full company universe down to actionable US intraday ORB setups."],
         ["TRIGGERED / WAITING / EXPIRED", "TRIGGERED = completed 5m bar after 09:45 ET closed above 15m OR high; WAITING = below OR high with live distance %; EXPIRED = no trigger by 15:30 ET (12:30 on early closes).", "Confirms actual bar-close breakouts instead of chasing wicks."],
-        ["Projected Plan (proj)", "While WAITING after 09:45 ET, shows projected Entry (ORH + $0.01), or-mid Stop, and 2R Target plus 60-day historical ORB backtest.", "Lets you prepare stop/target levels before the breakout fires."],
+        ["Projected Plan (proj)", "While WAITING after 09:45 ET, shows projected Entry (ORH + $0.01), or-mid Stop, and 2R Target plus 200-day historical ORB backtest.", "Lets you prepare stop/target levels before the breakout fires."],
         ["Time Machine Fan Chart (SVG)", "Plots 10,000 Monte Carlo replay quantiles from entry to flat-by: outer shaded band = P5–P95 (90% range), inner band = P25–P75 (middle 50%), solid blue line = Median (P50), dashed lines = TGT / ENT / STP.", "Visualizes expected intraday price cone relative to your stop and 2R target."],
         ["TM Target / Stop / Neither / Green %", "Target First % vs Stop First % vs Neither (still open at flat-by). Green % = target first or finishing above entry at flat-by. Avg R = mean R-multiple across all 10,000 paths.", "Compares real target odds against break-even (1 / (1 + R), 33.3% at 2R) to spot +EV vs coin-flip setups."],
         ["Time Machine Verdict", "Gap between Target/(Target+Stop) and break-even: <5 pts = Close to break-even/coin flip, 5–15 pts = Leans toward target/stop, >=15 pts = Strongly toward target/stop.", "One-line edge filter so you focus on +EV setups and skip negative-expectancy charts."],
-        ["60-Day Historical ORB Backtest", "Re-runs the exact 15m ORB + or-mid stop + 2R target rule across up to 60 past full 78-bar NYSE sessions (Insufficient 5m data shown for sparse OTC tickers with <20 full sessions).", "Shows real historical hit rate, stop-outs, and average R alongside the Monte Carlo simulation."],
+        ["200-Day Historical ORB Backtest", "Re-runs the exact 15m ORB + or-mid stop + 2R target rule across up to 200 past full 78-bar NYSE sessions (hybrid Yahoo 60d + Alpaca IEX 140d; Insufficient 5m data shown for sparse OTC tickers).", "Shows real historical hit rate, stop-outs, and average R alongside the Monte Carlo simulation."],
       ],
     },
     {
       id: "g-candle",
-      title: "H. Candle Quality Gate — What candle.py Does & How to Read It",
+      title: "H. CandleScan — Trigger-Bar Quality Gate (candle.py)",
       rows: [
         ["What candle.py Does (Step 5)", "Sits between entry.py and exit.py/size.py. Pulls completed 5m (range=5d) bars in New York time (dropping incomplete current bars and out-of-hours ticks), locates each triggered US setup's exact breakout bar (close_time), computes the 15m Opening Range (ORH, ORL, OR avg volume) and 14-bar ATR (skipping overnight gaps), and scores 5 deterministic OHLCV ratios into candle.json.", "Gives an objective PASS/WARN/FAIL confirmation filter so you skip spike-and-fade traps before risking capital."],
         ["Annotated Candlestick SVG", "Cyan dashed line = 15m Opening Range High (ORH). Body (O to C) is green if close > open, red if close <= open. Thin vertical wick spans L to H with exact OHLC price labels.", "Look for a tall green body closing near H cleanly above ORH with minimal upper tail. Long upper wicks or red bodies signal overhead selling."],
@@ -1600,11 +1610,11 @@ function renderGuide() {
       title: "I. My Portfolio, Trading 212 Sync & Multi-Source Market Data",
       rows: [
         ["sync_t212.py (portfolio.json)", "Runs first in GitHub Actions (.github/workflows/day-trader.yml) using T212_API_KEY, T212_API_SECRET, and optional T212_ENV (defaults to live). Writes data/portfolio.json with updated_at, cash (free/total/ppl), holdings, and a compatible positions array for trader-news, trader-pelosi, and trader-alerts. Safely skips without breaking the workflow if secrets are unset or Trading 212 returns a transient error.", "Keeps your live Trading 212 holdings, cost basis, and cash balance synced alongside all dashboard pipelines."],
-        ["T212 Symbol Mapping", "Preserves the exact t212_ticker (e.g. RHMd_EQ, HY9Hd_EQ, SNDK1_US_EQ) while mapping symbol against companies_96.json (RHM.DE, HY9H.F, SNDK). Legacy portfolio files are also auto-matched in the browser by matchPortfolioCompany().", "Links every Trading 212 holding to its scanner setups, Phase 2/3 ORB, Candle Quality, News/8-Ks, SEC financials, and alerts."],
+        ["T212 Symbol Mapping", "Preserves the exact t212_ticker (e.g. RHMd_EQ, HY9Hd_EQ, SNDK1_US_EQ) while mapping symbol against companies_96.json (RHM.DE, HY9H.F, SNDK). Legacy portfolio files are also auto-matched in the browser by matchPortfolioCompany().", "Links every Trading 212 holding to its DailyBarScan setups, OrbScan, CandleScan, News/8-Ks, SEC financials, and alerts."],
         ["market_data.py (market_data.json)", "Runs after sync_t212.py using ALPACA_API_KEY, ALPACA_API_SECRET, ALPACA_DATA_URL (must be https://data.alpaca.markets/v2), and TWELVE_DATA_API_KEY. Saves counts_by_source, invalid_alpaca_symbols, errors, and quotes into data/market_data.json. pipeline.py reuses a fresh (<180s) market_data.json instead of double-querying providers in the same minute.", "Provides dedicated US quote coverage, cross-checking, and diagnostics so provider limits or bad symbols never fail silently."],
         ["Alpaca IEX Batching & Recovery", "Queries /v2/stocks/snapshots?feed=iex in batches of 50 (free Basic tier; feed=sip returns 403). Normalizes US share-class symbols (BRK-B ↔ BRK.B) while skipping Yahoo non-US suffixes (.DE, .PA, .MC, .F, .L, .AS, .SW, .IL, .MI, .TO, .HK, .BR, .OL, .ST, .SR, .T, .KS, .NS, .JK, .AX, etc.). Because Alpaca rejects an entire batch with HTTP 400 if any single ticker is invalid, _fetch_alpaca_snapshot_batch parses and strips offending symbols (or binary-splits the batch) and records them in invalid_alpaca_symbols.", "Pulls US equities cleanly without a single bad/renamed ticker knocking out the whole batch."],
         ["Twelve Data Basic 8 (6 Credits/Run)", "Batches up to --max-twelvedata 6 missing symbols into a single /quote?symbol=... call (1 credit/symbol, safely inside the 8 credits/min and 800/day free cap). Prioritizes plain US/OTC ADRs missing from Alpaca (e.g. KXIAY, SAABY, FINMY, BYDDY, MZDAY) ahead of EU Yahoo-formatted suffixes and malformed aliases. Handles per-symbol errors and HTTP/JSON 429 cleanly.", "Fills OTC ADRs and US tickers not on IEX without wasting credits on Yahoo suffixes or triggering 429 rate limits."],
-        ["Where Yahoo Finance Is Used", "Primary source for 3mo/1d daily scanner bars (watchlist.json), 60d/5m intraday ORB/Time Machine/Candle charts (phase23_data.json, candle.json), European equity quotes, and RSS headlines (state/news.json). Acts as the catalog quote source in prices.json alongside Alpaca IEX / Twelve Data enrichment and fallback (and Phase 2/3 & alerts fall back to Alpaca/Twelve Data if Yahoo misses a quote).", "Combines free deep history, EU coverage, and news from Yahoo with faster US quote verification and fallback from Alpaca IEX & Twelve Data."],
+        ["Where Yahoo Finance Is Used", "Primary source for 3mo/1d daily bar history (DailyBarScan / watchlist.json), 60d/5m intraday charts (paired with Alpaca IEX for 200d OrbScan / Time Machine / CandleScan), European equity quotes, and RSS headlines (state/news.json). Acts as the catalog quote source in prices.json alongside Alpaca IEX / Twelve Data enrichment and fallback (and OrbScan & alerts fall back to Alpaca/Twelve Data if Yahoo misses a quote).", "Combines free deep history, EU coverage, and news from Yahoo with faster US quote verification and fallback from Alpaca IEX & Twelve Data."],
         ["My Portfolio Tab & Drawer", "Shows Total Value, Available Cash, Unrealized P&L, provider coverage badges (Alpaca IEX / Twelve Data / Yahoo / Alerts), filter dropdown (In Profit, In Loss, Scanner/ORB, Has News, Has SEC), and a unified holdings table. Clicking any row opens a dossier drawer comparing T212 vs Yahoo vs Alpaca/Twelve Data quotes alongside active alerts, ORB/Time Machine, Candle card, 7d News/8-Ks, and SEC quarters.", "Gives a single-screen command center for everything you actually own across every pipeline."],
         ["GitHub Secrets Checklist", "T212_API_KEY, T212_API_SECRET, optional T212_ENV (live|demo); ALPACA_API_KEY, ALPACA_API_SECRET, ALPACA_DATA_URL (plain https://data.alpaca.markets/v2), ALPACA_BASE_URL (plain https://paper-api.alpaca.markets); TWELVE_DATA_API_KEY; SMTP_USER, SMTP_TO, SMTP_PASSWORD; SEC_USER_AGENT. Store plain strings only (no Markdown brackets).", "The workflow logs set/EMPTY (and custom/default for URLs) without ever printing secret values."],
       ],
@@ -1656,15 +1666,16 @@ function renderGuide() {
     <div class="guide-layout">
       <aside class="guide-toc">
         <h3>Manual Sections</h3>
+        <a href="#g-scans">Scan Names Glossary</a>
         <a href="#g-pipeline">12-Skill Pipeline</a>
         <a href="#g-quotes">A. Quotes &amp; Clock</a>
-        <a href="#g-scanner">B. Scanner &amp; Technicals</a>
+        <a href="#g-scanner">B. DailyBarScan &amp; Technicals</a>
         <a href="#g-news">C. News &amp; SEC 8-Ks</a>
         <a href="#g-analyst">D. SEC Financials</a>
         <a href="#g-pelosi">E. Congress PTRs</a>
         <a href="#g-exec">F. Execution &amp; Risk</a>
-        <a href="#g-phase23">G. Phase 2/3 &amp; Automation</a>
-        <a href="#g-candle">H. Candle Quality Gate</a>
+        <a href="#g-phase23">G. OrbScan &amp; Automation</a>
+        <a href="#g-candle">H. CandleScan (Bar Quality)</a>
         <a href="#g-portfolio">I. Portfolio &amp; Market Data</a>
         <a href="#g-playbook">Daily Trading Playbook</a>
       </aside>
@@ -1683,8 +1694,8 @@ function renderGuide() {
             <li><strong>Filter Technical Setups:</strong> Use the <em>Filter</em> dropdown (<code>Scanner Hits</code>, <code>20D Breakout</code>, or <code>Moving &gt;= 3%</code>) to narrow the watchlist down to active charts.</li>
             <li><strong>Screen Out Traps (News &amp; 8-Ks):</strong> Click a stock to open its drawer. Check for <code>! IMPORTANT 8-K</code>, upcoming <code>earnings</code>, <code>capital</code> offerings, or <code>regulatory</code> risk. Never trust a chart blind to news.</li>
             <li><strong>Check Fundamental Health:</strong> Review <code>TTM Revenue</code>, <code>Rev YoY %</code>, and margins in <em>SEC Financials</em>. Avoid holding day trades overnight into an earnings report.</li>
-            <li><strong>Review Automated Phase 2/3 &amp; Time Machine Tab:</strong> After <code>09:50 ET</code>, open the <em>Phase 2/3 &amp; Time Machine</em> tab (or check your Gmail trigger alerts). Sort/filter by <code>Triggered</code> or <code>TM +EV</code> and click a row to inspect the SVG Fan Chart, <code>Avg R</code>, Verdict, and 60-day historical ORB trades.</li>
-            <li><strong>Confirm Candle Quality Gate:</strong> Open the <em>Candle Quality</em> tab (or inspect the Candle Quality card inside a ticker's drawer right above the Time Machine Fan Chart). Prefer <code>PASS</code> bars (strong green body &ge;0.50, low upper wick &le;0.30, close &ge;0.70, &ge;1.20x OR vol), treat <code>WARN</code> bars cautiously (smaller size), and skip <code>FAIL</code> seller-rejection spikes.</li>
+            <li><strong>Review Automated OrbScan &amp; Time Machine:</strong> After <code>09:50 ET</code>, open <em>OrbScan &amp; Time Machine</em> (or check your Gmail trigger alerts). Filter by <code>Triggered</code> or <code>TM +EV</code> and click a row to inspect the SVG Fan Chart, <code>Avg R</code>, Verdict, and 200-day historical ORB trades.</li>
+            <li><strong>Confirm with CandleScan:</strong> Open <em>CandleScan (Bar Quality)</em> (or inspect the CandleScan card inside a ticker's drawer right above the Time Machine Fan Chart). Prefer <code>PASS</code> bars (strong green body &ge;0.50, low upper wick &le;0.30, close &ge;0.70, &ge;1.20x OR vol), treat <code>WARN</code> bars cautiously (smaller size), and skip <code>FAIL</code> seller-rejection spikes.</li>
             <li><strong>Size Risk &amp; Execute Carefully:</strong> For top +EV &amp; clean-candle setups, run <code>/trader-budget</code> (whole shares capped by max dollar loss) and <code>/trader-risk</code> (PASS/BLOCK). Only execute via <code>/trader-broker</code> in paper mode after reviewing the ticket, and let <code>/trader-alerts</code> watch stop, target, and <code>15:55 ET</code> flat-by.</li>
           </ol>
         </div>
@@ -1771,7 +1782,7 @@ function openDrawer(idx, fromHistory = false) {
       <div class="stat-box"><div class="k">10D Run</div><div class="v">${sc.run_pct != null ? fmtPct(sc.run_pct) : "--"}</div></div>
     </div>
 
-    <div class="section-title">30-Day Close Trend &amp; Scanner Setups</div>
+    <div class="section-title">30-Day Close Trend &amp; DailyBarScan Setups</div>
     <div class="stat-box" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
       <div>${sparkSVG(sc.sparkline, 280, 64)}</div>
       <div>${renderSetupBadges(sc.setups)}</div>
@@ -1787,8 +1798,8 @@ function openDrawer(idx, fromHistory = false) {
       const mc = p23Item?.timemachine?.mc;
       const hist = p23Item?.timemachine?.history || p23Item?.history;
       return `
-        ${candleItem ? `<div class="section-title">Candle Quality Gate (candle.py)</div>${renderCandleVisualCard(candleItem)}` : ""}
-        ${p23Item ? `<div class="section-title">Phase 2/3 ORB &amp; Time Machine (${esc(p23Item.date || "--")})</div>
+        ${candleItem ? `<div class="section-title">CandleScan — Trigger Bar Audit (candle.py)</div>${renderCandleVisualCard(candleItem)}` : ""}
+        ${p23Item ? `<div class="section-title">OrbScan &amp; Time Machine (${esc(p23Item.date || "--")})</div>
         <div class="stat-box">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
             <span>Status: <strong>${esc(p23Item.entry_status.toUpperCase())}</strong> ${p23Item.trigger?.time ? `@ ${esc(p23Item.trigger.time)}` : ""}</span>
@@ -1796,7 +1807,7 @@ function openDrawer(idx, fromHistory = false) {
           </div>
           ${p ? `<div class="muted" style="font-size:12px;font-family:var(--mono)">Entry $${Number(p.entry).toFixed(2)} · Stop $${Number(p.stop).toFixed(2)} · Target $${Number(p.target).toFixed(2)} (${p.projected ? "projected" : "live 2R"})</div>` : ""}
           ${mc ? `<div style="margin-top:6px;font-size:12px">10k MC: <span class="pos">${(mc.p_target * 100).toFixed(1)}% target</span> vs <span class="neg">${(mc.p_stop * 100).toFixed(1)}% stop</span> · Avg R <strong>${mc.avg_R >= 0 ? "+" : ""}${mc.avg_R.toFixed(3)}</strong></div>` : ""}
-          ${hist?.triggered ? `<div class="muted" style="margin-top:4px;font-size:12px">60d ORB History: ${hist.target}/${hist.triggered} target, ${hist.stop} stop (avg ${hist.avg_R >= 0 ? "+" : ""}${hist.avg_R.toFixed(3)}R)</div>` : ""}
+          ${hist?.triggered ? `<div class="muted" style="margin-top:4px;font-size:12px">200d ORB History: ${hist.target}/${hist.triggered} target, ${hist.stop} stop (avg ${hist.avg_R >= 0 ? "+" : ""}${hist.avg_R.toFixed(3)}R)</div>` : ""}
         </div>` : ""}
       `;
     })()}
@@ -1874,8 +1885,8 @@ function renderPhase23() {
   const p23 = DATA.phase23;
   if (!p23 || !p23.items) {
     return `<div class="panel" style="padding:24px">
-      <h3>Phase 2/3 &amp; Time Machine not generated yet</h3>
-      <p class="muted">Run <code>python3 dashboard/pipeline.py phase23</code> during US market hours (09:50–15:30 ET) or let the automated cron job populate today's ORB setups and 10,000-replay Time Machine simulations.</p>
+      <h3>OrbScan &amp; Time Machine not generated yet</h3>
+      <p class="muted">Run <code>python3 Day-Trader_Dashboard/pipeline/pipeline.py orb-scan</code> during US market hours (09:50–15:30 ET) or let your cron job populate today's ORB setups and 10,000-replay Time Machine simulations.</p>
     </div>`;
   }
   const c = p23.counts || {};
@@ -1976,9 +1987,9 @@ function renderPhase23() {
 
   return `
     <div class="disclaimer" style="margin-top:0;margin-bottom:14px">
-      <strong>Phase 2/3 &amp; Time Machine (${esc(p23.ny_time || p23.date)}):</strong>
-      ${c.us_candidates ?? 0} US scanner hits evaluated (15m ORB, <code>or-mid</code> stop, <code>2R</code> target, 10,000 Monte Carlo paths + 60-day history).
-      <strong>${c.triggered ?? 0}</strong> triggered, <strong>${c.timemachine_ready ?? 0}</strong> Time Machine simulations, <strong>${c.history_ready ?? 0}</strong> 60d historical backtests. Click any row for fan chart &amp; trade history.
+      <strong>OrbScan &amp; Time Machine (${esc(p23.ny_time || p23.date)}):</strong>
+      ${c.us_candidates ?? 0} US <strong>DailyBarScan</strong> hits evaluated (15m ORB, <code>or-mid</code> stop, <code>2R</code> target, 10,000 Monte Carlo paths + 200-day history).
+      <strong>${c.triggered ?? 0}</strong> triggered, <strong>${c.timemachine_ready ?? 0}</strong> Time Machine simulations, <strong>${c.history_ready ?? 0}</strong> 200d historical backtests. Click any row for fan chart &amp; trade history.
     </div>
     <div class="toolbar">
       <label class="filter-group">
@@ -2000,7 +2011,7 @@ function renderPhase23() {
               <th class="num">TM Tgt / Stp</th>
               <th class="num">TM Avg R</th>
               <th>Time Machine Verdict</th>
-              <th class="num">60d ORB Hist</th>
+              <th class="num">200d ORB Hist</th>
             </tr>
           </thead>
           <tbody>${rows || `<tr><td colspan="9" class="muted" style="text-align:center;padding:24px;">No items match filter.</td></tr>`}</tbody>
@@ -2008,10 +2019,10 @@ function renderPhase23() {
       </div>
     </div>
     ${skipped.length ? `<details class="collapsible-panel">
-      <summary>Non-US Scanner Hits Excluded from NYSE Intraday (${skipped.length})</summary>
+      <summary>Non-US DailyBarScan Hits Excluded from NYSE Intraday (${skipped.length})</summary>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Company</th><th>Exchange</th><th>Phase 1 Setups</th><th>Reason</th></tr></thead>
+          <thead><tr><th>Company</th><th>Exchange</th><th>DailyBarScan Setups</th><th>Reason</th></tr></thead>
           <tbody>${skipRows}</tbody>
         </table>
       </div>
@@ -2113,7 +2124,7 @@ function openPhase23Drawer(sym, fromHistory = false) {
 
     ${(() => {
       const candleItem = findCandleResult(it.symbol);
-      return candleItem ? `<div class="section-title">Candle Quality Gate (candle.py)</div>${renderCandleVisualCard(candleItem)}` : "";
+      return candleItem ? `<div class="section-title">CandleScan — Trigger Bar Audit (candle.py)</div>${renderCandleVisualCard(candleItem)}` : "";
     })()}
 
     ${mcHtml}

@@ -1,9 +1,9 @@
 name: Day Trader Automation
 
 on:
-  schedule:
-    # Every ~10 min Mon-Fri 12:00-22:59 UTC (covers 08:45-16:15 ET in both EST and EDT)
-    - cron: "*/10 12-22 * * 1-5"
+  # Scheduled auto-runs disabled — pipeline is run by external cron jobs.
+  # schedule:
+  #   - cron: "*/10 12-22 * * 1-5"
   workflow_dispatch:
     inputs:
       command:
@@ -13,16 +13,16 @@ on:
         type: choice
         options:
           - cron-tick
-          - phase1
-          - phase23
+          - daily-scan
+          - orb-scan
           - alerts-only
       force:
-        description: "Force Phase 2/3 even when market is closed (phase23 only)"
+        description: "Force OrbScan even when market is closed (orb-scan only)"
         required: false
         default: false
         type: boolean
       refresh_sec:
-        description: "Force refresh SEC XBRL financials (phase1 only)"
+        description: "Force refresh SEC XBRL financials (daily-scan only)"
         required: false
         default: false
         type: boolean
@@ -100,11 +100,15 @@ jobs:
             if [ "${{ inputs.send_email }}" != "true" ]; then
               ARGS+=("--no-email")
             fi
-            if [ "$CMD" = "phase23" ] && [ "${{ inputs.force }}" = "true" ]; then
-              ARGS+=("--force")
+            if [ "$CMD" = "orb-scan" ] || [ "$CMD" = "phase23" ]; then
+              if [ "${{ inputs.force }}" = "true" ]; then
+                ARGS+=("--force")
+              fi
             fi
-            if [ "$CMD" = "phase1" ] && [ "${{ inputs.refresh_sec }}" = "true" ]; then
-              ARGS+=("--refresh-sec")
+            if [ "$CMD" = "daily-scan" ] || [ "$CMD" = "phase1" ]; then
+              if [ "${{ inputs.refresh_sec }}" = "true" ]; then
+                ARGS+=("--refresh-sec")
+              fi
             fi
           fi
 
