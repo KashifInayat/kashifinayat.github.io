@@ -1,11 +1,11 @@
 {
   "created_by": "trader-scanner",
-  "created_at": "2026-12-29T13:45:17Z",
+  "created_at": "2026-12-29T19:35:19Z",
   "mode": "daily",
   "as_of": "2026-12-28 close",
   "universe": 5906,
-  "scanned": 71,
-  "failed": 25,
+  "scanned": 184,
+  "failed": 1,
   "source": "yahoo",
   "filters": {
     "min_price": 0.0,
@@ -23,21 +23,61 @@
       "rsi": 61.3,
       "ma20": 144.39,
       "high20": 155.15,
-      "volume": 59243963,
-      "dollar_volume": 9151414964.6
+      "volume": 57941722,
+      "dollar_volume": 8950257797.3
     },
     {
-      "symbol": "META",
+      "symbol": "3382.T",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 2274.5,
+      "close_date": "2026-12-27",
+      "rsi": 63.2,
+      "ma20": 2215.88,
+      "high20": 2265.0,
+      "volume": 3871600,
+      "dollar_volume": 8805954200.0
+    },
+    {
+      "symbol": "SUNPHARMA.NS",
       "setups": [
         "bull_flag"
       ],
-      "price": 729.11,
-      "close_date": "2026-12-28",
-      "rsi": 65.5,
-      "ma20": 677.09,
-      "high20": 736.89,
-      "volume": 8686036,
-      "dollar_volume": 6333075708.0
+      "price": 2149.0,
+      "close_date": "2026-12-27",
+      "rsi": 70.9,
+      "ma20": 2013.8,
+      "high20": 2170.8,
+      "volume": 2863671,
+      "dollar_volume": 6154028979.0
+    },
+    {
+      "symbol": "VOD.L",
+      "setups": [
+        "breakout_20d",
+        "bull_flag"
+      ],
+      "price": 127.05,
+      "close_date": "2026-12-24",
+      "rsi": 75.9,
+      "ma20": 115.08,
+      "high20": 126.7,
+      "volume": 41456056,
+      "dollar_volume": 5266991914.8
+    },
+    {
+      "symbol": "BA.L",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 2163.0,
+      "close_date": "2026-12-24",
+      "rsi": 64.9,
+      "ma20": 2074.7,
+      "high20": 2159.0,
+      "volume": 2040250,
+      "dollar_volume": 4413060750.0
     },
     {
       "symbol": "AVGO",
@@ -50,8 +90,21 @@
       "rsi": 67.7,
       "ma20": 355.48,
       "high20": 399.79,
-      "volume": 15261755,
-      "dollar_volume": 6167580430.6
+      "volume": 8010995,
+      "dollar_volume": 3237403299.4
+    },
+    {
+      "symbol": "META",
+      "setups": [
+        "bull_flag"
+      ],
+      "price": 729.11,
+      "close_date": "2026-12-28",
+      "rsi": 65.5,
+      "ma20": 677.09,
+      "high20": 736.89,
+      "volume": 3455019,
+      "dollar_volume": 2519088903.1
     },
     {
       "symbol": "INTC",
@@ -63,21 +116,8 @@
       "rsi": 48.3,
       "ma20": 57.2,
       "high20": 63.06,
-      "volume": 70384115,
-      "dollar_volume": 4113247680.6
-    },
-    {
-      "symbol": "CSCO",
-      "setups": [
-        "bull_flag"
-      ],
-      "price": 132.2,
-      "close_date": "2026-12-28",
-      "rsi": 74.2,
-      "ma20": 118.7,
-      "high20": 133.23,
-      "volume": 21043686,
-      "dollar_volume": 2781975289.2
+      "volume": 34623366,
+      "dollar_volume": 2023389509.0
     },
     {
       "symbol": "PLTR",
@@ -89,21 +129,8 @@
       "rsi": 67.3,
       "ma20": 188.75,
       "high20": 208.16,
-      "volume": 11763182,
-      "dollar_volume": 2432861301.2
-    },
-    {
-      "symbol": "BRK.B",
-      "setups": [
-        "breakout_20d"
-      ],
-      "price": 589.19,
-      "close_date": "2026-12-28",
-      "rsi": 65.3,
-      "ma20": 573.53,
-      "high20": 587.84,
-      "volume": 3211049,
-      "dollar_volume": 1891917960.3
+      "volume": 7509325,
+      "dollar_volume": 1553078596.5
     },
     {
       "symbol": "ORCL",
@@ -115,8 +142,8 @@
       "rsi": 55.3,
       "ma20": 108.59,
       "high20": 120.98,
-      "volume": 15461955,
-      "dollar_volume": 1820026723.0
+      "volume": 9793684,
+      "dollar_volume": 1152814543.6
     },
     {
       "symbol": "STX",
@@ -128,8 +155,21 @@
       "rsi": 55.3,
       "ma20": 564.87,
       "high20": 630.78,
-      "volume": 2783004,
-      "dollar_volume": 1687919756.0
+      "volume": 1869535,
+      "dollar_volume": 1133891672.8
+    },
+    {
+      "symbol": "CSCO",
+      "setups": [
+        "bull_flag"
+      ],
+      "price": 132.2,
+      "close_date": "2026-12-28",
+      "rsi": 74.2,
+      "ma20": 118.7,
+      "high20": 133.23,
+      "volume": 8006373,
+      "dollar_volume": 1058442510.6
     },
     {
       "symbol": "WDC",
@@ -141,8 +181,47 @@
       "rsi": 56.6,
       "ma20": 333.04,
       "high20": 380.03,
-      "volume": 4304127,
-      "dollar_volume": 1542900405.7
+      "volume": 2557190,
+      "dollar_volume": 916675899.3
+    },
+    {
+      "symbol": "BRK.B",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 589.19,
+      "close_date": "2026-12-28",
+      "rsi": 65.3,
+      "ma20": 573.53,
+      "high20": 587.84,
+      "volume": 1044001,
+      "dollar_volume": 615114949.2
+    },
+    {
+      "symbol": "9618.HK",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 108.0,
+      "close_date": "2026-12-27",
+      "rsi": 59.7,
+      "ma20": 104.12,
+      "high20": 107.5,
+      "volume": 4904473,
+      "dollar_volume": 529683084.0
+    },
+    {
+      "symbol": "UNH",
+      "setups": [
+        "reclaim_ma20"
+      ],
+      "price": 355.21,
+      "close_date": "2026-12-28",
+      "rsi": 49.8,
+      "ma20": 350.76,
+      "high20": 362.97,
+      "volume": 1464465,
+      "dollar_volume": 520192612.6
     },
     {
       "symbol": "SHOP",
@@ -154,8 +233,34 @@
       "rsi": 64.5,
       "ma20": 158.94,
       "high20": 179.99,
-      "volume": 7279374,
-      "dollar_volume": 1274400006.2
+      "volume": 2749088,
+      "dollar_volume": 481282836.2
+    },
+    {
+      "symbol": "KO",
+      "setups": [
+        "reclaim_ma20"
+      ],
+      "price": 94.86,
+      "close_date": "2026-12-28",
+      "rsi": 52.4,
+      "ma20": 94.43,
+      "high20": 97.4,
+      "volume": 4670263,
+      "dollar_volume": 443021148.2
+    },
+    {
+      "symbol": "MCD",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 287.81,
+      "close_date": "2026-12-28",
+      "rsi": 63.1,
+      "ma20": 282.4,
+      "high20": 287.52,
+      "volume": 962113,
+      "dollar_volume": 276905742.5
     },
     {
       "symbol": "MCHP",
@@ -167,8 +272,125 @@
       "rsi": 58.8,
       "ma20": 62.42,
       "high20": 67.3,
-      "volume": 8312925,
-      "dollar_volume": 565611417.0
+      "volume": 3011550,
+      "dollar_volume": 204905862.0
+    },
+    {
+      "symbol": "UCG.MI",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 81.94,
+      "close_date": "2026-12-28",
+      "rsi": 59.3,
+      "ma20": 78.76,
+      "high20": 81.77,
+      "volume": 2486209,
+      "dollar_volume": 203719965.5
+    },
+    {
+      "symbol": "UNP",
+      "setups": [
+        "reclaim_ma20"
+      ],
+      "price": 292.92,
+      "close_date": "2026-12-28",
+      "rsi": 54.2,
+      "ma20": 290.32,
+      "high20": 303.54,
+      "volume": 625102,
+      "dollar_volume": 183104877.8
+    },
+    {
+      "symbol": "MQG.AX",
+      "setups": [
+        "reclaim_ma20"
+      ],
+      "price": 236.36,
+      "close_date": "2026-12-28",
+      "rsi": 53.6,
+      "ma20": 234.19,
+      "high20": 244.75,
+      "volume": 670865,
+      "dollar_volume": 158565651.4
+    },
+    {
+      "symbol": "RHM.DE",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 850.6,
+      "close_date": "2026-12-28",
+      "rsi": 58.8,
+      "ma20": 794.13,
+      "high20": 834.3,
+      "volume": 161715,
+      "dollar_volume": 137554779.0
+    },
+    {
+      "symbol": "ENB.TO",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 70.61,
+      "close_date": "2026-12-24",
+      "rsi": 65.5,
+      "ma20": 68.47,
+      "high20": 70.33,
+      "volume": 1722042,
+      "dollar_volume": 121593385.6
+    },
+    {
+      "symbol": "SHELL.AS",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 46.1,
+      "close_date": "2026-12-28",
+      "rsi": 60.9,
+      "ma20": 44.64,
+      "high20": 45.88,
+      "volume": 2612667,
+      "dollar_volume": 120443948.7
+    },
+    {
+      "symbol": "ENEL.MI",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 10.12,
+      "close_date": "2026-12-28",
+      "rsi": 64.2,
+      "ma20": 9.92,
+      "high20": 10.08,
+      "volume": 10148538,
+      "dollar_volume": 102662610.4
+    },
+    {
+      "symbol": "DTE.DE",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 29.24,
+      "close_date": "2026-12-28",
+      "rsi": 74.0,
+      "ma20": 27.56,
+      "high20": 29.17,
+      "volume": 3090206,
+      "dollar_volume": 90357623.4
+    },
+    {
+      "symbol": "ZURN.SW",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 699.6,
+      "close_date": "2026-12-28",
+      "rsi": 75.0,
+      "ma20": 666.58,
+      "high20": 694.6,
+      "volume": 127647,
+      "dollar_volume": 89301841.2
     },
     {
       "symbol": "DPZ",
@@ -180,8 +402,21 @@
       "rsi": 70.9,
       "ma20": 363.91,
       "high20": 378.61,
-      "volume": 456363,
-      "dollar_volume": 173600485.2
+      "volume": 226348,
+      "dollar_volume": 86102779.2
+    },
+    {
+      "symbol": "MUV2.DE",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 599.8,
+      "close_date": "2026-12-28",
+      "rsi": 65.3,
+      "ma20": 581.55,
+      "high20": 595.8,
+      "volume": 143231,
+      "dollar_volume": 85909953.8
     },
     {
       "symbol": "CPNG",
@@ -193,8 +428,125 @@
       "rsi": 66.4,
       "ma20": 17.39,
       "high20": 18.46,
-      "volume": 5492526,
-      "dollar_volume": 100568151.1
+      "volume": 4282927,
+      "dollar_volume": 78420393.4
+    },
+    {
+      "symbol": "CS.PA",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 48.9,
+      "close_date": "2026-12-28",
+      "rsi": 70.2,
+      "ma20": 46.99,
+      "high20": 48.73,
+      "volume": 1423292,
+      "dollar_volume": 69598978.8
+    },
+    {
+      "symbol": "ITX.MC",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 59.82,
+      "close_date": "2026-12-28",
+      "rsi": 59.4,
+      "ma20": 58.96,
+      "high20": 59.8,
+      "volume": 1041552,
+      "dollar_volume": 62305640.6
+    },
+    {
+      "symbol": "HO.PA",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 286.2,
+      "close_date": "2026-12-28",
+      "rsi": 77.7,
+      "ma20": 266.41,
+      "high20": 283.2,
+      "volume": 155555,
+      "dollar_volume": 44519841.0
+    },
+    {
+      "symbol": "ORA.PA",
+      "setups": [
+        "bull_flag"
+      ],
+      "price": 17.21,
+      "close_date": "2026-12-28",
+      "rsi": 78.5,
+      "ma20": 16.09,
+      "high20": 17.25,
+      "volume": 2350542,
+      "dollar_volume": 40452827.8
+    },
+    {
+      "symbol": "IDR.MC",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 71.6,
+      "close_date": "2026-12-28",
+      "rsi": 72.0,
+      "ma20": 66.8,
+      "high20": 71.28,
+      "volume": 350209,
+      "dollar_volume": 25074964.4
+    },
+    {
+      "symbol": "DSY.PA",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 23.65,
+      "close_date": "2026-12-28",
+      "rsi": 54.7,
+      "ma20": 23.15,
+      "high20": 23.64,
+      "volume": 844017,
+      "dollar_volume": 19961002.0
+    },
+    {
+      "symbol": "R3NK.DE",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 40.08,
+      "close_date": "2026-12-28",
+      "rsi": 66.6,
+      "ma20": 36.67,
+      "high20": 38.81,
+      "volume": 444329,
+      "dollar_volume": 17808706.3
+    },
+    {
+      "symbol": "RRU.DE",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 17.99,
+      "close_date": "2026-12-28",
+      "rsi": 68.8,
+      "ma20": 16.84,
+      "high20": 17.88,
+      "volume": 57683,
+      "dollar_volume": 1037717.2
+    },
+    {
+      "symbol": "2FE.DE",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 387.75,
+      "close_date": "2026-12-28",
+      "rsi": 61.4,
+      "ma20": 374.12,
+      "high20": 384.95,
+      "volume": 484,
+      "dollar_volume": 187671.0
     },
     {
       "symbol": "FINMY",
@@ -206,9 +558,35 @@
       "rsi": 75.6,
       "ma20": 30.68,
       "high20": 33.05,
-      "volume": 1285,
-      "dollar_volume": 42713.4
+      "volume": 3373,
+      "dollar_volume": 112118.5
+    },
+    {
+      "symbol": "SDV1.DE",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 70.0,
+      "close_date": "2026-12-28",
+      "rsi": 82.8,
+      "ma20": 61.82,
+      "high20": 67.5,
+      "volume": 559,
+      "dollar_volume": 39130.0
+    },
+    {
+      "symbol": "373220.KS",
+      "setups": [
+        "bull_flag"
+      ],
+      "price": 342000.0,
+      "close_date": "2026-12-27",
+      "rsi": 52.2,
+      "ma20": 336175.0,
+      "high20": 359500.0,
+      "volume": 0,
+      "dollar_volume": 0.0
     }
   ],
-  "requested": 96
+  "requested": 185
 }
