@@ -1,6 +1,6 @@
 {
   "created_by": "trader-candle",
-  "created_at": "2026-12-29T20:15:20Z",
+  "created_at": "2026-12-29T21:15:17Z",
   "results": [
     {
       "verdict": "WARN",
@@ -9,26 +9,26 @@
         "start": "09:55",
         "close_time": "10:00",
         "slot": 5,
-        "o": 292.7200012207031,
+        "o": 292.7099914550781,
         "h": 293.2130126953125,
-        "l": 292.7200012207031,
+        "l": 292.7099914550781,
         "c": 293.1099853515625,
-        "v": 8950.0
+        "v": 8982.0
       },
       "opening_range": {
         "high": 293.0,
         "low": 291.86,
-        "avg_volume": 14872,
+        "avg_volume": 14888,
         "minutes": 15
       },
       "metrics": {
-        "body_ratio": 0.791,
-        "upper_wick_ratio": 0.209,
+        "body_ratio": 0.795,
+        "upper_wick_ratio": 0.205,
         "lower_wick_ratio": 0.0,
-        "close_pos": 0.791,
-        "atr14": 0.4736,
-        "range_atr": 1.041,
-        "vol_mult_or": 0.602
+        "close_pos": 0.795,
+        "atr14": 0.4729,
+        "range_atr": 1.064,
+        "vol_mult_or": 0.603
       },
       "reasons": [],
       "warnings": [
@@ -38,38 +38,36 @@
       "date": "2026-12-29"
     },
     {
-      "verdict": "FAIL",
+      "verdict": "WARN",
       "bar": {
         "date": "2026-12-29",
         "start": "10:25",
         "close_time": "10:30",
         "slot": 11,
-        "o": 208.98590087890625,
+        "o": 208.85000610351562,
         "h": 209.5,
         "l": 208.82000732421875,
         "c": 209.32000732421875,
-        "v": 220002.0
+        "v": 219699.0
       },
       "opening_range": {
         "high": 209.1,
         "low": 206.84,
-        "avg_volume": 382348,
+        "avg_volume": 382352,
         "minutes": 15
       },
       "metrics": {
-        "body_ratio": 0.491,
+        "body_ratio": 0.691,
         "upper_wick_ratio": 0.265,
-        "lower_wick_ratio": 0.244,
+        "lower_wick_ratio": 0.044,
         "close_pos": 0.735,
         "atr14": 0.8457,
         "range_atr": 0.804,
         "vol_mult_or": 0.575
       },
-      "reasons": [
-        "body_ratio 0.49 < 0.50"
-      ],
+      "reasons": [],
       "warnings": [
-        "light volume 0.58x < 1.20x OR avg"
+        "light volume 0.57x < 1.20x OR avg"
       ],
       "symbol": "PLTR",
       "date": "2026-12-29"
@@ -90,7 +88,7 @@
       "opening_range": {
         "high": 288.33,
         "low": 286.9,
-        "avg_volume": 36993,
+        "avg_volume": 36990,
         "minutes": 15
       },
       "metrics": {
@@ -127,7 +125,7 @@
       "opening_range": {
         "high": 176.4,
         "low": 173.12,
-        "avg_volume": 121094,
+        "avg_volume": 121111,
         "minutes": 15
       },
       "metrics": {
@@ -199,7 +197,7 @@
       "opening_range": {
         "high": 133.85,
         "low": 131.81,
-        "avg_volume": 277645,
+        "avg_volume": 277620,
         "minutes": 15
       },
       "metrics": {
@@ -233,12 +231,12 @@
         "h": 94.7699966430664,
         "l": 94.73500061035156,
         "c": 94.7699966430664,
-        "v": 35513.0
+        "v": 35534.0
       },
       "opening_range": {
         "high": 94.76,
         "low": 94.22,
-        "avg_volume": 305775,
+        "avg_volume": 208143,
         "minutes": 15
       },
       "metrics": {
@@ -248,11 +246,11 @@
         "close_pos": 1.0,
         "atr14": 0.0407,
         "range_atr": 0.86,
-        "vol_mult_or": 0.116
+        "vol_mult_or": 0.171
       },
       "reasons": [],
       "warnings": [
-        "light volume 0.12x < 1.20x OR avg"
+        "light volume 0.17x < 1.20x OR avg"
       ],
       "symbol": "KO",
       "date": "2026-12-29"
@@ -268,12 +266,12 @@
         "h": 154.74740600585938,
         "l": 154.25,
         "c": 154.72000122070312,
-        "v": 1016137.0
+        "v": 1016194.0
       },
       "opening_range": {
         "high": 154.65,
         "low": 152.91,
-        "avg_volume": 2132629,
+        "avg_volume": 2132621,
         "minutes": 15
       },
       "metrics": {
@@ -283,7 +281,7 @@
         "close_pos": 0.945,
         "atr14": 0.617,
         "range_atr": 0.806,
-        "vol_mult_or": 0.476
+        "vol_mult_or": 0.477
       },
       "reasons": [],
       "warnings": [
@@ -308,7 +306,7 @@
       "opening_range": {
         "high": 727.42,
         "low": 722.96,
-        "avg_volume": 212402,
+        "avg_volume": 212405,
         "minutes": 15
       },
       "metrics": {
@@ -342,12 +340,12 @@
         "h": 590.77001953125,
         "l": 590.4600219726562,
         "c": 590.75,
-        "v": 13997.0
+        "v": 13984.0
       },
       "opening_range": {
         "high": 590.61,
         "low": 589.1,
-        "avg_volume": 52283,
+        "avg_volume": 52280,
         "minutes": 15
       },
       "metrics": {
@@ -357,7 +355,7 @@
         "close_pos": 0.935,
         "atr14": 0.2843,
         "range_atr": 1.09,
-        "vol_mult_or": 0.268
+        "vol_mult_or": 0.267
       },
       "reasons": [],
       "warnings": [

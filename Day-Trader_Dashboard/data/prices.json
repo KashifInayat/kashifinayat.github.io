@@ -1,79 +1,79 @@
 {
-  "as_of": "2026-12-29T20:45:20Z",
+  "as_of": "2026-12-29T21:15:17Z",
   "source": "yahoo",
   "note": "Delayed quotes for alerts and sizing checks. Your broker's price is the one that fills. detail.fetched is when each price was read.",
   "prices": {
-    "SPCX": 154.673,
-    "META": 721.56,
-    "PLTR": 208.33,
-    "CSCO": 135.24,
-    "SHOP": 176.55,
-    "MCD": 289.7,
-    "MCHP": 67.105,
-    "UNP": 293.15,
-    "BRK.B": 590.705,
-    "KO": 94.685
+    "SPCX": 154.5,
+    "META": 722.07,
+    "PLTR": 208.53,
+    "CSCO": 134.95,
+    "SHOP": 177.28,
+    "MCD": 290.14,
+    "MCHP": 67.37,
+    "UNP": 293.47,
+    "BRK.B": 590.88,
+    "KO": 94.7
   },
   "detail": {
     "SPCX": {
       "prev_close": 154.47,
-      "time": "2026-12-29T20:45:18Z",
+      "time": "2026-12-29T21:15:17Z",
       "source": "yahoo",
-      "fetched": "2026-12-29T20:45:20Z"
+      "fetched": "2026-12-29T21:15:17Z"
     },
     "META": {
       "prev_close": 729.11,
-      "time": "2026-12-29T20:45:17Z",
+      "time": "2026-12-29T21:15:17Z",
       "source": "yahoo",
-      "fetched": "2026-12-29T20:45:20Z"
+      "fetched": "2026-12-29T21:15:17Z"
     },
     "PLTR": {
       "prev_close": 206.82,
-      "time": "2026-12-29T20:45:17Z",
+      "time": "2026-12-29T21:15:17Z",
       "source": "yahoo",
-      "fetched": "2026-12-29T20:45:20Z"
+      "fetched": "2026-12-29T21:15:17Z"
     },
     "CSCO": {
       "prev_close": 132.2,
-      "time": "2026-12-29T20:45:20Z",
+      "time": "2026-12-29T21:15:17Z",
       "source": "yahoo",
-      "fetched": "2026-12-29T20:45:20Z"
+      "fetched": "2026-12-29T21:15:17Z"
     },
     "SHOP": {
       "prev_close": 175.07,
-      "time": "2026-12-29T20:45:21Z",
+      "time": "2026-12-29T21:15:17Z",
       "source": "yahoo",
-      "fetched": "2026-12-29T20:45:20Z"
+      "fetched": "2026-12-29T21:15:17Z"
     },
     "MCD": {
       "prev_close": 287.81,
-      "time": "2026-12-29T20:45:20Z",
+      "time": "2026-12-29T21:15:17Z",
       "source": "yahoo",
-      "fetched": "2026-12-29T20:45:20Z"
+      "fetched": "2026-12-29T21:15:17Z"
     },
     "MCHP": {
       "prev_close": 68.04,
-      "time": "2026-12-29T20:45:23Z",
+      "time": "2026-12-29T21:15:17Z",
       "source": "yahoo",
-      "fetched": "2026-12-29T20:45:20Z"
+      "fetched": "2026-12-29T21:15:17Z"
     },
     "UNP": {
       "prev_close": 292.92,
-      "time": "2026-12-29T20:45:24Z",
+      "time": "2026-12-29T21:15:17Z",
       "source": "yahoo",
-      "fetched": "2026-12-29T20:45:20Z"
+      "fetched": "2026-12-29T21:15:17Z"
     },
     "BRK.B": {
       "prev_close": 589.19,
-      "time": "2026-12-29T20:45:17Z",
+      "time": "2026-12-29T21:15:17Z",
       "source": "yahoo",
-      "fetched": "2026-12-29T20:45:20Z"
+      "fetched": "2026-12-29T21:15:17Z"
     },
     "KO": {
       "prev_close": 94.86,
-      "time": "2026-12-29T20:45:17Z",
+      "time": "2026-12-29T21:15:17Z",
       "source": "yahoo",
-      "fetched": "2026-12-29T20:45:20Z"
+      "fetched": "2026-12-29T21:15:17Z"
     }
   }
 }
