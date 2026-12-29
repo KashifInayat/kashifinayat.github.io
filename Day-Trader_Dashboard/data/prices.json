@@ -1,51 +1,51 @@
 {
-  "as_of": "2026-12-29T18:15:18Z",
+  "as_of": "2026-12-29T18:30:24Z",
   "source": "yahoo",
   "note": "Delayed quotes for alerts and sizing checks. Your broker's price is the one that fills. detail.fetched is when each price was read.",
   "prices": {
-    "CSCO": 134.79,
-    "SHOP": 175.82,
-    "MCHP": 67.56,
-    "SPCX": 157.0,
-    "META": 724.27,
-    "PLTR": 207.8
+    "CSCO": 134.87,
+    "SHOP": 175.24,
+    "MCHP": 67.36,
+    "SPCX": 156.392,
+    "META": 722.72,
+    "PLTR": 207.94
   },
   "detail": {
     "CSCO": {
       "prev_close": 132.2,
-      "time": "2026-12-29T18:15:18Z",
+      "time": "2026-12-29T18:30:24Z",
       "source": "yahoo",
-      "fetched": "2026-12-29T18:15:18Z"
+      "fetched": "2026-12-29T18:30:24Z"
     },
     "SHOP": {
       "prev_close": 175.07,
-      "time": "2026-12-29T18:15:18Z",
+      "time": "2026-12-29T18:30:24Z",
       "source": "yahoo",
-      "fetched": "2026-12-29T18:15:18Z"
+      "fetched": "2026-12-29T18:30:24Z"
     },
     "MCHP": {
       "prev_close": 68.04,
-      "time": "2026-12-29T18:15:18Z",
+      "time": "2026-12-29T18:30:24Z",
       "source": "yahoo",
-      "fetched": "2026-12-29T18:15:18Z"
+      "fetched": "2026-12-29T18:30:24Z"
     },
     "SPCX": {
       "prev_close": 154.47,
-      "time": "2026-12-29T18:15:18Z",
+      "time": "2026-12-29T18:30:24Z",
       "source": "yahoo",
-      "fetched": "2026-12-29T18:15:18Z"
+      "fetched": "2026-12-29T18:30:24Z"
     },
     "META": {
       "prev_close": 729.11,
-      "time": "2026-12-29T18:15:18Z",
+      "time": "2026-12-29T18:30:24Z",
       "source": "yahoo",
-      "fetched": "2026-12-29T18:15:18Z"
+      "fetched": "2026-12-29T18:30:24Z"
     },
     "PLTR": {
       "prev_close": 206.82,
-      "time": "2026-12-29T18:15:18Z",
+      "time": "2026-12-29T18:30:24Z",
       "source": "yahoo",
-      "fetched": "2026-12-29T18:15:18Z"
+      "fetched": "2026-12-29T18:30:24Z"
     }
   }
 }
