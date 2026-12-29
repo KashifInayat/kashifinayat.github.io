@@ -281,30 +281,19 @@ function renderPortfolio() {
   }).join("");
 
   return `
-    <div class="card" style="margin-bottom:14px">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
-        <div>
-          <h2 style="margin:0 0 6px">My Trading 212 Portfolio <span class="badge b-blue">${esc(pf.source || "trading212")}</span></h2>
-          <div class="muted" style="font-size:12px">
-            Last synced: <code>${esc(pf.updated_at || "--")}</code> · Matched ${matchedCount}/${allRows.length} holdings to full ${DATA?.counts?.total_entries || 185}-company pipelines
-          </div>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          <span class="badge b-green">Alpaca IEX: ${mdAlpaca}</span>
-          <span class="badge b-purple">Twelve Data: ${mdTwelve}</span>
-          <span class="badge b-blue">Yahoo Catalog: ${yahooFreshCount}</span>
-          <span class="badge b-cat">Alerts Rules: ${(alertsData?.rules || []).length}</span>
-        </div>
+    <div class="pf-compact-bar">
+      <div class="pf-metrics">
+        <span><span class="pf-metric-label">Value</span><strong>${fmtMoney(cash.total)}</strong></span>
+        <span><span class="pf-metric-label">Cash</span><strong>${fmtMoney(cash.free)}</strong></span>
+        <span class="${pplCls}"><span class="pf-metric-label">P&amp;L</span><strong>${fmtMoneySigned(cash.ppl)}</strong></span>
+        <span class="muted" style="font-size:12px">${matchedCount}/${allRows.length} linked · ${sigCount} signals · ${newsCount} news</span>
       </div>
-    </div>
-
-    <div class="stat-grid" style="margin-bottom:14px">
-      <div class="stat-box"><div class="k">Total Value (T212)</div><div class="v">${fmtMoney(cash.total)}</div></div>
-      <div class="stat-box"><div class="k">Available Cash</div><div class="v">${fmtMoney(cash.free)}</div></div>
-      <div class="stat-box"><div class="k">Unrealized P&amp;L</div><div class="v ${pplCls}">${fmtMoneySigned(cash.ppl)}</div></div>
-      <div class="stat-box"><div class="k">Holdings</div><div class="v">${allRows.length} <span class="muted" style="font-size:12px">(${matchedCount} linked)</span></div></div>
-      <div class="stat-box"><div class="k">With Scan Signals</div><div class="v">${sigCount}</div></div>
-      <div class="stat-box"><div class="k">With 7d News</div><div class="v">${newsCount}</div></div>
+      <div class="pf-sources">
+        <span class="badge b-green">Alpaca ${mdAlpaca}</span>
+        <span class="badge b-purple">Twelve ${mdTwelve}</span>
+        <span class="badge b-blue">Yahoo ${yahooFreshCount}</span>
+        <span class="badge b-cat">Alerts ${(alertsData?.rules || []).length}</span>
+      </div>
     </div>
 
     <div class="toolbar">
@@ -899,47 +888,92 @@ function sparkSVG(points, w = 96, h = 28) {
   </svg>`;
 }
 
-function renderKPIs() {
-  const c = DATA.counts || {};
-  const p23c = DATA.phase23?.counts;
-  const movingCount = DATA.companies.filter((r) => r.quote?.moving).length;
-  const pfHoldings = (portfolioData || DATA?.portfolio)?.holdings || [];
-  const pfCash = (portfolioData || DATA?.portfolio)?.cash || {};
-  const kpis = [
-    { label: "Companies", val: c.total_entries ?? 0, hint: `${c.unique_symbols ?? 0} unique symbols` },
-    ...(pfHoldings.length
-      ? [
-          {
-            label: "My Portfolio",
-            val: `${pfHoldings.length} held`,
-            hint: `${fmtMoney(pfCash.total)} · P&L ${fmtMoneySigned(pfCash.ppl)}`,
-          },
-        ]
-      : []),
-    { label: "Live Quotes", val: c.with_quotes ?? 0, hint: `${movingCount} moving >= 3%` },
-    { label: "EOD Screener", val: c.with_scanner_signals ?? 0, hint: "daily closing-bar setups" },
-    ...(p23c
-      ? [
-          {
-            label: "Intraday ORB",
-            val: `${p23c.triggered ?? 0}/${p23c.us_candidates ?? 0}`,
-            hint: `${p23c.timemachine_ready ?? 0} Time Machine · ${p23c.positive_edge ?? 0} +EV`,
-          },
-        ]
-      : []),
-    { label: "News / 8-K (7d)", val: c.with_news_7d ?? 0, hint: "companies with items" },
-    { label: "SEC Financials", val: c.with_sec_metrics ?? 0, hint: "XBRL TTM metrics" },
-    { label: "Congress PTRs", val: c.recent_house_ptrs_45d ?? 0, hint: `${c.pelosi_2026_ptrs ?? 0} Pelosi in 2026` },
-  ];
-  document.getElementById("kpiGrid").innerHTML = kpis
+function renderPulseStrip() {
+  const el = document.getElementById("pulseStrip");
+  if (!el || !DATA?.companies?.length) return;
+  const companies = DATA.companies;
+  const pills = [];
+
+  // Top gainer & top loser (live actionable company moves)
+  const withChg = companies.filter((r) => r.quote?.change_pct != null && !Number.isNaN(Number(r.quote.change_pct)));
+  if (withChg.length) {
+    const sorted = [...withChg].sort((a, b) => Number(b.quote.change_pct) - Number(a.quote.change_pct));
+    const top = sorted[0];
+    const bot = sorted[sorted.length - 1];
+    if (top && Number(top.quote.change_pct) > 0) {
+      pills.push({
+        cls: "p-up",
+        tag: "Top ↑",
+        sym: top.symbol,
+        text: `${top.symbol} ${fmtPct(top.quote.change_pct)}`,
+        title: `${top.company} — click for details`,
+      });
+    }
+    if (bot && Number(bot.quote.change_pct) < 0) {
+      pills.push({
+        cls: "p-dn",
+        tag: "Drop ↓",
+        sym: bot.symbol,
+        text: `${bot.symbol} ${fmtPct(bot.quote.change_pct)}`,
+        title: `${bot.company} — click for details`,
+      });
+    }
+  }
+
+  // Triggered Intraday ORB names (prioritize highest Avg R)
+  const triggered = (DATA.phase23?.items || [])
+    .filter((it) => it.entry_status === "triggered")
+    .sort((a, b) => (b.timemachine?.mc?.avg_R ?? -9) - (a.timemachine?.mc?.avg_R ?? -9));
+  for (const it of triggered.slice(0, 2)) {
+    const avgR = it.timemachine?.mc?.avg_R;
+    const rTxt = avgR != null ? ` ${avgR >= 0 ? "+" : ""}${Number(avgR).toFixed(2)}R` : "";
+    pills.push({
+      cls: "p-orb",
+      tag: "ORB",
+      sym: it.symbol,
+      text: `${it.symbol}${rTxt}`,
+      title: `${it.company || it.symbol} — Intraday ORB triggered`,
+    });
+  }
+
+  // Important SEC 8-K alerts
+  const imp8k = companies.filter((r) => (r.news || []).some((n) => n.important));
+  for (const r of imp8k.slice(0, 2)) {
+    pills.push({
+      cls: "p-warn",
+      tag: "! 8-K",
+      sym: r.symbol,
+      text: r.symbol,
+      title: `${r.company} — important SEC 8-K filing in last 7d`,
+    });
+  }
+
+  // Most oversold company (RSI < 35)
+  const oversold = companies
+    .filter((r) => r.scanner?.rsi != null && r.scanner.rsi < 35)
+    .sort((a, b) => a.scanner.rsi - b.scanner.rsi)[0];
+  if (oversold) {
+    pills.push({
+      cls: "p-rsi",
+      tag: "RSI",
+      sym: oversold.symbol,
+      text: `${oversold.symbol} ${Number(oversold.scanner.rsi).toFixed(1)}`,
+      title: `${oversold.company} — oversold RSI-14`,
+    });
+  }
+
+  el.innerHTML = pills
     .map(
-      (k) => `<div class="kpi">
-        <div class="label">${esc(k.label)}</div>
-        <div class="val">${esc(k.val)}</div>
-        <div class="hint">${esc(k.hint)}</div>
-      </div>`
+      (p) => `<button type="button" class="pulse-pill ${p.cls}" data-pulse-sym="${esc(p.sym)}" title="${esc(p.title)}">
+        <span class="pulse-tag">${esc(p.tag)}</span>
+        <span>${esc(p.text)}</span>
+      </button>`
     )
     .join("");
+
+  el.querySelectorAll("[data-pulse-sym]").forEach((btn) => {
+    btn.onclick = () => openCompanyDrawer(btn.dataset.pulseSym);
+  });
 }
 
 function filterCompanies() {
@@ -2387,7 +2421,8 @@ function showLogin(errorMsg = "") {
   setNavDropdownOpen(false);
   setDrawerOpen(false);
   history.replaceState({ dts: false }, "");
-  document.getElementById("kpiGrid").innerHTML = "";
+  const pulseEl = document.getElementById("pulseStrip");
+  if (pulseEl) pulseEl.innerHTML = "";
   document.getElementById("mainView").innerHTML = "";
   document.getElementById("dashboardView").hidden = true;
   document.getElementById("loginView").hidden = false;
@@ -2587,7 +2622,7 @@ async function loadDashboard(username) {
   document.getElementById("marketClock").textContent = DATA.market_clock || "NYSE Clock";
   syncTabSelect();
   history.replaceState({ dts: true, tab: ACTIVE_TAB, drawer: false, drawerDepth: 0 }, "");
-  renderKPIs();
+  renderPulseStrip();
   render();
 }
 
