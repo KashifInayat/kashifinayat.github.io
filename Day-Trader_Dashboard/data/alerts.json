@@ -51,31 +51,6 @@
       "label": "flat by close (META)"
     },
     {
-      "id": "csco-plan-stop",
-      "symbol": "CSCO",
-      "type": "stop",
-      "price": 132.83,
-      "date": "2026-12-29",
-      "note": "exit plan stop (opening-range midpoint)"
-    },
-    {
-      "id": "csco-plan-target",
-      "symbol": "CSCO",
-      "type": "target",
-      "price": 136.01,
-      "date": "2026-12-29",
-      "note": "exit plan target (2R (two times the risk))"
-    },
-    {
-      "id": "csco-plan-flat",
-      "symbol": "CSCO",
-      "type": "time",
-      "at": "15:55",
-      "before_close": true,
-      "date": "2026-12-29",
-      "label": "flat by close (CSCO)"
-    },
-    {
       "id": "pltr-plan-stop",
       "symbol": "PLTR",
       "type": "stop",
@@ -99,6 +74,31 @@
       "before_close": true,
       "date": "2026-12-29",
       "label": "flat by close (PLTR)"
+    },
+    {
+      "id": "csco-plan-stop",
+      "symbol": "CSCO",
+      "type": "stop",
+      "price": 132.83,
+      "date": "2026-12-29",
+      "note": "exit plan stop (opening-range midpoint)"
+    },
+    {
+      "id": "csco-plan-target",
+      "symbol": "CSCO",
+      "type": "target",
+      "price": 136.01,
+      "date": "2026-12-29",
+      "note": "exit plan target (2R (two times the risk))"
+    },
+    {
+      "id": "csco-plan-flat",
+      "symbol": "CSCO",
+      "type": "time",
+      "at": "15:55",
+      "before_close": true,
+      "date": "2026-12-29",
+      "label": "flat by close (CSCO)"
     },
     {
       "id": "shop-plan-stop",
@@ -126,6 +126,31 @@
       "label": "flat by close (SHOP)"
     },
     {
+      "id": "mcd-plan-stop",
+      "symbol": "MCD",
+      "type": "stop",
+      "price": 287.61,
+      "date": "2026-12-29",
+      "note": "exit plan stop (opening-range midpoint)"
+    },
+    {
+      "id": "mcd-plan-target",
+      "symbol": "MCD",
+      "type": "target",
+      "price": 290.16,
+      "date": "2026-12-29",
+      "note": "exit plan target (2R (two times the risk))"
+    },
+    {
+      "id": "mcd-plan-flat",
+      "symbol": "MCD",
+      "type": "time",
+      "at": "15:55",
+      "before_close": true,
+      "date": "2026-12-29",
+      "label": "flat by close (MCD)"
+    },
+    {
       "id": "mchp-plan-stop",
       "symbol": "MCHP",
       "type": "stop",
@@ -149,6 +174,31 @@
       "before_close": true,
       "date": "2026-12-29",
       "label": "flat by close (MCHP)"
+    },
+    {
+      "id": "unp-plan-stop",
+      "symbol": "UNP",
+      "type": "stop",
+      "price": 292.43,
+      "date": "2026-12-29",
+      "note": "exit plan stop (opening-range midpoint)"
+    },
+    {
+      "id": "unp-plan-target",
+      "symbol": "UNP",
+      "type": "target",
+      "price": 294.47,
+      "date": "2026-12-29",
+      "note": "exit plan target (2R (two times the risk))"
+    },
+    {
+      "id": "unp-plan-flat",
+      "symbol": "UNP",
+      "type": "time",
+      "at": "15:55",
+      "before_close": true,
+      "date": "2026-12-29",
+      "label": "flat by close (UNP)"
     }
   ]
 }

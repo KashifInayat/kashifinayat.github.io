@@ -1,7 +1,42 @@
 {
   "created_by": "trader-candle",
-  "created_at": "2026-12-29T19:30:20Z",
+  "created_at": "2026-12-29T19:45:18Z",
   "results": [
+    {
+      "verdict": "WARN",
+      "bar": {
+        "date": "2026-12-29",
+        "start": "09:55",
+        "close_time": "10:00",
+        "slot": 5,
+        "o": 292.7099914550781,
+        "h": 293.2130126953125,
+        "l": 292.7099914550781,
+        "c": 293.1099853515625,
+        "v": 8982.0
+      },
+      "opening_range": {
+        "high": 293.0,
+        "low": 291.86,
+        "avg_volume": 14888,
+        "minutes": 15
+      },
+      "metrics": {
+        "body_ratio": 0.795,
+        "upper_wick_ratio": 0.205,
+        "lower_wick_ratio": 0.0,
+        "close_pos": 0.795,
+        "atr14": 0.4729,
+        "range_atr": 1.064,
+        "vol_mult_or": 0.603
+      },
+      "reasons": [],
+      "warnings": [
+        "light volume 0.60x < 1.20x OR avg"
+      ],
+      "symbol": "UNP",
+      "date": "2026-12-29"
+    },
     {
       "verdict": "WARN",
       "bar": {
@@ -35,6 +70,43 @@
         "light volume 0.57x < 1.20x OR avg"
       ],
       "symbol": "PLTR",
+      "date": "2026-12-29"
+    },
+    {
+      "verdict": "FAIL",
+      "bar": {
+        "date": "2026-12-29",
+        "start": "09:45",
+        "close_time": "09:50",
+        "slot": 3,
+        "o": 288.3800048828125,
+        "h": 288.75,
+        "l": 288.2900085449219,
+        "c": 288.4599914550781,
+        "v": 48799.0
+      },
+      "opening_range": {
+        "high": 288.33,
+        "low": 286.9,
+        "avg_volume": 36990,
+        "minutes": 15
+      },
+      "metrics": {
+        "body_ratio": 0.174,
+        "upper_wick_ratio": 0.63,
+        "lower_wick_ratio": 0.196,
+        "close_pos": 0.37,
+        "atr14": 0.398,
+        "range_atr": 1.156,
+        "vol_mult_or": 1.319
+      },
+      "reasons": [
+        "body_ratio 0.17 < 0.50",
+        "upper_wick 0.63 > 0.30",
+        "close_pos 0.37 < 0.70"
+      ],
+      "warnings": [],
+      "symbol": "MCD",
       "date": "2026-12-29"
     },
     {
