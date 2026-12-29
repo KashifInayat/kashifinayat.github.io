@@ -203,8 +203,17 @@ class Fetcher(object):
             raise NewsError("could not reach %s: %s" % (url, exc.reason))
 
 
+_NON_US_SUFFIXES = (
+    ".DE", ".PA", ".MC", ".F", ".L", ".AS", ".SW", ".IL", ".MI", ".TO", ".HK",
+    ".BR", ".OL", ".ST", ".SR", ".T", ".KS", ".NS", ".JK", ".AX",
+    ".V", ".CO", ".HE", ".LS", ".BO", ".SI", ".TW", ".KQ", ".SS", ".SZ",
+    ".SA", ".MX", ".JO", ".TA", ".NZ", ".VI", ".WA", ".PR", ".AT", ".IR",
+)
+
+
 def yahoo_symbol(ticker):
-    return ticker.upper().replace(".", "-")
+    s = (ticker or "").strip().upper()
+    return s if any(s.endswith(suf) for suf in _NON_US_SUFFIXES) else s.replace(".", "-")
 
 
 def cik_map(fetcher, state):

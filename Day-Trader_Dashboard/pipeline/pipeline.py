@@ -60,7 +60,12 @@ else:
 PAGES_DATA_DIR = os.path.join(PAGES_DASHBOARD_DIR, "data")
 DASHBOARD_URL = "https://kashifinayat.github.io/Day-Trader_Dashboard/"
 
-NON_US_SUFFIXES = (".DE", ".PA", ".MC", ".F", ".L", ".AS", ".SW", ".IL", ".MI", ".TO", ".HK")
+NON_US_SUFFIXES = (
+    ".DE", ".PA", ".MC", ".F", ".L", ".AS", ".SW", ".IL", ".MI", ".TO", ".HK",
+    ".BR", ".OL", ".ST", ".SR", ".T", ".KS", ".NS", ".JK", ".AX",
+    ".V", ".CO", ".HE", ".LS", ".BO", ".SI", ".TW", ".KQ", ".SS", ".SZ",
+    ".SA", ".MX", ".JO", ".TA", ".NZ", ".VI", ".WA", ".PR", ".AT", ".IR",
+)
 US_EXCHANGES = {"NMS", "NYQ", "NGM", "NCM", "PCX", "ASE", "BTS", "BATS", "NYS", "NAS", "PNK", "OQX", "OQB"}
 
 

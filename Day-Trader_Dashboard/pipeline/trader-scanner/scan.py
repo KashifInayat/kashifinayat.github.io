@@ -267,8 +267,31 @@ def yahoo_get(path):
     raise ScanError("Yahoo answered %s for %s" % (last, path.split("?")[0]))
 
 
+_NON_US_SUFFIXES = (
+    ".DE", ".PA", ".MC", ".F", ".L", ".AS", ".SW", ".IL", ".MI", ".TO", ".HK",
+    ".BR", ".OL", ".ST", ".SR", ".T", ".KS", ".NS", ".JK", ".AX",
+    ".V", ".CO", ".HE", ".LS", ".BO", ".SI", ".TW", ".KQ", ".SS", ".SZ",
+    ".SA", ".MX", ".JO", ".TA", ".NZ", ".VI", ".WA", ".PR", ".AT", ".IR",
+)
+
+
+def _is_non_us_suffix(sym):
+    s = (sym or "").upper()
+    return any(s.endswith(suf) for suf in _NON_US_SUFFIXES)
+
+
 def to_yahoo(sym):
-    return sym.upper().replace(".", "-")
+    s = (sym or "").strip().upper()
+    if _is_non_us_suffix(s):
+        return s
+    return s.replace(".", "-")
+
+
+def from_yahoo(sym):
+    s = (sym or "").strip().upper()
+    if _is_non_us_suffix(s):
+        return s
+    return s.replace("-", ".")
 
 
 def spark_path(symbols, rng, interval):
@@ -309,7 +332,7 @@ def parse_spark(text_or_doc, wanted=None):
         if not resp:
             continue
         ysym = item.get("symbol") or (resp[0].get("meta") or {}).get("symbol") or ""
-        sym = (wanted or {}).get(ysym.upper(), ysym.upper().replace("-", "."))
+        sym = (wanted or {}).get(ysym.upper(), from_yahoo(ysym))
         out[sym] = series_from_result(resp[0])
     if err and not out:
         raise ScanError("Yahoo spark: %s" % (err.get("description") or err.get("code") or err))
@@ -356,7 +379,7 @@ def _absorb(doc, name_hint, data, errors):
                 sym = (doc["chart"].get("result") or [{}])[0]["meta"]["symbol"]
             except (AttributeError, KeyError, TypeError, IndexError):
                 raise ScanError("an offline v8 chart without a symbol: name the file <TICKER>.json")
-        sym = sym.upper().replace("-", ".")
+        sym = from_yahoo(sym)
         try:
             data[sym] = parse_chart(doc, sym)
         except ScanError as e:

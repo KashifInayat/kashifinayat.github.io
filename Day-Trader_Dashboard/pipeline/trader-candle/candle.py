@@ -85,8 +85,18 @@ def parse_now(text):
 
 # ---------------------------------------------------------------- data
 
+_NON_US_SUFFIXES = (
+    ".DE", ".PA", ".MC", ".F", ".L", ".AS", ".SW", ".IL", ".MI", ".TO", ".HK",
+    ".BR", ".OL", ".ST", ".SR", ".T", ".KS", ".NS", ".JK", ".AX",
+    ".V", ".CO", ".HE", ".LS", ".BO", ".SI", ".TW", ".KQ", ".SS", ".SZ",
+    ".SA", ".MX", ".JO", ".TA", ".NZ", ".VI", ".WA", ".PR", ".AT", ".IR",
+)
+
+
 def fetch_chart(sym, interval="5m", rng="5d"):
-    step = urllib.parse.quote(sym.upper().replace(".", "-"))
+    s = (sym or "").strip().upper()
+    ysym = s if any(s.endswith(suf) for suf in _NON_US_SUFFIXES) else s.replace(".", "-")
+    step = urllib.parse.quote(ysym)
     last = None
     for n, host in enumerate(HOSTS):
         if n:

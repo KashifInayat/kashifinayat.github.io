@@ -227,8 +227,17 @@ def next_open(d):
 
 # ---------------------------------------------------------------- Yahoo
 
+_NON_US_SUFFIXES = (
+    ".DE", ".PA", ".MC", ".F", ".L", ".AS", ".SW", ".IL", ".MI", ".TO", ".HK",
+    ".BR", ".OL", ".ST", ".SR", ".T", ".KS", ".NS", ".JK", ".AX",
+    ".V", ".CO", ".HE", ".LS", ".BO", ".SI", ".TW", ".KQ", ".SS", ".SZ",
+    ".SA", ".MX", ".JO", ".TA", ".NZ", ".VI", ".WA", ".PR", ".AT", ".IR",
+)
+
+
 def yahoo_symbol(sym):
-    return sym.upper().replace(".", "-")
+    s = (sym or "").strip().upper()
+    return s if any(s.endswith(suf) for suf in _NON_US_SUFFIXES) else s.replace(".", "-")
 
 
 def chart_path(sym, rng, interval):

@@ -13,12 +13,39 @@ DASHBOARD_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATA_DIR = Path(os.environ.get("DAY_TRADER_DATA_DIR") or (DASHBOARD_ROOT / "data"))
 DEFAULT_ALPACA_DATA_URL = "https://data.alpaca.markets/v2"
 ALPACA_BATCH_SIZE = 50
-NON_US_SUFFIXES = (".DE", ".PA", ".MC", ".F", ".L", ".AS", ".SW", ".IL", ".MI", ".TO", ".HK")
+NON_US_SUFFIXES = (
+    ".DE", ".PA", ".MC", ".F", ".L", ".AS", ".SW", ".IL", ".MI", ".TO", ".HK",
+    ".BR", ".OL", ".ST", ".SR", ".T", ".KS", ".NS", ".JK", ".AX",
+    ".V", ".CO", ".HE", ".LS", ".BO", ".SI", ".TW", ".KQ", ".SS", ".SZ",
+    ".SA", ".MX", ".JO", ".TA", ".NZ", ".VI", ".WA", ".PR", ".AT", ".IR",
+)
 
 
 def _is_non_us_suffix(symbol: str) -> bool:
     s = (symbol or "").strip().upper()
     return any(s.endswith(suf) for suf in NON_US_SUFFIXES)
+
+
+def normalize_us_share_class(symbol: str) -> str:
+    """Normalize US share-class symbols to dot notation for Alpaca/Twelve Data (BRK-B -> BRK.B).
+
+    Leaves non-US Yahoo exchange suffixes (e.g. RY.TO, BMW.DE, ATCO-A.ST, VOLV-B.ST) untouched.
+    """
+    s = (symbol or "").strip().upper()
+    if not s or _is_non_us_suffix(s):
+        return s
+    return s.replace("-", ".")
+
+
+def to_yahoo_symbol(symbol: str) -> str:
+    """Convert canonical symbol to Yahoo Finance notation (BRK.B -> BRK-B).
+
+    Leaves non-US Yahoo exchange suffixes (e.g. RY.TO, BMW.DE, 2222.SR, ATCO-A.ST) untouched.
+    """
+    s = (symbol or "").strip().upper()
+    if not s or _is_non_us_suffix(s):
+        return s
+    return s.replace(".", "-")
 
 
 def _alpaca_creds():
@@ -205,7 +232,9 @@ def get_alpaca_bars(
         return []
     if start is None:
         start = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    sym = symbol.strip().upper()
+    sym = normalize_us_share_class(symbol)
+    if _is_non_us_suffix(sym):
+        return []
     headers = {
         "APCA-API-KEY-ID": key,
         "APCA-API-SECRET-KEY": secret,
@@ -255,8 +284,8 @@ def get_alpaca_snapshots(symbols: list[str], diagnostics: dict | None = None) ->
     us_syms = []
     seen = set()
     for raw in symbols:
-        sym = (raw or "").strip().upper()
-        # Allow US share-class dots like BRK.B / BF.B; exclude Yahoo non-US exchange suffixes (.DE, .L, .PA, etc.).
+        sym = normalize_us_share_class(raw)
+        # Allow US share-class dots like BRK.B / BF.B (normalized from BRK-B); exclude Yahoo non-US suffixes.
         if not sym or _is_non_us_suffix(sym) or sym in seen:
             continue
         seen.add(sym)
@@ -327,7 +356,7 @@ def get_twelvedata_quotes(symbols: list[str], diagnostics: dict | None = None) -
     ordered = []
     seen = set()
     for raw in symbols:
-        sym = (raw or "").strip().upper()
+        sym = normalize_us_share_class(raw)
         if sym and sym not in seen:
             seen.add(sym)
             ordered.append(sym)
@@ -403,7 +432,7 @@ def get_twelvedata_quotes(symbols: list[str], diagnostics: dict | None = None) -
 
 def get_twelvedata_quote(symbol: str):
     """Single-symbol quote lookup via Twelve Data Basic 8 (1 credit)."""
-    sym = (symbol or "").strip().upper()
+    sym = normalize_us_share_class(symbol)
     if not sym:
         return None
     return get_twelvedata_quotes([sym]).get(sym)
@@ -411,7 +440,7 @@ def get_twelvedata_quote(symbol: str):
 
 def get_latest_price(symbol: str, allow_twelvedata: bool = True):
     """Unified price lookup: Alpaca IEX -> Twelve Data -> None (caller falls back to Yahoo)."""
-    sym = (symbol or "").strip().upper()
+    sym = normalize_us_share_class(symbol)
     if not sym:
         return None
     if not _is_non_us_suffix(sym) and alpaca_configured():
@@ -444,12 +473,20 @@ def collect_market_quotes(symbols: list[str], max_twelvedata: int = 6) -> dict:
     ordered = []
     seen = set()
     for raw in symbols:
-        sym = (raw or "").strip().upper()
+        sym = normalize_us_share_class(raw)
         if sym and sym not in seen:
             seen.add(sym)
             ordered.append(sym)
 
     diagnostics: dict = {"invalid_alpaca_symbols": [], "errors": []}
+    ordered = [normalize_us_share_class(s) for s in ordered]
+    dedup = []
+    seen_o = set()
+    for s in ordered:
+        if s and s not in seen_o:
+            seen_o.add(s)
+            dedup.append(s)
+    ordered = dedup
     quotes = get_alpaca_snapshots(ordered, diagnostics=diagnostics) if alpaca_configured() else {}
 
     if twelvedata_configured() and max_twelvedata > 0:

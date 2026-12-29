@@ -8,6 +8,13 @@ let SORT_KEY = "default";
 let SORT_DIR = "desc";
 let GUIDE_SEARCH = "";
 let P23_FILTER = "all";
+let SCANNER_VIEW = "all";
+let SCANNER_SETUP = "all";
+let NEWS_SEARCH = "";
+let ANALYST_CAT = "ALL";
+let ANALYST_SEARCH = "";
+let PELOSI_VIEW = "all";
+let PELOSI_SEARCH = "";
 
 // State for the Candle Quality tab
 let candleData = null;
@@ -279,7 +286,7 @@ function renderPortfolio() {
         <div>
           <h2 style="margin:0 0 6px">My Trading 212 Portfolio <span class="badge b-blue">${esc(pf.source || "trading212")}</span></h2>
           <div class="muted" style="font-size:12px">
-            Last synced: <code>${esc(pf.updated_at || "--")}</code> · Matched ${matchedCount}/${allRows.length} holdings to full 96-company pipelines
+            Last synced: <code>${esc(pf.updated_at || "--")}</code> · Matched ${matchedCount}/${allRows.length} holdings to full ${DATA?.counts?.total_entries || 185}-company pipelines
           </div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
@@ -302,9 +309,14 @@ function renderPortfolio() {
 
     <div class="toolbar">
       <input class="search-input" id="pfSearchInput" type="search" placeholder="Search holdings by symbol, T212 ticker, or sector..." value="${esc(PF_SEARCH)}" />
-      <div class="chip-row">
-        ${chips.map(([k, lbl]) => `<button type="button" class="chip ${PF_FILTER === k ? "active" : ""}" data-pffilter="${esc(k)}">${esc(lbl)}</button>`).join("")}
-      </div>
+      <label class="filter-group">
+        <span class="filter-label">Filter</span>
+        <select class="select-input" id="pfFilterSelect">
+          ${chips.map(([k, lbl]) => `<option value="${esc(k)}" ${PF_FILTER === k ? "selected" : ""}>${esc(lbl)}</option>`).join("")}
+        </select>
+      </label>
+      ${PF_FILTER !== "all" || PF_SEARCH.trim() ? `<button type="button" class="reset-btn" id="pfResetBtn">Reset</button>` : ""}
+      <span class="count-pill">${rows.length} / ${allRows.length}</span>
     </div>
 
     <div class="panel">
@@ -334,9 +346,9 @@ function renderPortfolio() {
       </div>
     </div>
 
-    <div class="card" style="margin-top:14px">
-      <div style="font-size:12px;color:#94a3b8;line-height:1.6">
-        <strong>Pipeline Data Flow:</strong>
+    <details class="collapsible-panel">
+      <summary>Pipeline Data Flow &amp; Diagnostics</summary>
+      <div class="collapsible-body">
         Trading 212 holdings come from <code>data/portfolio.json</code> (<code>sync_t212.py</code>).
         US live quotes &amp; fallback snapshots come from <code>data/market_data.json</code> (Alpaca IEX + Twelve Data Basic 8, capped at 6 credits/run).
         Yahoo Finance provides the backup quotes, 3-month daily scanner history (<code>watchlist.json</code>), 5-minute intraday ORB/Time Machine/Candle charts (<code>phase23_data.json</code>, <code>candle.json</code>), and RSS news feeds (<code>state/news.json</code>).
@@ -344,11 +356,11 @@ function renderPortfolio() {
         ${mdInvalid.length ? `<div style="margin-top:6px">Alpaca skipped unsupported symbols: <code>${esc(mdInvalid.join(", "))}</code></div>` : ""}
         ${mdErrors.length ? `<div style="margin-top:4px">Market data notes (${mdErrors.length}): <code>${esc(mdErrors.slice(0, 3).join(" | "))}</code></div>` : ""}
       </div>
-    </div>
+    </details>
   `;
 }
 
-function openPortfolioDrawer(idx) {
+function openPortfolioDrawer(idx, fromHistory = false) {
   const row = buildPortfolioRows().find((r) => r.idx === Number(idx));
   if (!row) return;
   const { holding: h, comp, sym, mdQ, p23Item, candleItem, alerts, qty, avg, cur, value, ppl, pplPct } = row;
@@ -420,7 +432,10 @@ function openPortfolioDrawer(idx) {
         </div>
         <div style="font-size:16px;font-weight:600;margin-top:4px">${esc(comp?.yahoo_name || comp?.company || sym)}</div>
       </div>
-      <button class="close-btn" id="closeDrawer">Close ✕</button>
+      <div class="drawer-actions">
+        <button type="button" class="close-btn" id="backDrawer">← Back</button>
+        <button type="button" class="close-btn" id="closeDrawer">Close ✕</button>
+      </div>
     </div>
 
     <div class="section-title">Trading 212 Position (${esc(portfolioData?.source || "trading212")})</div>
@@ -456,10 +471,8 @@ function openPortfolioDrawer(idx) {
     ${quartersHtml}
   `;
 
-  document.getElementById("drawerBackdrop").classList.add("open");
-  document.getElementById("closeDrawer").onclick = () => {
-    document.getElementById("drawerBackdrop").classList.remove("open");
-  };
+  openDrawerWithHistory("portfolio:" + idx, fromHistory);
+  bindDrawerHeaderActions();
 }
 
 async function loadCandleData() {
@@ -723,7 +736,7 @@ function renderCandleTab(container) {
   const selectedRow = filtered.find((r) => r.symbol === CANDLE_SELECTED) || filtered[0] || null;
   if (selectedRow) CANDLE_SELECTED = selectedRow.symbol;
 
-  const chips = [
+  const candleFilterOpts = [
     ["ALL", `All (${rows.length})`],
     ["PASS", `PASS (${passCnt})`],
     ["WARN", `WARN (${warnCnt})`],
@@ -731,7 +744,7 @@ function renderCandleTab(container) {
     ["EXTENDED", "Extended Range (>2.5 ATR)"],
     ["LIGHT_VOL", "Light Vol (<1.2x OR)"],
   ].map(([k, label]) =>
-    `<button class="chip-btn ${candleFilter === k ? "active" : ""}" data-cfilter="${k}">${esc(label)}</button>`
+    `<option value="${k}" ${candleFilter === k ? "selected" : ""}>${esc(label)}</option>`
   ).join("");
 
   const bodyRows = filtered.map(r => {
@@ -765,7 +778,13 @@ function renderCandleTab(container) {
       <div class="candle-kpi"><div class="label">WARN</div><div class="val metric-warn">${warnCnt}</div></div>
       <div class="candle-kpi"><div class="label">FAIL</div><div class="val metric-fail">${failCnt}</div></div>
     </div>
-    <div class="candle-chips">${chips}</div>
+    <div class="toolbar">
+      <label class="filter-group">
+        <span class="filter-label">Verdict Filter</span>
+        <select class="select-input" id="candleFilterSelect">${candleFilterOpts}</select>
+      </label>
+      <span class="count-pill">${filtered.length} / ${rows.length}</span>
+    </div>
     ${selectedRow ? renderCandleVisualCard(selectedRow, { showInspectBtn: true }) : ""}
     <div class="panel">
       <div class="table-wrap">
@@ -790,12 +809,13 @@ function renderCandleTab(container) {
     <p class="muted" style="margin-top:8px;">Source: <code>data/candle.json</code> · Updated: ${esc(candleData.created_at || "--")}</p>
   `;
 
-  container.querySelectorAll("[data-cfilter]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      candleFilter = btn.dataset.cfilter;
+  const cFilterEl = container.querySelector("#candleFilterSelect");
+  if (cFilterEl) {
+    cFilterEl.addEventListener("change", (e) => {
+      candleFilter = e.target.value;
       renderCandleTab(container);
     });
-  });
+  }
 
   container.querySelectorAll("[data-candle-inspect]").forEach(btn => {
     btn.addEventListener("click", () => openCompanyDrawer(btn.dataset.candleInspect));
@@ -983,39 +1003,30 @@ function renderSetupBadges(setups) {
 
 function renderOverview() {
   const cats = ["ALL", ...DATA.categories];
-  const catCards = cats
+  const catOptions = cats
     .map((cat) => {
       const rows = cat === "ALL" ? DATA.companies : DATA.companies.filter((r) => r.category === cat);
       const chgs = rows.map((r) => r.quote?.change_pct).filter((x) => x != null);
       const avg = chgs.length ? chgs.reduce((a, b) => a + b, 0) / chgs.length : null;
       const hits = rows.filter((r) => r.scanner?.setups?.length).length;
-      const active = ACTIVE_CAT === cat ? "active" : "";
-      const avgCls = avg == null ? "muted" : avg >= 0 ? "pos" : "neg";
-      return `<div class="cat-card ${active}" data-cat="${esc(cat)}">
-        <div class="cat-head">
-          <span>${esc(cat === "ALL" ? "All Categories" : cat)}</span>
-          <span class="${avgCls}" style="font-family:var(--mono);font-size:12px">${avg != null ? fmtPct(avg) : "--"}</span>
-        </div>
-        <div class="cat-meta">
-          <span>${rows.length} cos</span>
-          <span>${hits} setups</span>
-        </div>
-      </div>`;
+      const name = cat === "ALL" ? "All Sectors" : cat;
+      const avgTxt = avg != null ? ` · ${fmtPct(avg)}` : "";
+      return `<option value="${esc(cat)}" ${ACTIVE_CAT === cat ? "selected" : ""}>${esc(name)} (${rows.length} cos · ${hits} setups${avgTxt})</option>`;
     })
     .join("");
 
-  const chips = [
-    ["all", "All"],
+  const chipOptions = [
+    ["all", "All Companies"],
     ["hits", "Scanner Hits"],
     ["breakout", "20D Breakout"],
     ["oversold", "RSI < 30"],
-    ["moving", "Moving >=3%"],
+    ["moving", "Moving >= 3%"],
     ["sec", "Has SEC Metrics"],
     ["news", "Has News"],
   ]
     .map(
       ([k, label]) =>
-        `<button class="chip ${FILTER_CHIP === k ? "active" : ""}" data-chip="${k}">${esc(label)}</button>`
+        `<option value="${k}" ${FILTER_CHIP === k ? "selected" : ""}>${esc(label)}</option>`
     )
     .join("");
 
@@ -1058,11 +1069,41 @@ function renderOverview() {
     })
     .join("");
 
+  const sortVal = SORT_KEY === "default" ? "default" : `${SORT_KEY}:${SORT_DIR}`;
+  const sortOptions = [
+    ["default", "Default Order"],
+    ["symbol:asc", "Ticker (A–Z)"],
+    ["change:desc", "1D Change (High → Low)"],
+    ["change:asc", "1D Change (Low → High)"],
+    ["price:desc", "Price (High → Low)"],
+    ["rsi:asc", "RSI-14 (Lowest First)"],
+    ["rsi:desc", "RSI-14 (Highest First)"],
+    ["rev:desc", "TTM Revenue (High → Low)"],
+    ["rev_yoy:desc", "Rev YoY (High → Low)"],
+    ["margin:desc", "Net Margin (High → Low)"],
+    ["news:desc", "Most News / 8-Ks"],
+  ]
+    .map(([v, label]) => `<option value="${v}" ${sortVal === v ? "selected" : ""}>${esc(label)}</option>`)
+    .join("");
+  const hasFilters = ACTIVE_CAT !== "ALL" || FILTER_CHIP !== "all" || SEARCH_Q.trim() || SORT_KEY !== "default";
+
   return `
-    <div class="cat-strip">${catCards}</div>
     <div class="toolbar">
-      <input class="search-input" id="searchInput" type="search" placeholder="Filter by company, ticker, or headline..." value="${esc(SEARCH_Q)}" />
-      <div class="chip-row">${chips}</div>
+      <input class="search-input" id="searchInput" type="search" placeholder="Search company, ticker, or headline..." value="${esc(SEARCH_Q)}" />
+      <label class="filter-group">
+        <span class="filter-label">Sector</span>
+        <select class="select-input" id="catSelect">${catOptions}</select>
+      </label>
+      <label class="filter-group">
+        <span class="filter-label">Filter</span>
+        <select class="select-input" id="chipSelect">${chipOptions}</select>
+      </label>
+      <label class="filter-group">
+        <span class="filter-label">Sort</span>
+        <select class="select-input" id="sortSelect">${sortOptions}</select>
+      </label>
+      ${hasFilters ? `<button type="button" class="reset-btn" id="overviewResetBtn">Reset</button>` : ""}
+      <span class="count-pill">${rows.length} / ${DATA.companies.length}</span>
     </div>
     <div class="panel">
       <div class="table-wrap">
@@ -1090,7 +1131,8 @@ function renderOverview() {
 }
 
 function renderScanner() {
-  const hits = DATA.companies.filter((r) => r.scanner?.setups?.length);
+  const allHits = DATA.companies.filter((r) => r.scanner?.setups?.length);
+  const hits = allHits.filter((r) => SCANNER_SETUP === "all" || (r.scanner?.setups || []).includes(SCANNER_SETUP));
   const oversold = [...DATA.companies]
     .filter((r) => r.scanner?.rsi != null)
     .sort((a, b) => a.scanner.rsi - b.scanner.rsi)
@@ -1099,6 +1141,25 @@ function renderScanner() {
     .filter((r) => r.scanner?.run_pct != null)
     .sort((a, b) => b.scanner.run_pct - a.scanner.run_pct)
     .slice(0, 12);
+
+  const viewOptions = [
+    ["all", "All Setups & Rankings"],
+    ["hits", `Setup Hits Only (${hits.length})`],
+    ["rsi", "Lowest RSI-14"],
+    ["momentum", "Strongest 10D Run"],
+  ]
+    .map(([k, lbl]) => `<option value="${k}" ${SCANNER_VIEW === k ? "selected" : ""}>${esc(lbl)}</option>`)
+    .join("");
+
+  const setupOptions = [
+    ["all", `All Setups (${allHits.length})`],
+    ...Object.entries(SETUP_LABELS).map(([k, info]) => {
+      const cnt = allHits.filter((r) => (r.scanner?.setups || []).includes(k)).length;
+      return [k, `${info.label} (${cnt})`];
+    }),
+  ]
+    .map(([k, lbl]) => `<option value="${k}" ${SCANNER_SETUP === k ? "selected" : ""}>${esc(lbl)}</option>`)
+    .join("");
 
   const hitRows = hits
     .map(
@@ -1121,8 +1182,23 @@ function renderScanner() {
     <td class="num">${extra}</td>
   </tr>`;
 
+  const showHits = SCANNER_VIEW === "all" || SCANNER_VIEW === "hits";
+  const showRsi = SCANNER_VIEW === "all" || SCANNER_VIEW === "rsi";
+  const showMom = SCANNER_VIEW === "all" || SCANNER_VIEW === "momentum";
+
   return `
-    <div class="panel" style="margin-bottom:16px">
+    <div class="toolbar">
+      <label class="filter-group">
+        <span class="filter-label">View</span>
+        <select class="select-input" id="scannerViewSelect">${viewOptions}</select>
+      </label>
+      ${showHits ? `<label class="filter-group">
+        <span class="filter-label">Setup</span>
+        <select class="select-input" id="scannerSetupSelect">${setupOptions}</select>
+      </label>` : ""}
+      <span class="count-pill">${hits.length} / ${allHits.length} hits</span>
+    </div>
+    ${showHits ? `<div class="panel" style="margin-bottom:16px">
       <div class="table-wrap">
         <table>
           <thead>
@@ -1137,24 +1213,24 @@ function renderScanner() {
               <th>Matched Rules</th>
             </tr>
           </thead>
-          <tbody>${hitRows || `<tr><td colspan="8" class="muted" style="padding:20px;text-align:center;">No setup hits today.</td></tr>`}</tbody>
+          <tbody>${hitRows || `<tr><td colspan="8" class="muted" style="padding:20px;text-align:center;">No setup hits match this filter.</td></tr>`}</tbody>
         </table>
       </div>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">
-      <div class="panel">
+    </div>` : ""}
+    ${showRsi || showMom ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">
+      ${showRsi ? `<div class="panel">
         <table>
           <thead><tr><th>Lowest RSI-14</th><th class="num">Price</th><th class="num">RSI-14</th></tr></thead>
           <tbody>${oversold.map((r) => miniRow(r, r.scanner.rsi.toFixed(1))).join("")}</tbody>
         </table>
-      </div>
-      <div class="panel">
+      </div>` : ""}
+      ${showMom ? `<div class="panel">
         <table>
           <thead><tr><th>Strongest 10D Run</th><th class="num">Price</th><th class="num">10D Run %</th></tr></thead>
           <tbody>${momentum.map((r) => miniRow(r, fmtPct(r.scanner.run_pct))).join("")}</tbody>
         </table>
-      </div>
-    </div>
+      </div>` : ""}
+    </div>` : ""}
   `;
 }
 
@@ -1172,15 +1248,20 @@ function renderNews() {
   allItems.sort((a, b) => (b.time || "").localeCompare(a.time || ""));
 
   const tags = ["all", "8-K", "earnings", "deal", "analyst", "legal", "regulatory", "macro", "people", "risk"];
+  const nq = NEWS_SEARCH.trim().toLowerCase();
   const filtered = allItems.filter((it) => {
-    if (NEWS_TAG === "all") return true;
-    if (NEWS_TAG === "8-K") return it.kind === "filing" || it.important;
-    return (it.tags || []).includes(NEWS_TAG);
+    if (NEWS_TAG === "8-K" && !(it.kind === "filing" || it.important)) return false;
+    else if (NEWS_TAG !== "all" && NEWS_TAG !== "8-K" && !(it.tags || []).includes(NEWS_TAG)) return false;
+    if (nq) {
+      const hay = `${it._symbol} ${it._company} ${it.title || ""} ${it.source || ""}`.toLowerCase();
+      if (!hay.includes(nq)) return false;
+    }
+    return true;
   });
 
-  const tagChips = tags
+  const tagOptions = tags
     .map(
-      (t) => `<button class="chip ${NEWS_TAG === t ? "active" : ""}" data-newstag="${t}">${esc(t)}</button>`
+      (t) => `<option value="${t}" ${NEWS_TAG === t ? "selected" : ""}>${esc(t === "all" ? "All Tags" : t)}</option>`
     )
     .join("");
 
@@ -1209,8 +1290,13 @@ function renderNews() {
 
   return `
     <div class="toolbar">
-      <div class="chip-row">${tagChips}</div>
-      <span class="muted" style="font-size:12px">Showing ${Math.min(filtered.length, 200)} of ${filtered.length} items</span>
+      <input class="search-input" id="newsSearchInput" type="search" placeholder="Search ticker, company, or headline..." value="${esc(NEWS_SEARCH)}" />
+      <label class="filter-group">
+        <span class="filter-label">Tag</span>
+        <select class="select-input" id="newsTagSelect">${tagOptions}</select>
+      </label>
+      ${NEWS_TAG !== "all" || nq ? `<button type="button" class="reset-btn" id="newsResetBtn">Reset</button>` : ""}
+      <span class="count-pill">Showing ${Math.min(filtered.length, 200)} / ${filtered.length}</span>
     </div>
     <div class="panel">
       <div class="feed-list">${rows || `<div class="feed-item muted">No news items matching filter.</div>`}</div>
@@ -1219,9 +1305,21 @@ function renderNews() {
 }
 
 function renderAnalyst() {
-  const rows = DATA.companies
+  const allRows = DATA.companies
     .filter((r) => r.analyst?.summary)
     .sort((a, b) => (b.analyst.summary.revenue_ttm || 0) - (a.analyst.summary.revenue_ttm || 0));
+  const aq = ANALYST_SEARCH.trim().toLowerCase();
+  const rows = allRows.filter((r) => {
+    if (ANALYST_CAT !== "ALL" && r.category !== ANALYST_CAT) return false;
+    if (aq) {
+      const hay = `${r.symbol} ${r.company} ${r.analyst?.summary?.name || ""} ${r.category}`.toLowerCase();
+      if (!hay.includes(aq)) return false;
+    }
+    return true;
+  });
+  const catOptions = ["ALL", ...DATA.categories]
+    .map((cat) => `<option value="${esc(cat)}" ${ANALYST_CAT === cat ? "selected" : ""}>${esc(cat === "ALL" ? "All Sectors" : cat)}</option>`)
+    .join("");
 
   const trs = rows
     .map((r) => {
@@ -1242,6 +1340,15 @@ function renderAnalyst() {
     .join("");
 
   return `
+    <div class="toolbar">
+      <input class="search-input" id="analystSearchInput" type="search" placeholder="Search company or ticker..." value="${esc(ANALYST_SEARCH)}" />
+      <label class="filter-group">
+        <span class="filter-label">Sector</span>
+        <select class="select-input" id="analystCatSelect">${catOptions}</select>
+      </label>
+      ${ANALYST_CAT !== "ALL" || aq ? `<button type="button" class="reset-btn" id="analystResetBtn">Reset</button>` : ""}
+      <span class="count-pill">${rows.length} / ${allRows.length}</span>
+    </div>
     <div class="panel">
       <div class="table-wrap">
         <table>
@@ -1259,7 +1366,7 @@ function renderAnalyst() {
               <th class="num">Net %</th>
             </tr>
           </thead>
-          <tbody>${trs || `<tr><td colspan="10" class="muted" style="padding:20px;text-align:center;">No SEC metrics available.</td></tr>`}</tbody>
+          <tbody>${trs || `<tr><td colspan="10" class="muted" style="padding:20px;text-align:center;">No SEC metrics match this filter.</td></tr>`}</tbody>
         </table>
       </div>
     </div>
@@ -1268,8 +1375,18 @@ function renderAnalyst() {
 
 function renderPelosi() {
   const ptr = DATA.congress_ptrs || {};
-  const pelosi = ptr.pelosi_2026 || [];
-  const recent = ptr.recent_house_ptrs_45d || [];
+  const pq = PELOSI_SEARCH.trim().toLowerCase();
+  const filterPtr = (list) => !pq ? list : list.filter((f) => `${f.name || ""} ${f.first || ""} ${f.last || ""} ${f.district || ""} ${f.doc_id || ""}`.toLowerCase().includes(pq));
+  const pelosi = filterPtr(ptr.pelosi_2026 || []);
+  const recent = filterPtr(ptr.recent_house_ptrs_45d || []);
+
+  const viewOptions = [
+    ["all", "All PTRs"],
+    ["pelosi", `Pelosi 2026 (${(ptr.pelosi_2026 || []).length})`],
+    ["house", `All House 45d (${(ptr.recent_house_ptrs_45d || []).length})`],
+  ]
+    .map(([k, lbl]) => `<option value="${k}" ${PELOSI_VIEW === k ? "selected" : ""}>${esc(lbl)}</option>`)
+    .join("");
 
   const renderRows = (list) =>
     list
@@ -1284,32 +1401,44 @@ function renderPelosi() {
       )
       .join("");
 
+  const showPelosi = PELOSI_VIEW === "all" || PELOSI_VIEW === "pelosi";
+  const showHouse = PELOSI_VIEW === "all" || PELOSI_VIEW === "house";
+
   return `
     <div class="disclaimer" style="margin-top:0;margin-bottom:14px">
       ${esc(ptr.note || "Public STOCK Act PTR disclosures from the U.S. House Clerk (filed up to 45 days after trades).")}
     </div>
-    <div class="panel" style="margin-bottom:16px">
+    <div class="toolbar">
+      <input class="search-input" id="pelosiSearchInput" type="search" placeholder="Search member name, district, or doc ID..." value="${esc(PELOSI_SEARCH)}" />
+      <label class="filter-group">
+        <span class="filter-label">Source</span>
+        <select class="select-input" id="pelosiViewSelect">${viewOptions}</select>
+      </label>
+      ${PELOSI_VIEW !== "all" || pq ? `<button type="button" class="reset-btn" id="pelosiResetBtn">Reset</button>` : ""}
+      <span class="count-pill">${(showPelosi ? pelosi.length : 0) + (showHouse ? Math.min(recent.length, 150) : 0)} shown</span>
+    </div>
+    ${showPelosi ? `<div class="panel" style="margin-bottom:16px">
       <div class="table-wrap">
         <table>
           <thead><tr><th class="num">Filed</th><th>Member (Pelosi 2026)</th><th>District</th><th class="num">Doc ID</th><th>PTR PDF</th></tr></thead>
-          <tbody>${renderRows(pelosi) || `<tr><td colspan="5" class="muted">None found.</td></tr>`}</tbody>
+          <tbody>${renderRows(pelosi) || `<tr><td colspan="5" class="muted" style="padding:18px;text-align:center;">None found.</td></tr>`}</tbody>
         </table>
       </div>
-    </div>
-    <div class="panel">
+    </div>` : ""}
+    ${showHouse ? `<div class="panel">
       <div class="table-wrap">
         <table>
           <thead><tr><th class="num">Filed</th><th>All House PTRs Since ${esc(ptr.since || "--")} (${recent.length})</th><th>District</th><th class="num">Doc ID</th><th>PTR PDF</th></tr></thead>
-          <tbody>${renderRows(recent.slice(0, 150)) || `<tr><td colspan="5" class="muted">None found.</td></tr>`}</tbody>
+          <tbody>${renderRows(recent.slice(0, 150)) || `<tr><td colspan="5" class="muted" style="padding:18px;text-align:center;">None found.</td></tr>`}</tbody>
         </table>
       </div>
-    </div>
+    </div>` : ""}
   `;
 }
 
 function renderFiles() {
   const files = [
-    ["trader/dashboard_data.json", "./data/dashboard_data.json", "Consolidated 96-company dataset across all skills"],
+    ["trader/dashboard_data.json", "./data/dashboard_data.json", "Consolidated company dataset across all skills"],
     ["trader/phase23_data.json", "./data/phase23_data.json", "Phase 2/3 ORB plans, Time Machine replays & 60d histories"],
     ["trader/candle.json", "./data/candle.json", "trader-candle trigger bar quality audit (PASS/WARN/FAIL)"],
     ["trader/watchlist.json", "./data/watchlist.json", "trader-scanner daily setup hits"],
@@ -1440,7 +1569,7 @@ function renderGuide() {
       title: "G. Phase 2/3, Time Machine Fan Chart & Pipeline Automation (pipeline.py)",
       rows: [
         ["What pipeline.py Does (Cron)", "Standard-library orchestrator (cron-tick) running Mon–Fri on US Eastern Time (handling EST/EDT, NYSE holidays, early closes): 08:45 ET Phase 1 (scan, quotes, news, SEC, PTRs); 09:50–15:30 ET every ~10m runs Phase 2/3 ORB + Time Machine + candle.py batch + alerts; 15:31–16:00 ET alerts; 16:05 ET EOD wrap. Syncs Day-Trader_Dashboard/data/ and emails via email.env.", "Automates the entire daily research, simulation, candle audit, and alert loop hands-free."],
-        ["Phase 2/3 US Candidates", "All US-listed stocks selected by Phase 1 Scanner Hits (non-US listings such as .DE, .PA, .L, .MC, .F are logged under Excluded because they trade outside NYSE 09:30–16:00 ET).", "Automatically narrows the 96-company universe down to actionable US intraday ORB setups."],
+        ["Phase 2/3 US Candidates", "All US-listed stocks selected by Phase 1 Scanner Hits (non-US listings such as .DE, .PA, .L, .MC, .F, .BR, .OL, .ST, .SR, .T, .KS, .HK, .NS, .JK, .AX, .TO are logged under Excluded because they trade outside NYSE 09:30–16:00 ET).", "Automatically narrows the 185-company universe down to actionable US intraday ORB setups."],
         ["TRIGGERED / WAITING / EXPIRED", "TRIGGERED = completed 5m bar after 09:45 ET closed above 15m OR high; WAITING = below OR high with live distance %; EXPIRED = no trigger by 15:30 ET (12:30 on early closes).", "Confirms actual bar-close breakouts instead of chasing wicks."],
         ["Projected Plan (proj)", "While WAITING after 09:45 ET, shows projected Entry (ORH + $0.01), or-mid Stop, and 2R Target plus 60-day historical ORB backtest.", "Lets you prepare stop/target levels before the breakout fires."],
         ["Time Machine Fan Chart (SVG)", "Plots 10,000 Monte Carlo replay quantiles from entry to flat-by: outer shaded band = P5–P95 (90% range), inner band = P25–P75 (middle 50%), solid blue line = Median (P50), dashed lines = TGT / ENT / STP.", "Visualizes expected intraday price cone relative to your stop and 2R target."],
@@ -1463,7 +1592,7 @@ function renderGuide() {
         ["4. Range / ATR(14) (<= 2.50)", "(high - low) / 14-bar ATR. Soft WARN if > 2.50.", "Flags unusually wide spike bars that force a wide stop-loss and poor R:R; wait for consolidation or reduce size."],
         ["5. Breakout Vol vs OR (>= 1.20x)", "trigger_bar_volume / avg_15m_OR_volume. Soft WARN if < 1.20x.", "Flags light-volume breakouts lacking fresh participation; pair with Time Machine Avg R before committing."],
         ["PASS / WARN / FAIL Verdicts", "PASS: STRONG BUYER CONTROL (all 5 green -> full planned size); WARN: EXTENDED / OVERBOUGHT (extended >2.50 ATR or light vol <1.20x -> reduce size or wait); FAIL: SELLER REJECTION (hard ratio breached -> skip setup).", "Clear go / caution / no-go decision gate right above the Time Machine Fan Chart inside the detail drawer."],
-        ["Filter Chips & Drawer Sync", "Use All, PASS, WARN, FAIL, Extended Range (>2.5 ATR), and Light Vol (<1.2x OR) chips to slice results; click any row to preview its SVGs and open #drawerBody.", "Combines candle quality with Time Machine Monte Carlo odds and 60d history in one drawer."],
+        ["Verdict Dropdown & Drawer Sync", "Use the Verdict Filter dropdown (All, PASS, WARN, FAIL, Extended Range >2.5 ATR, Light Vol <1.2x OR) to slice results; click any row to preview its SVGs and open the detail drawer. Hit Back or Close to return.", "Combines candle quality with Time Machine Monte Carlo odds and 200d history in one drawer."],
       ],
     },
     {
@@ -1473,10 +1602,10 @@ function renderGuide() {
         ["sync_t212.py (portfolio.json)", "Runs first in GitHub Actions (.github/workflows/day-trader.yml) using T212_API_KEY, T212_API_SECRET, and optional T212_ENV (defaults to live). Writes data/portfolio.json with updated_at, cash (free/total/ppl), holdings, and a compatible positions array for trader-news, trader-pelosi, and trader-alerts. Safely skips without breaking the workflow if secrets are unset or Trading 212 returns a transient error.", "Keeps your live Trading 212 holdings, cost basis, and cash balance synced alongside all dashboard pipelines."],
         ["T212 Symbol Mapping", "Preserves the exact t212_ticker (e.g. RHMd_EQ, HY9Hd_EQ, SNDK1_US_EQ) while mapping symbol against companies_96.json (RHM.DE, HY9H.F, SNDK). Legacy portfolio files are also auto-matched in the browser by matchPortfolioCompany().", "Links every Trading 212 holding to its scanner setups, Phase 2/3 ORB, Candle Quality, News/8-Ks, SEC financials, and alerts."],
         ["market_data.py (market_data.json)", "Runs after sync_t212.py using ALPACA_API_KEY, ALPACA_API_SECRET, ALPACA_DATA_URL (must be https://data.alpaca.markets/v2), and TWELVE_DATA_API_KEY. Saves counts_by_source, invalid_alpaca_symbols, errors, and quotes into data/market_data.json. pipeline.py reuses a fresh (<180s) market_data.json instead of double-querying providers in the same minute.", "Provides dedicated US quote coverage, cross-checking, and diagnostics so provider limits or bad symbols never fail silently."],
-        ["Alpaca IEX Batching & Recovery", "Queries /v2/stocks/snapshots?feed=iex in batches of 50 (free Basic tier; feed=sip returns 403). Allows US share-class dots like BRK.B while skipping Yahoo non-US suffixes (.DE, .PA, .MC, .F, .L, .AS, .SW, .IL, .MI, .TO, .HK). Because Alpaca rejects an entire batch with HTTP 400 if any single ticker is invalid, _fetch_alpaca_snapshot_batch parses and strips offending symbols (or binary-splits the batch) and records them in invalid_alpaca_symbols.", "Pulls ~66+ US equities cleanly in 1–2 calls without a single bad/renamed ticker knocking out the whole batch."],
+        ["Alpaca IEX Batching & Recovery", "Queries /v2/stocks/snapshots?feed=iex in batches of 50 (free Basic tier; feed=sip returns 403). Normalizes US share-class symbols (BRK-B ↔ BRK.B) while skipping Yahoo non-US suffixes (.DE, .PA, .MC, .F, .L, .AS, .SW, .IL, .MI, .TO, .HK, .BR, .OL, .ST, .SR, .T, .KS, .NS, .JK, .AX, etc.). Because Alpaca rejects an entire batch with HTTP 400 if any single ticker is invalid, _fetch_alpaca_snapshot_batch parses and strips offending symbols (or binary-splits the batch) and records them in invalid_alpaca_symbols.", "Pulls US equities cleanly without a single bad/renamed ticker knocking out the whole batch."],
         ["Twelve Data Basic 8 (6 Credits/Run)", "Batches up to --max-twelvedata 6 missing symbols into a single /quote?symbol=... call (1 credit/symbol, safely inside the 8 credits/min and 800/day free cap). Prioritizes plain US/OTC ADRs missing from Alpaca (e.g. KXIAY, SAABY, FINMY, BYDDY, MZDAY) ahead of EU Yahoo-formatted suffixes and malformed aliases. Handles per-symbol errors and HTTP/JSON 429 cleanly.", "Fills OTC ADRs and US tickers not on IEX without wasting credits on Yahoo suffixes or triggering 429 rate limits."],
         ["Where Yahoo Finance Is Used", "Primary source for 3mo/1d daily scanner bars (watchlist.json), 60d/5m intraday ORB/Time Machine/Candle charts (phase23_data.json, candle.json), European equity quotes, and RSS headlines (state/news.json). Acts as the catalog quote source in prices.json alongside Alpaca IEX / Twelve Data enrichment and fallback (and Phase 2/3 & alerts fall back to Alpaca/Twelve Data if Yahoo misses a quote).", "Combines free deep history, EU coverage, and news from Yahoo with faster US quote verification and fallback from Alpaca IEX & Twelve Data."],
-        ["My Portfolio Tab & Drawer", "Shows Total Value, Available Cash, Unrealized P&L, provider coverage badges (Alpaca IEX / Twelve Data / Yahoo / Alerts), filter chips (In Profit, In Loss, Scanner/ORB, Has News, Has SEC), and a unified holdings table. Clicking any row opens a dossier drawer comparing T212 vs Yahoo vs Alpaca/Twelve Data quotes alongside active alerts, ORB/Time Machine, Candle card, 7d News/8-Ks, and SEC quarters.", "Gives a single-screen command center for everything you actually own across every pipeline."],
+        ["My Portfolio Tab & Drawer", "Shows Total Value, Available Cash, Unrealized P&L, provider coverage badges (Alpaca IEX / Twelve Data / Yahoo / Alerts), filter dropdown (In Profit, In Loss, Scanner/ORB, Has News, Has SEC), and a unified holdings table. Clicking any row opens a dossier drawer comparing T212 vs Yahoo vs Alpaca/Twelve Data quotes alongside active alerts, ORB/Time Machine, Candle card, 7d News/8-Ks, and SEC quarters.", "Gives a single-screen command center for everything you actually own across every pipeline."],
         ["GitHub Secrets Checklist", "T212_API_KEY, T212_API_SECRET, optional T212_ENV (live|demo); ALPACA_API_KEY, ALPACA_API_SECRET, ALPACA_DATA_URL (plain https://data.alpaca.markets/v2), ALPACA_BASE_URL (plain https://paper-api.alpaca.markets); TWELVE_DATA_API_KEY; SMTP_USER, SMTP_TO, SMTP_PASSWORD; SEC_USER_AGENT. Store plain strings only (no Markdown brackets).", "The workflow logs set/EMPTY (and custom/default for URLs) without ever printing secret values."],
       ],
     },
@@ -1549,9 +1678,9 @@ function renderGuide() {
         <div class="guide-card" id="g-playbook">
           <h2>Daily Trading Playbook (Step-by-Step)</h2>
           <ol class="playbook-list">
-            <li><strong>Morning Sector Scan:</strong> Open <em>Companies &amp; Screener</em> and check the 7 sector cards (<code>CPU_GPU</code>, <code>Memories</code>, <code>Semicon</code>, <code>EDA</code>, <code>Automobile</code>, <code>Software</code>, <code>Malls/Pumps</code>) to see where strength or weakness is concentrated.</li>
+            <li><strong>Morning Sector Scan:</strong> Open <em>Companies &amp; Screener</em> and use the <em>Sector</em> dropdown to see where strength or weakness is concentrated.</li>
             <li><strong>Review My Portfolio:</strong> Open <em>My Portfolio</em> to check your synced Trading 212 holdings, P&amp;L, Alpaca IEX / Twelve Data / Yahoo quote parity, active alerts, and any new 8-Ks or signals on stocks you already own.</li>
-            <li><strong>Filter Technical Setups:</strong> Click <code>Scanner Hits</code>, <code>20D Breakout</code>, or <code>Moving &gt;=3%</code> to narrow 96 names down to active charts.</li>
+            <li><strong>Filter Technical Setups:</strong> Use the <em>Filter</em> dropdown (<code>Scanner Hits</code>, <code>20D Breakout</code>, or <code>Moving &gt;= 3%</code>) to narrow the watchlist down to active charts.</li>
             <li><strong>Screen Out Traps (News &amp; 8-Ks):</strong> Click a stock to open its drawer. Check for <code>! IMPORTANT 8-K</code>, upcoming <code>earnings</code>, <code>capital</code> offerings, or <code>regulatory</code> risk. Never trust a chart blind to news.</li>
             <li><strong>Check Fundamental Health:</strong> Review <code>TTM Revenue</code>, <code>Rev YoY %</code>, and margins in <em>SEC Financials</em>. Avoid holding day trades overnight into an earnings report.</li>
             <li><strong>Review Automated Phase 2/3 &amp; Time Machine Tab:</strong> After <code>09:50 ET</code>, open the <em>Phase 2/3 &amp; Time Machine</em> tab (or check your Gmail trigger alerts). Sort/filter by <code>Triggered</code> or <code>TM +EV</code> and click a row to inspect the SVG Fan Chart, <code>Avg R</code>, Verdict, and 60-day historical ORB trades.</li>
@@ -1564,7 +1693,7 @@ function renderGuide() {
   `;
 }
 
-function openDrawer(idx) {
+function openDrawer(idx, fromHistory = false) {
   const r = DATA.companies[idx];
   if (!r) return;
   const q = r.quote || {};
@@ -1627,7 +1756,10 @@ function openDrawer(idx) {
         <div style="font-size:16px;font-weight:600;margin-top:4px">${esc(r.yahoo_name || r.company)}</div>
         <div class="muted" style="font-size:12px">Input: ${esc(r.company)} (${esc(r.input_ticker)})</div>
       </div>
-      <button class="close-btn" id="closeDrawer">Close ✕</button>
+      <div class="drawer-actions">
+        <button type="button" class="close-btn" id="backDrawer">← Back</button>
+        <button type="button" class="close-btn" id="closeDrawer">Close ✕</button>
+      </div>
     </div>
 
     <div class="stat-grid">
@@ -1672,10 +1804,8 @@ function openDrawer(idx) {
     <div class="section-title">Latest Headlines &amp; SEC 8-K Filings (7d)</div>
     ${newsHtml}
   `;
-  document.getElementById("drawerBackdrop").classList.add("open");
-  document.getElementById("closeDrawer").onclick = () => {
-    document.getElementById("drawerBackdrop").classList.remove("open");
-  };
+  openDrawerWithHistory("company:" + r.symbol, fromHistory);
+  bindDrawerHeaderActions();
   const p23Btn = document.getElementById("openP23FromDrawer");
   if (p23Btn) {
     p23Btn.onclick = () => openPhase23Drawer(r.symbol);
@@ -1757,14 +1887,14 @@ function renderPhase23() {
     return true;
   });
 
-  const chips = [
+  const p23Options = [
     ["all", `All US Hits (${p23.items.length})`],
     ["triggered", `Triggered (${c.triggered ?? 0})`],
     ["waiting", `Waiting (${c.waiting ?? 0})`],
     ["expired", `Expired / Other (${(c.expired ?? 0) + (c.no_data ?? 0)})`],
     ["positive", `TM +EV (${c.positive_edge ?? 0})`],
   ]
-    .map(([k, lbl]) => `<button class="chip ${P23_FILTER === k ? "active" : ""}" data-p23filter="${k}">${esc(lbl)}</button>`)
+    .map(([k, lbl]) => `<option value="${k}" ${P23_FILTER === k ? "selected" : ""}>${esc(lbl)}</option>`)
     .join("");
 
   const statusBadge = (st) => {
@@ -1851,7 +1981,11 @@ function renderPhase23() {
       <strong>${c.triggered ?? 0}</strong> triggered, <strong>${c.timemachine_ready ?? 0}</strong> Time Machine simulations, <strong>${c.history_ready ?? 0}</strong> 60d historical backtests. Click any row for fan chart &amp; trade history.
     </div>
     <div class="toolbar">
-      <div class="chip-row">${chips}</div>
+      <label class="filter-group">
+        <span class="filter-label">Status</span>
+        <select class="select-input" id="p23FilterSelect">${p23Options}</select>
+      </label>
+      <span class="count-pill">${items.length} / ${p23.items.length}</span>
     </div>
     <div class="panel" style="margin-bottom:16px">
       <div class="table-wrap">
@@ -1873,18 +2007,19 @@ function renderPhase23() {
         </table>
       </div>
     </div>
-    ${skipped.length ? `<div class="panel">
+    ${skipped.length ? `<details class="collapsible-panel">
+      <summary>Non-US Scanner Hits Excluded from NYSE Intraday (${skipped.length})</summary>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Non-US Scanner Hits Excluded from NYSE Intraday (${skipped.length})</th><th>Exchange</th><th>Phase 1 Setups</th><th>Reason</th></tr></thead>
+          <thead><tr><th>Company</th><th>Exchange</th><th>Phase 1 Setups</th><th>Reason</th></tr></thead>
           <tbody>${skipRows}</tbody>
         </table>
       </div>
-    </div>` : ""}
+    </details>` : ""}
   `;
 }
 
-function openPhase23Drawer(sym) {
+function openPhase23Drawer(sym, fromHistory = false) {
   const it = (DATA.phase23?.items || []).find((x) => x.symbol === sym);
   if (!it) return;
   const p = it.plan || {};
@@ -1961,7 +2096,10 @@ function openPhase23Drawer(sym) {
         <div style="font-size:16px;font-weight:600;margin-top:4px">${esc(it.company || it.symbol)}</div>
         <div class="muted" style="font-size:12px">${esc(it.entry_reason || "")}</div>
       </div>
-      <button class="close-btn" id="closeDrawer">Close ✕</button>
+      <div class="drawer-actions">
+        <button type="button" class="close-btn" id="backDrawer">← Back</button>
+        <button type="button" class="close-btn" id="closeDrawer">Close ✕</button>
+      </div>
     </div>
 
     <div class="stat-grid">
@@ -1981,9 +2119,22 @@ function openPhase23Drawer(sym) {
     ${mcHtml}
     ${histHtml}
   `;
-  document.getElementById("drawerBackdrop").classList.add("open");
-  document.getElementById("closeDrawer").onclick = () => {
-    document.getElementById("drawerBackdrop").classList.remove("open");
+  openDrawerWithHistory("p23:" + it.symbol, fromHistory);
+  bindDrawerHeaderActions();
+}
+
+function bindSearchInput(id, onUpdate) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.oninput = (e) => {
+    const pos = e.target.selectionStart;
+    onUpdate(e.target.value);
+    render();
+    const again = document.getElementById(id);
+    if (again) {
+      again.focus();
+      again.setSelectionRange(pos, pos);
+    }
   };
 }
 
@@ -2003,82 +2154,140 @@ function render() {
   else if (ACTIVE_TAB === "files") main.innerHTML = renderFiles();
   else if (ACTIVE_TAB === "guide") main.innerHTML = renderGuide();
 
-  // Bind dynamic events
-  main.querySelectorAll(".cat-card").forEach((el) => {
-    el.onclick = () => {
-      ACTIVE_CAT = el.dataset.cat;
+  // Bind dynamic dropdowns & events
+  const catSel = document.getElementById("catSelect");
+  if (catSel) {
+    catSel.onchange = (e) => {
+      ACTIVE_CAT = e.target.value;
       render();
     };
-  });
-  main.querySelectorAll(".chip[data-chip]").forEach((el) => {
-    el.onclick = () => {
-      FILTER_CHIP = el.dataset.chip;
+  }
+  const chipSel = document.getElementById("chipSelect");
+  if (chipSel) {
+    chipSel.onchange = (e) => {
+      FILTER_CHIP = e.target.value;
       render();
     };
-  });
-  main.querySelectorAll(".chip[data-newstag]").forEach((el) => {
-    el.onclick = () => {
-      NEWS_TAG = el.dataset.newstag;
+  }
+  const sortSel = document.getElementById("sortSelect");
+  if (sortSel) {
+    sortSel.onchange = (e) => {
+      const v = e.target.value;
+      if (v === "default") {
+        SORT_KEY = "default";
+        SORT_DIR = "desc";
+      } else {
+        const [k, d] = v.split(":");
+        SORT_KEY = k;
+        SORT_DIR = d || "desc";
+      }
       render();
     };
-  });
-  main.querySelectorAll(".chip[data-p23filter]").forEach((el) => {
-    el.onclick = () => {
-      P23_FILTER = el.dataset.p23filter;
+  }
+  const overviewReset = document.getElementById("overviewResetBtn");
+  if (overviewReset) {
+    overviewReset.onclick = () => {
+      ACTIVE_CAT = "ALL";
+      FILTER_CHIP = "all";
+      SEARCH_Q = "";
+      SORT_KEY = "default";
+      SORT_DIR = "desc";
       render();
     };
-  });
+  }
+  const scannerViewSel = document.getElementById("scannerViewSelect");
+  if (scannerViewSel) {
+    scannerViewSel.onchange = (e) => {
+      SCANNER_VIEW = e.target.value;
+      render();
+    };
+  }
+  const scannerSetupSel = document.getElementById("scannerSetupSelect");
+  if (scannerSetupSel) {
+    scannerSetupSel.onchange = (e) => {
+      SCANNER_SETUP = e.target.value;
+      render();
+    };
+  }
+  const newsTagSel = document.getElementById("newsTagSelect");
+  if (newsTagSel) {
+    newsTagSel.onchange = (e) => {
+      NEWS_TAG = e.target.value;
+      render();
+    };
+  }
+  const newsReset = document.getElementById("newsResetBtn");
+  if (newsReset) {
+    newsReset.onclick = () => {
+      NEWS_TAG = "all";
+      NEWS_SEARCH = "";
+      render();
+    };
+  }
+  const analystCatSel = document.getElementById("analystCatSelect");
+  if (analystCatSel) {
+    analystCatSel.onchange = (e) => {
+      ANALYST_CAT = e.target.value;
+      render();
+    };
+  }
+  const analystReset = document.getElementById("analystResetBtn");
+  if (analystReset) {
+    analystReset.onclick = () => {
+      ANALYST_CAT = "ALL";
+      ANALYST_SEARCH = "";
+      render();
+    };
+  }
+  const pelosiViewSel = document.getElementById("pelosiViewSelect");
+  if (pelosiViewSel) {
+    pelosiViewSel.onchange = (e) => {
+      PELOSI_VIEW = e.target.value;
+      render();
+    };
+  }
+  const pelosiReset = document.getElementById("pelosiResetBtn");
+  if (pelosiReset) {
+    pelosiReset.onclick = () => {
+      PELOSI_VIEW = "all";
+      PELOSI_SEARCH = "";
+      render();
+    };
+  }
+  const p23FilterSel = document.getElementById("p23FilterSelect");
+  if (p23FilterSel) {
+    p23FilterSel.onchange = (e) => {
+      P23_FILTER = e.target.value;
+      render();
+    };
+  }
   main.querySelectorAll("tr.clickable[data-p23-sym]").forEach((el) => {
     el.onclick = () => openPhase23Drawer(el.dataset.p23Sym);
   });
-  main.querySelectorAll(".chip[data-pffilter]").forEach((el) => {
-    el.onclick = () => {
-      PF_FILTER = el.dataset.pffilter;
+  const pfFilterSel = document.getElementById("pfFilterSelect");
+  if (pfFilterSel) {
+    pfFilterSel.onchange = (e) => {
+      PF_FILTER = e.target.value;
       render();
     };
-  });
+  }
+  const pfReset = document.getElementById("pfResetBtn");
+  if (pfReset) {
+    pfReset.onclick = () => {
+      PF_FILTER = "all";
+      PF_SEARCH = "";
+      render();
+    };
+  }
   main.querySelectorAll("tr.clickable[data-pf-idx]").forEach((el) => {
     el.onclick = () => openPortfolioDrawer(el.dataset.pfIdx);
   });
-  const pfSearchEl = document.getElementById("pfSearchInput");
-  if (pfSearchEl) {
-    pfSearchEl.oninput = (e) => {
-      PF_SEARCH = e.target.value;
-      const pos = e.target.selectionStart;
-      render();
-      const again = document.getElementById("pfSearchInput");
-      if (again) {
-        again.focus();
-        again.setSelectionRange(pos, pos);
-      }
-    };
-  }
-  const searchEl = document.getElementById("searchInput");
-  if (searchEl) {
-    searchEl.oninput = (e) => {
-      SEARCH_Q = e.target.value;
-      const pos = e.target.selectionStart;
-      render();
-      const again = document.getElementById("searchInput");
-      if (again) {
-        again.focus();
-        again.setSelectionRange(pos, pos);
-      }
-    };
-  }
-  const guideSearchEl = document.getElementById("guideSearch");
-  if (guideSearchEl) {
-    guideSearchEl.oninput = (e) => {
-      GUIDE_SEARCH = e.target.value;
-      const pos = e.target.selectionStart;
-      render();
-      const again = document.getElementById("guideSearch");
-      if (again) {
-        again.focus();
-        again.setSelectionRange(pos, pos);
-      }
-    };
-  }
+  bindSearchInput("pfSearchInput", (v) => { PF_SEARCH = v; });
+  bindSearchInput("searchInput", (v) => { SEARCH_Q = v; });
+  bindSearchInput("newsSearchInput", (v) => { NEWS_SEARCH = v; });
+  bindSearchInput("analystSearchInput", (v) => { ANALYST_SEARCH = v; });
+  bindSearchInput("pelosiSearchInput", (v) => { PELOSI_SEARCH = v; });
+  bindSearchInput("guideSearch", (v) => { GUIDE_SEARCH = v; });
   main.querySelectorAll("th[data-sort]").forEach((el) => {
     el.onclick = () => {
       const k = el.dataset.sort;
@@ -2156,9 +2365,16 @@ async function hashCreds(username, password) {
   return sha256Fallback(input);
 }
 
+function setDrawerOpen(open) {
+  const bd = document.getElementById("drawerBackdrop");
+  bd.classList.toggle("open", open);
+  document.body.classList.toggle("drawer-open", open);
+}
+
 function showLogin(errorMsg = "") {
   DATA = null;
-  document.getElementById("drawerBackdrop").classList.remove("open");
+  setDrawerOpen(false);
+  history.replaceState({ dts: false }, "");
   document.getElementById("kpiGrid").innerHTML = "";
   document.getElementById("mainView").innerHTML = "";
   document.getElementById("dashboardView").hidden = true;
@@ -2175,6 +2391,93 @@ function showLogin(errorMsg = "") {
   document.getElementById("loginUser").focus();
 }
 
+function syncTabSelect() {
+  const sel = document.getElementById("tabSelect");
+  if (sel && sel.value !== ACTIVE_TAB) sel.value = ACTIVE_TAB;
+}
+
+function bindDrawerHeaderActions() {
+  const backBtn = document.getElementById("backDrawer");
+  if (backBtn) backBtn.onclick = () => backDrawerWithHistory();
+  const closeBtn = document.getElementById("closeDrawer");
+  if (closeBtn) closeBtn.onclick = () => closeDrawerWithHistory();
+}
+
+function openDrawerWithHistory(key, fromHistory = false) {
+  setDrawerOpen(true);
+  const drawerEl = document.getElementById("drawerBody");
+  if (drawerEl) drawerEl.scrollTop = 0;
+  if (fromHistory) return;
+  const cur = history.state;
+  if (cur && cur.dts && cur.drawer && cur.key === key) return;
+  const prevDepth = cur && cur.dts && cur.drawer ? Number(cur.drawerDepth || 1) : 0;
+  history.pushState(
+    { dts: true, tab: ACTIVE_TAB, drawer: true, key, drawerDepth: prevDepth + 1 },
+    ""
+  );
+}
+
+function backDrawerWithHistory() {
+  if (!document.getElementById("drawerBackdrop").classList.contains("open")) return;
+  if (history.state && history.state.dts && history.state.drawer) {
+    history.back();
+  } else {
+    setDrawerOpen(false);
+  }
+}
+
+function closeDrawerWithHistory() {
+  if (!document.getElementById("drawerBackdrop").classList.contains("open")) return;
+  const cur = history.state;
+  if (cur && cur.dts && cur.drawer) {
+    const depth = Math.max(1, Number(cur.drawerDepth || 1));
+    history.go(-depth);
+  } else {
+    setDrawerOpen(false);
+  }
+}
+
+function restoreDrawerFromKey(key) {
+  if (!key || !DATA) return false;
+  const sep = key.indexOf(":");
+  if (sep < 0) return false;
+  const kind = key.slice(0, sep);
+  const val = key.slice(sep + 1);
+  if (kind === "company") {
+    const idx = DATA.companies.findIndex((c) => c.symbol === val);
+    if (idx >= 0) {
+      openDrawer(idx, true);
+      return true;
+    }
+  } else if (kind === "p23") {
+    if (DATA.phase23?.items?.some((x) => x.symbol === val)) {
+      openPhase23Drawer(val, true);
+      return true;
+    }
+  } else if (kind === "portfolio") {
+    openPortfolioDrawer(Number(val), true);
+    return true;
+  }
+  return false;
+}
+
+function selectTab(tab, pushHist = true) {
+  ACTIVE_TAB = tab;
+  syncTabSelect();
+  if (pushHist) {
+    const cur = history.state;
+    if (!(cur && cur.dts && !cur.drawer && cur.tab === ACTIVE_TAB)) {
+      history.pushState({ dts: true, tab: ACTIVE_TAB, drawer: false, drawerDepth: 0 }, "");
+    }
+  }
+  if (ACTIVE_TAB === "candle" && !candleData) {
+    loadCandleData().then(() => {
+      if (ACTIVE_TAB === "candle" && DATA) render();
+    });
+  }
+  if (DATA) render();
+}
+
 async function loadDashboard(username) {
   document.getElementById("userBadge").textContent = username || "kinayat";
   document.getElementById("loginView").hidden = true;
@@ -2186,29 +2489,37 @@ async function loadDashboard(username) {
   }
   DATA = await res.json();
   await Promise.all([loadCandleData(), loadPortfolioExtras()]);
-  document.getElementById("subtitle").textContent = `Generated ${DATA.generated_at} · ${DATA.counts.total_entries} companies across 7 sectors`;
+  document.getElementById("subtitle").textContent = `Generated ${DATA.generated_at} · ${DATA.counts.total_entries} companies across ${DATA.categories.length} sectors`;
   document.getElementById("marketClock").textContent = DATA.market_clock || "NYSE Clock";
+  syncTabSelect();
+  history.replaceState({ dts: true, tab: ACTIVE_TAB, drawer: false, drawerDepth: 0 }, "");
   renderKPIs();
   render();
 }
 
 async function boot() {
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.onclick = () => {
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      ACTIVE_TAB = btn.dataset.tab;
-      if (ACTIVE_TAB === "candle" && !candleData) {
-        loadCandleData().then(() => {
-          if (ACTIVE_TAB === "candle" && DATA) render();
-        });
-      }
-      if (DATA) render();
-    };
-  });
+  const tabSel = document.getElementById("tabSelect");
+  if (tabSel) {
+    tabSel.onchange = (e) => selectTab(e.target.value, true);
+  }
   document.getElementById("drawerBackdrop").onclick = (e) => {
-    if (e.target.id === "drawerBackdrop") e.target.classList.remove("open");
+    if (e.target.id === "drawerBackdrop") closeDrawerWithHistory();
   };
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeDrawerWithHistory();
+  });
+  window.addEventListener("popstate", (e) => {
+    if (!DATA) return;
+    const st = e.state;
+    if (st && st.dts && st.tab && st.tab !== ACTIVE_TAB) {
+      selectTab(st.tab, false);
+    }
+    if (st && st.dts && st.drawer && st.key) {
+      restoreDrawerFromKey(st.key);
+    } else {
+      setDrawerOpen(false);
+    }
+  });
 
   document.getElementById("loginForm").onsubmit = async (e) => {
     e.preventDefault();
