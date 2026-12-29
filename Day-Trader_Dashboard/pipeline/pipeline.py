@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Automated daily trading pipeline for day-trader-skill. Standard library only.
 
-Coordinates DailyBarScan (pre-market daily closing-bar scan, quotes, news/8-Ks,
-SEC XBRL financials, Congress PTRs) and OrbScan (intraday 5m Opening-Range
+Coordinates EOD Screener (pre-market daily closing-bar screen, quotes, news/8-Ks,
+SEC XBRL financials, Congress PTRs) and Intraday ORB & Odds (5m Opening-Range
 Breakout entry, exit plan, 10,000-run Time Machine + 200-day history backtest,
-CandleScan trigger-bar audit, and alerts), syncs the GitHub Pages dashboard,
+Trigger Audit bar-anatomy grader, and alerts), syncs the GitHub Pages dashboard,
 commits & pushes, and sends Gmail SMTP notifications.
 
 Commands:
-  python3 pipeline.py daily-scan [--no-push] [--no-email] [--refresh-sec]  (alias: phase1)
-  python3 pipeline.py orb-scan [--now "..."] [--force] [--no-push] [--no-email]  (alias: phase23)
+  python3 pipeline.py screener [--no-push] [--no-email] [--refresh-sec]  (aliases: daily-scan, phase1)
+  python3 pipeline.py orb [--now "..."] [--force] [--no-push] [--no-email]  (aliases: orb-scan, phase23)
   python3 pipeline.py alerts-only [--now "..."] [--no-email]
   python3 pipeline.py cron-tick [--now "..."] [--no-push] [--no-email]
 """
@@ -244,7 +244,7 @@ def load_catalog():
     return cat
 
 
-# ------------------------------------------------------------------ DailyBarScan
+# ------------------------------------------------------------------ EOD Screener
 
 def _build_spark_and_quotes(symbols, now_utc):
     """Fetch 3mo/1d Yahoo spark bars in batches of 20 for scanner + quote data."""
@@ -673,7 +673,7 @@ def _load_fresh_market_data(now_utc, max_age_seconds=180):
 def run_phase1(now_utc=None, refresh_sec=False, push=True, send_mail=True):
     now_utc = now_utc or alerts_mod.parse_now(None)
     ny_now = alerts_mod.to_eastern(now_utc)
-    log(f"Starting DailyBarScan for {ny_now.strftime('%Y-%m-%d %H:%M ET')}")
+    log(f"Starting EOD Screener for {ny_now.strftime('%Y-%m-%d %H:%M ET')}")
 
     catalog = load_catalog()
     prev_dash = read_json(DASHBOARD_DATA_PATH, {})
@@ -834,12 +834,12 @@ def run_phase1(now_utc=None, refresh_sec=False, push=True, send_mail=True):
     }
     write_json(DASHBOARD_DATA_PATH, dash, compact=True)
     log(
-        f"DailyBarScan complete: {counts['with_scanner_signals']}/{counts['total_entries']} setups, "
+        f"EOD Screener complete: {counts['with_scanner_signals']}/{counts['total_entries']} setups, "
         f"{counts['with_quotes']} quotes, {counts['with_news_7d']} news."
     )
 
     if push:
-        sync_and_push_dashboard(f"DailyBarScan update ({ny_now.strftime('%Y-%m-%d %H:%M ET')})")
+        sync_and_push_dashboard(f"EOD Screener update ({ny_now.strftime('%Y-%m-%d %H:%M ET')})")
 
     if send_mail:
         _email_phase1_summary(ny_now, watchlist_doc, companies)
@@ -847,7 +847,7 @@ def run_phase1(now_utc=None, refresh_sec=False, push=True, send_mail=True):
     return dash
 
 
-# ------------------------------------------------------------------ OrbScan & Time Machine
+# ------------------------------------------------------------------ Intraday ORB & Odds
 
 def _slim_tm(doc):
     """Strip sample_paths (160x75 array) so each ticker stays ~12 KB instead of ~150 KB."""
@@ -992,12 +992,12 @@ def run_phase23(now_utc=None, force=False, push=True, send_mail=True):
     status = alerts_mod.market_status(now_utc)
 
     if not force and not status["open"] and ny_now.time() < datetime.time(9, 45):
-        log(f"OrbScan skipped: market closed ({status['reason']}) at {status['now_new_york']} ET.")
+        log(f"Intraday ORB skipped: market closed ({status['reason']}) at {status['now_new_york']} ET.")
         return None
 
     watchlist = read_json(WATCHLIST_PATH)
     if not watchlist or not watchlist.get("hits"):
-        log("OrbScan skipped: no DailyBarScan hits found.")
+        log("Intraday ORB skipped: no EOD Screener hits found.")
         return None
 
     catalog = load_catalog()
@@ -1027,7 +1027,7 @@ def run_phase23(now_utc=None, force=False, push=True, send_mail=True):
                 "reason": "Non-US listing (outside NYSE 09:30-16:00 ET session)",
             })
 
-    log(f"Starting OrbScan for {len(us_hits)} US DailyBarScan hits (date {day_str}, {ny_now.strftime('%H:%M ET')})")
+    log(f"Starting Intraday ORB & Odds for {len(us_hits)} US EOD Screener hits (date {day_str}, {ny_now.strftime('%H:%M ET')})")
 
     items = []
     newly_triggered = []
@@ -1314,13 +1314,13 @@ def run_phase23(now_utc=None, force=False, push=True, send_mail=True):
         write_json(DASHBOARD_DATA_PATH, dash, compact=True)
 
     log(
-        f"OrbScan complete: {counts['triggered']} triggered, {counts['waiting']} waiting, "
+        f"Intraday ORB & Odds complete: {counts['triggered']} triggered, {counts['waiting']} waiting, "
         f"{counts['timemachine_ready']} Time Machine MC runs, {counts['history_ready']} 200d histories."
     )
 
     if push:
         sync_and_push_dashboard(
-            f"OrbScan & Time Machine update ({ny_now.strftime('%Y-%m-%d %H:%M ET')}: "
+            f"Intraday ORB & Odds update ({ny_now.strftime('%Y-%m-%d %H:%M ET')}: "
             f"{counts['triggered']} triggered)"
         )
 
@@ -1457,10 +1457,10 @@ def _email_phase1_summary(ny_now, watchlist_doc, companies):
             if n.get("important"):
                 imp_8k.append((c["symbol"], n.get("title", ""), n.get("time", "")))
 
-    subject = f"[Day Trader] DailyBarScan Pre-Market: {len(hits)}/{len(companies)} Setups ({ny_now.strftime('%Y-%m-%d')})"
+    subject = f"[Day Trader] EOD Screener Pre-Market: {len(hits)}/{len(companies)} Setups ({ny_now.strftime('%Y-%m-%d')})"
     lines = [
-        f"DailyBarScan ({ny_now.strftime('%Y-%m-%d %H:%M ET')})",
-        f"Setups Found: {len(hits)} / {len(companies)} companies ({len(us_hits)} US-listed queued for OrbScan)",
+        f"EOD Screener ({ny_now.strftime('%Y-%m-%d %H:%M ET')})",
+        f"Setups Found: {len(hits)} / {len(companies)} companies ({len(us_hits)} US-listed queued for Intraday ORB & Odds)",
         f"Dashboard: {DASHBOARD_URL}",
         "",
         "Top Scanner Hits:",
@@ -1487,8 +1487,8 @@ def _email_phase1_summary(ny_now, watchlist_doc, companies):
     )
     html_body = f"""
     <html><body style="font-family:Arial,sans-serif;color:#111827">
-      <h2>DailyBarScan — {ny_now.strftime('%Y-%m-%d %H:%M ET')}</h2>
-      <p><b>{len(hits)} / {len(companies)}</b> daily bar setups ({len(us_hits)} US tickers queued for OrbScan &amp; Time Machine).</p>
+      <h2>EOD Screener — {ny_now.strftime('%Y-%m-%d %H:%M ET')}</h2>
+      <p><b>{len(hits)} / {len(companies)}</b> daily bar setups ({len(us_hits)} US tickers queued for Intraday ORB &amp; Odds).</p>
       <p><a href="{DASHBOARD_URL}">Open Live Dashboard &rarr;</a></p>
       <table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:13px">
         <tr style="background:#f3f4f6"><th>Symbol</th><th>Price</th><th>RSI-14</th><th>Setups</th></tr>
@@ -1530,7 +1530,7 @@ def _email_new_triggers(ny_now, trig_items, candle_by_sym=None):
     extra = f" +{len(trig_items) - 6} more" if len(trig_items) > 6 else ""
     subject = f"[Day Trader] ORB Triggered ({len(trig_items)}): {syms}{extra}"
     lines = [
-        f"OrbScan Triggers + Time Machine + CandleScan ({ny_now.strftime('%Y-%m-%d %H:%M ET')})",
+        f"Intraday ORB Triggers + Time Machine + Trigger Audit ({ny_now.strftime('%Y-%m-%d %H:%M ET')})",
         f"Dashboard: {DASHBOARD_URL}",
         "",
     ]
@@ -1655,13 +1655,13 @@ def run_cron_tick(now_utc=None, push=True, send_mail=True):
         state = read_json(CRON_STATE_PATH, {}) or {}
         changed = False
 
-        # 1. Pre-market DailyBarScan (>= 08:45 ET, once per trading day)
+        # 1. Pre-market EOD Screener (>= 08:45 ET, once per trading day)
         if t >= datetime.time(8, 45) and state.get("phase1_date") != d_str:
             run_phase1(now_utc=now_utc, refresh_sec=False, push=push, send_mail=send_mail)
             state["phase1_date"] = d_str
             changed = True
 
-        # 2. Intraday OrbScan + Time Machine + CandleScan (09:50 ET .. entry_cutoff, every ~10 minutes)
+        # 2. Intraday ORB & Odds + Time Machine + Trigger Audit (09:50 ET .. entry_cutoff, every ~10 minutes)
         if datetime.time(9, 50) <= t <= entry_cutoff:
             last_ts = float(state.get("last_phase23_ts") or 0)
             now_ts = now_utc.replace(tzinfo=datetime.timezone.utc).timestamp()
@@ -1692,14 +1692,14 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Automated Day Trader pipeline & US-ET cron runner.")
     sub = ap.add_subparsers(dest="cmd")
 
-    for name in ("daily-scan", "orb-scan", "phase1", "phase23", "alerts-only", "cron-tick"):
+    for name in ("screener", "orb", "daily-scan", "orb-scan", "phase1", "phase23", "alerts-only", "cron-tick"):
         p = sub.add_parser(name)
         p.add_argument("--now", help='Override clock ("YYYY-MM-DD HH:MM" New York or ISO Z)')
         p.add_argument("--no-push", action="store_true", help="Do not git commit/push to GitHub")
         p.add_argument("--no-email", action="store_true", help="Do not send Gmail notifications")
-        if name in ("daily-scan", "phase1"):
+        if name in ("screener", "daily-scan", "phase1"):
             p.add_argument("--refresh-sec", action="store_true", help="Force refresh SEC XBRL metrics")
-        if name in ("orb-scan", "phase23"):
+        if name in ("orb", "orb-scan", "phase23"):
             p.add_argument("--force", action="store_true", help="Run even when market is closed")
 
     a = ap.parse_args(argv)
@@ -1711,10 +1711,10 @@ def main(argv=None):
     push = not a.no_push
     send_mail = not a.no_email
 
-    if a.cmd in ("daily-scan", "phase1"):
+    if a.cmd in ("screener", "daily-scan", "phase1"):
         run_phase1(now_utc=now_utc, refresh_sec=a.refresh_sec, push=push, send_mail=send_mail)
         return 0
-    if a.cmd in ("orb-scan", "phase23"):
+    if a.cmd in ("orb", "orb-scan", "phase23"):
         run_phase23(now_utc=now_utc, force=a.force, push=push, send_mail=send_mail)
         return 0
     if a.cmd == "alerts-only":

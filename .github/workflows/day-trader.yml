@@ -13,16 +13,16 @@ on:
         type: choice
         options:
           - cron-tick
-          - daily-scan
-          - orb-scan
+          - screener
+          - orb
           - alerts-only
       force:
-        description: "Force OrbScan even when market is closed (orb-scan only)"
+        description: "Force Intraday ORB & Odds even when market is closed (orb only)"
         required: false
         default: false
         type: boolean
       refresh_sec:
-        description: "Force refresh SEC XBRL financials (daily-scan only)"
+        description: "Force refresh SEC XBRL financials (screener only)"
         required: false
         default: false
         type: boolean
@@ -100,12 +100,12 @@ jobs:
             if [ "${{ inputs.send_email }}" != "true" ]; then
               ARGS+=("--no-email")
             fi
-            if [ "$CMD" = "orb-scan" ] || [ "$CMD" = "phase23" ]; then
+            if [ "$CMD" = "orb" ] || [ "$CMD" = "orb-scan" ] || [ "$CMD" = "phase23" ]; then
               if [ "${{ inputs.force }}" = "true" ]; then
                 ARGS+=("--force")
               fi
             fi
-            if [ "$CMD" = "daily-scan" ] || [ "$CMD" = "phase1" ]; then
+            if [ "$CMD" = "screener" ] || [ "$CMD" = "daily-scan" ] || [ "$CMD" = "phase1" ]; then
               if [ "${{ inputs.refresh_sec }}" = "true" ]; then
                 ARGS+=("--refresh-sec")
               fi
