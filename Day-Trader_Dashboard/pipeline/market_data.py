@@ -191,8 +191,8 @@ def _fetch_alpaca_snapshot_batch(
     return True
 
 
-def get_alpaca_bars(symbol: str, timeframe: str = "5Min", limit: int = 1000, start: str | None = None, days: int = 120):
-    """Fetch free US intraday/historical bars from Alpaca IEX (supports 120+ days with pagination)."""
+def get_alpaca_bars(symbol: str, timeframe: str = "5Min", limit: int = 20000, start: str | None = None, days: int = 200):
+    """Fetch free US intraday/historical bars from Alpaca IEX (supports 200+ days with pagination)."""
     key, secret, data_url = _alpaca_creds()
     if not (key and secret):
         return []
@@ -206,7 +206,7 @@ def get_alpaca_bars(symbol: str, timeframe: str = "5Min", limit: int = 1000, sta
     }
     bars = []
     page_token = None
-    max_pages = 10
+    max_pages = 20
     for _ in range(max_pages):
         remaining = limit - len(bars)
         if remaining <= 0:

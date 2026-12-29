@@ -980,7 +980,7 @@ def run_phase23(now_utc=None, force=False, push=True, send_mail=True):
             msg = f"{sym}: Yahoo fetch error ({exc})"
             if market_data_mod.alpaca_configured() and not market_data_mod._is_non_us_suffix(sym):
                 try:
-                    alp_bars = market_data_mod.get_alpaca_bars(sym, timeframe="5Min", limit=10000, days=120)
+                    alp_bars = market_data_mod.get_alpaca_bars(sym, timeframe="5Min", limit=20000, days=200)
                     chart_text = _alpaca_bars_to_yahoo_chart_text(sym, alp_bars, snap=alpaca_snaps.get(sym))
                     if chart_text:
                         chart_raw = json.loads(chart_text)
