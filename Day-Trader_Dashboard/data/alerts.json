@@ -1,6 +1,56 @@
 {
   "rules": [
     {
+      "id": "spcx-plan-stop",
+      "symbol": "SPCX",
+      "type": "stop",
+      "price": 153.78,
+      "date": "2026-12-29",
+      "note": "exit plan stop (opening-range midpoint)"
+    },
+    {
+      "id": "spcx-plan-target",
+      "symbol": "SPCX",
+      "type": "target",
+      "price": 156.6,
+      "date": "2026-12-29",
+      "note": "exit plan target (2R (two times the risk))"
+    },
+    {
+      "id": "spcx-plan-flat",
+      "symbol": "SPCX",
+      "type": "time",
+      "at": "15:55",
+      "before_close": true,
+      "date": "2026-12-29",
+      "label": "flat by close (SPCX)"
+    },
+    {
+      "id": "meta-plan-stop",
+      "symbol": "META",
+      "type": "stop",
+      "price": 725.19,
+      "date": "2026-12-29",
+      "note": "exit plan stop (opening-range midpoint)"
+    },
+    {
+      "id": "meta-plan-target",
+      "symbol": "META",
+      "type": "target",
+      "price": 732.18,
+      "date": "2026-12-29",
+      "note": "exit plan target (2R (two times the risk))"
+    },
+    {
+      "id": "meta-plan-flat",
+      "symbol": "META",
+      "type": "time",
+      "at": "15:55",
+      "before_close": true,
+      "date": "2026-12-29",
+      "label": "flat by close (META)"
+    },
+    {
       "id": "csco-plan-stop",
       "symbol": "CSCO",
       "type": "stop",

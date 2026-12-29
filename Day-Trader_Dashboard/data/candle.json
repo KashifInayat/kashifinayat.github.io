@@ -1,6 +1,6 @@
 {
   "created_by": "trader-candle",
-  "created_at": "2026-12-29T15:00:32Z",
+  "created_at": "2026-12-29T15:15:21Z",
   "results": [
     {
       "verdict": "FAIL",
@@ -18,7 +18,7 @@
       "opening_range": {
         "high": 176.4,
         "low": 173.12,
-        "avg_volume": 121111,
+        "avg_volume": 121094,
         "minutes": 15
       },
       "metrics": {
@@ -90,7 +90,7 @@
       "opening_range": {
         "high": 133.85,
         "low": 131.81,
-        "avg_volume": 277620,
+        "avg_volume": 277645,
         "minutes": 15
       },
       "metrics": {
@@ -111,6 +111,80 @@
         "light volume 0.65x < 1.20x OR avg"
       ],
       "symbol": "CSCO",
+      "date": "2026-12-29"
+    },
+    {
+      "verdict": "WARN",
+      "bar": {
+        "date": "2026-12-29",
+        "start": "10:05",
+        "close_time": "10:10",
+        "slot": 7,
+        "o": 154.30999755859375,
+        "h": 154.74740600585938,
+        "l": 154.25,
+        "c": 154.72000122070312,
+        "v": 1016137.0
+      },
+      "opening_range": {
+        "high": 154.65,
+        "low": 152.91,
+        "avg_volume": 2132629,
+        "minutes": 15
+      },
+      "metrics": {
+        "body_ratio": 0.824,
+        "upper_wick_ratio": 0.055,
+        "lower_wick_ratio": 0.121,
+        "close_pos": 0.945,
+        "atr14": 0.617,
+        "range_atr": 0.806,
+        "vol_mult_or": 0.476
+      },
+      "reasons": [],
+      "warnings": [
+        "light volume 0.48x < 1.20x OR avg"
+      ],
+      "symbol": "SPCX",
+      "date": "2026-12-29"
+    },
+    {
+      "verdict": "FAIL",
+      "bar": {
+        "date": "2026-12-29",
+        "start": "10:10",
+        "close_time": "10:15",
+        "slot": 8,
+        "o": 726.885009765625,
+        "h": 728.4498901367188,
+        "l": 726.469970703125,
+        "c": 727.52001953125,
+        "v": 82442.0
+      },
+      "opening_range": {
+        "high": 727.42,
+        "low": 722.96,
+        "avg_volume": 212402,
+        "minutes": 15
+      },
+      "metrics": {
+        "body_ratio": 0.321,
+        "upper_wick_ratio": 0.47,
+        "lower_wick_ratio": 0.21,
+        "close_pos": 0.53,
+        "atr14": 1.6821,
+        "range_atr": 1.177,
+        "vol_mult_or": 0.388
+      },
+      "reasons": [
+        "body_ratio 0.32 < 0.50",
+        "upper_wick 0.47 > 0.30",
+        "close_pos 0.53 < 0.70"
+      ],
+      "warnings": [
+        "light volume 0.39x < 1.20x OR avg"
+      ],
+      "symbol": "META",
       "date": "2026-12-29"
     }
   ]
