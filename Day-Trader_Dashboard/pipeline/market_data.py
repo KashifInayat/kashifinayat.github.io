@@ -191,7 +191,14 @@ def _fetch_alpaca_snapshot_batch(
     return True
 
 
-def get_alpaca_bars(symbol: str, timeframe: str = "5Min", limit: int = 20000, start: str | None = None, days: int = 200):
+def get_alpaca_bars(
+    symbol: str,
+    timeframe: str = "5Min",
+    limit: int = 20000,
+    start: str | None = None,
+    end: str | None = None,
+    days: int = 200,
+):
     """Fetch free US intraday/historical bars from Alpaca IEX (supports 200+ days with pagination)."""
     key, secret, data_url = _alpaca_creds()
     if not (key and secret):
@@ -219,6 +226,8 @@ def get_alpaca_bars(symbol: str, timeframe: str = "5Min", limit: int = 20000, st
             "feed": "iex",
             "adjustment": "split",
         }
+        if end:
+            query["end"] = end
         if page_token:
             query["page_token"] = page_token
         url = f"{data_url}/stocks/bars?{urllib.parse.urlencode(query)}"

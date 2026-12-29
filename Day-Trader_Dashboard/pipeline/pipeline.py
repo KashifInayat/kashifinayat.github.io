@@ -577,6 +577,70 @@ def _alpaca_bars_to_yahoo_chart_text(sym, bars, snap=None):
     return json.dumps(doc)
 
 
+def _merge_alpaca_into_yahoo_chart_text(sym, chart_text, alp_bars):
+    """Merge Alpaca 200d/5Min bars into Yahoo 60d/5m chart JSON.
+
+    Yahoo always wins on overlapping timestamps (consolidated volume);
+    Alpaca fills the older 140 days AND any missing gaps inside the newest 60 days.
+    Returns (merged_chart_text, added_count).
+    """
+    if not chart_text or not alp_bars:
+        return chart_text, 0
+    doc = json.loads(chart_text)
+    results = ((doc.get("chart") or {}).get("result")) or []
+    if not results:
+        return chart_text, 0
+    res = results[0]
+    y_ts = res.get("timestamp") or []
+    quotes = ((res.get("indicators") or {}).get("quote")) or [{}]
+    q = quotes[0]
+    y_o = q.get("open") or []
+    y_h = q.get("high") or []
+    y_l = q.get("low") or []
+    y_c = q.get("close") or []
+    y_v = q.get("volume") or []
+
+    by_ts = {}
+    for i, ts in enumerate(y_ts):
+        if ts is None:
+            continue
+        by_ts[int(ts)] = (
+            y_o[i] if i < len(y_o) else None,
+            y_h[i] if i < len(y_h) else None,
+            y_l[i] if i < len(y_l) else None,
+            y_c[i] if i < len(y_c) else None,
+            y_v[i] if i < len(y_v) else None,
+        )
+
+    added = 0
+    for b in alp_bars:
+        t_raw = b.get("t")
+        if not t_raw:
+            continue
+        dt = datetime.datetime.fromisoformat(t_raw.replace("Z", "+00:00"))
+        ts = int(dt.timestamp())
+        # Fill older 140d history AND any missing gap inside Yahoo's 60d window; never overwrite Yahoo
+        if ts in by_ts:
+            continue
+        by_ts[ts] = (b.get("o"), b.get("h"), b.get("l"), b.get("c"), b.get("v"))
+        added += 1
+
+    if added == 0:
+        return chart_text, 0
+
+    ordered_ts = sorted(by_ts.keys())
+    res["timestamp"] = ordered_ts
+    res.setdefault("indicators", {})["quote"] = [{
+        "open": [by_ts[t][0] for t in ordered_ts],
+        "high": [by_ts[t][1] for t in ordered_ts],
+        "low": [by_ts[t][2] for t in ordered_ts],
+        "close": [by_ts[t][3] for t in ordered_ts],
+        "volume": [by_ts[t][4] for t in ordered_ts],
+    }]
+    res.setdefault("meta", {})["source"] = "yahoo+alpaca_iex"
+    return json.dumps(doc), added
+
+
 def _load_fresh_market_data(now_utc, max_age_seconds=180):
     """Reuse market_data.json if generated recently (avoids double-burning Twelve Data 8/min quota)."""
     md_doc = read_json(MARKET_DATA_PATH)
@@ -976,6 +1040,16 @@ def run_phase23(now_utc=None, force=False, push=True, send_mail=True):
         try:
             chart_text = tm_mod.fetch_chart(sym)
             chart_raw = json.loads(chart_text)
+            if market_data_mod.alpaca_configured() and not market_data_mod._is_non_us_suffix(sym):
+                try:
+                    alp_bars = market_data_mod.get_alpaca_bars(sym, timeframe="5Min", limit=20000, days=200)
+                    merged_text, added = _merge_alpaca_into_yahoo_chart_text(sym, chart_text, alp_bars)
+                    if added > 0:
+                        chart_text = merged_text
+                        chart_raw = json.loads(chart_text)
+                        log(f"{sym}: stitched +{added} Alpaca IEX 5m bars into Yahoo 60d chart (200d hybrid)")
+                except Exception as alp_exc:
+                    log(f"{sym}: Alpaca 200d stitch warning ({alp_exc})")
         except Exception as exc:
             msg = f"{sym}: Yahoo fetch error ({exc})"
             if market_data_mod.alpaca_configured() and not market_data_mod._is_non_us_suffix(sym):
