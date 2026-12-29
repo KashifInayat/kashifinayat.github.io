@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Day Trader Skill Dashboard</title>
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <div id="loginView" class="login-shell">
@@ -46,8 +46,23 @@
     <section class="kpi-grid" id="kpiGrid"></section>
 
     <nav class="nav-bar" aria-label="Dashboard sections">
-      <label class="nav-label" for="tabSelect">Section</label>
-      <select class="select-input nav-select" id="tabSelect">
+      <span class="nav-label" id="navDropLabel">Section</span>
+      <div class="nav-dd" id="navDropdown">
+        <button
+          type="button"
+          class="nav-dd-trigger"
+          id="navDdTrigger"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+          aria-labelledby="navDropLabel navDdCurrent"
+        >
+          <span class="nav-dd-cat-pill" id="navDdCat">Overview</span>
+          <span class="nav-dd-current" id="navDdCurrent">Companies &amp; Screener</span>
+          <span class="nav-dd-caret" aria-hidden="true">▾</span>
+        </button>
+        <div class="nav-dd-menu" id="navDdMenu" role="listbox" aria-labelledby="navDropLabel" hidden></div>
+      </div>
+      <select class="nav-native-sr" id="tabSelect" aria-hidden="true" tabindex="-1">
         <optgroup label="Overview">
           <option value="overview">Companies &amp; Screener</option>
           <option value="portfolio">My Portfolio</option>
@@ -80,6 +95,6 @@
     <div class="drawer" id="drawerBody"></div>
   </div>
 
-  <script src="./app.js?v=8"></script>
+  <script src="./app.js?v=9"></script>
 </body>
 </html>

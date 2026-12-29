@@ -2384,6 +2384,7 @@ function setDrawerOpen(open) {
 
 function showLogin(errorMsg = "") {
   DATA = null;
+  setNavDropdownOpen(false);
   setDrawerOpen(false);
   history.replaceState({ dts: false }, "");
   document.getElementById("kpiGrid").innerHTML = "";
@@ -2402,9 +2403,91 @@ function showLogin(errorMsg = "") {
   document.getElementById("loginUser").focus();
 }
 
+const NAV_GROUPS = [
+  {
+    label: "Overview",
+    items: [
+      { value: "overview", text: "Companies & Screener" },
+      { value: "portfolio", text: "My Portfolio" },
+    ],
+  },
+  {
+    label: "Scans & Signals",
+    items: [
+      { value: "scanner", text: "EOD Screener (Daily Setups)" },
+      { value: "phase23", text: "Intraday ORB & Odds (Time Machine)" },
+      { value: "candle", text: "Trigger Audit (Bar Anatomy)" },
+    ],
+  },
+  {
+    label: "Research & Filings",
+    items: [
+      { value: "news", text: "News & 8-Ks" },
+      { value: "analyst", text: "SEC Financials" },
+      { value: "pelosi", text: "Congress PTRs" },
+    ],
+  },
+  {
+    label: "System & Help",
+    items: [
+      { value: "files", text: "Skill JSON Files" },
+      { value: "guide", text: "Manual Guide" },
+    ],
+  },
+];
+
+function setNavDropdownOpen(open) {
+  const wrap = document.getElementById("navDropdown");
+  const trig = document.getElementById("navDdTrigger");
+  const menu = document.getElementById("navDdMenu");
+  if (!wrap || !trig || !menu) return;
+  wrap.classList.toggle("open", open);
+  trig.setAttribute("aria-expanded", open ? "true" : "false");
+  menu.hidden = !open;
+}
+
+function renderNavDropdown() {
+  const menu = document.getElementById("navDdMenu");
+  const catEl = document.getElementById("navDdCat");
+  const curEl = document.getElementById("navDdCurrent");
+  if (!menu) return;
+
+  let activeCat = "Overview";
+  let activeText = "Companies & Screener";
+  const html = NAV_GROUPS.map((g) => {
+    const opts = g.items.map((it) => {
+      const isAct = it.value === ACTIVE_TAB;
+      if (isAct) {
+        activeCat = g.label;
+        activeText = it.text;
+      }
+      return `<button type="button" class="nav-dd-opt${isAct ? " active" : ""}" role="option" aria-selected="${isAct ? "true" : "false"}" data-nav-val="${esc(it.value)}">
+        <span>${esc(it.text)}</span>
+        ${isAct ? `<span class="nav-dd-opt-check" aria-hidden="true">✓</span>` : ""}
+      </button>`;
+    }).join("");
+    return `<div class="nav-dd-group" role="group" aria-label="${esc(g.label)}">
+      <div class="nav-dd-group-head">${esc(g.label)}</div>
+      ${opts}
+    </div>`;
+  }).join("");
+
+  menu.innerHTML = html;
+  if (catEl) catEl.textContent = activeCat;
+  if (curEl) curEl.textContent = activeText;
+  menu.querySelectorAll("[data-nav-val]").forEach((btn) => {
+    btn.onclick = () => {
+      const v = btn.dataset.navVal;
+      setNavDropdownOpen(false);
+      if (v && v !== ACTIVE_TAB) selectTab(v, true);
+    };
+  });
+}
+
 function syncTabSelect() {
   const sel = document.getElementById("tabSelect");
   if (sel && sel.value !== ACTIVE_TAB) sel.value = ACTIVE_TAB;
+  renderNavDropdown();
 }
 
 function bindDrawerHeaderActions() {
@@ -2513,11 +2596,52 @@ async function boot() {
   if (tabSel) {
     tabSel.onchange = (e) => selectTab(e.target.value, true);
   }
+  const navTrig = document.getElementById("navDdTrigger");
+  const navWrap = document.getElementById("navDropdown");
+  const navMenu = document.getElementById("navDdMenu");
+  if (navTrig && navWrap && navMenu) {
+    renderNavDropdown();
+    navTrig.onclick = () => {
+      const open = navMenu.hidden;
+      setNavDropdownOpen(open);
+      if (open) {
+        const cur = navMenu.querySelector(".nav-dd-opt.active") || navMenu.querySelector(".nav-dd-opt");
+        if (cur) cur.focus();
+      }
+    };
+    navMenu.addEventListener("keydown", (e) => {
+      const opts = Array.from(navMenu.querySelectorAll(".nav-dd-opt"));
+      const idx = opts.indexOf(document.activeElement);
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        opts[(idx + 1) % opts.length]?.focus();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        opts[(idx - 1 + opts.length) % opts.length]?.focus();
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        opts[0]?.focus();
+      } else if (e.key === "End") {
+        e.preventDefault();
+        opts[opts.length - 1]?.focus();
+      }
+    });
+    document.addEventListener("click", (e) => {
+      if (!navWrap.contains(e.target)) setNavDropdownOpen(false);
+    });
+  }
   document.getElementById("drawerBackdrop").onclick = (e) => {
     if (e.target.id === "drawerBackdrop") closeDrawerWithHistory();
   };
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeDrawerWithHistory();
+    if (e.key === "Escape") {
+      if (navMenu && !navMenu.hidden) {
+        setNavDropdownOpen(false);
+        if (navTrig) navTrig.focus();
+        return;
+      }
+      closeDrawerWithHistory();
+    }
   });
   window.addEventListener("popstate", (e) => {
     if (!DATA) return;
