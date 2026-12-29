@@ -76,6 +76,31 @@
       "label": "flat by close (CSCO)"
     },
     {
+      "id": "pltr-plan-stop",
+      "symbol": "PLTR",
+      "type": "stop",
+      "price": 207.97,
+      "date": "2026-12-29",
+      "note": "exit plan stop (opening-range midpoint)"
+    },
+    {
+      "id": "pltr-plan-target",
+      "symbol": "PLTR",
+      "type": "target",
+      "price": 212.02,
+      "date": "2026-12-29",
+      "note": "exit plan target (2R (two times the risk))"
+    },
+    {
+      "id": "pltr-plan-flat",
+      "symbol": "PLTR",
+      "type": "time",
+      "at": "15:55",
+      "before_close": true,
+      "date": "2026-12-29",
+      "label": "flat by close (PLTR)"
+    },
+    {
       "id": "shop-plan-stop",
       "symbol": "SHOP",
       "type": "stop",
