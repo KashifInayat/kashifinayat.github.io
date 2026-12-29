@@ -1933,7 +1933,7 @@ function openPhase23Drawer(sym) {
 
   const histTrades = hist?.trades || [];
   const histHtml = hist?.sessions
-    ? `<div class="section-title">60-Day Historical ORB Backtest (${hist.triggered}/${hist.sessions} sessions fired · ${hist.target} target, ${hist.stop} stop, ${hist.close} close · Avg R ${hist.avg_R != null ? (hist.avg_R >= 0 ? "+" : "") + hist.avg_R.toFixed(3) : "--"})</div>
+    ? `<div class="section-title">200-Day Historical ORB Backtest (${hist.triggered}/${hist.sessions} sessions fired · ${hist.target} target, ${hist.stop} stop, ${hist.close} close · Avg R ${hist.avg_R != null ? (hist.avg_R >= 0 ? "+" : "") + hist.avg_R.toFixed(3) : "--"})</div>
        <div class="panel"><div class="table-wrap"><table>
          <thead><tr><th>Date</th><th>Trigger</th><th class="num">Entry</th><th class="num">Stop</th><th class="num">Target</th><th>Outcome</th><th class="num">R</th></tr></thead>
          <tbody>

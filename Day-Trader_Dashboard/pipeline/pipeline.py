@@ -1566,7 +1566,7 @@ def _email_new_triggers(ny_now, trig_items, candle_by_sym=None):
       <table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:13px">
         <tr style="background:#f3f4f6">
           <th>Symbol</th><th>Entry</th><th>Stop</th><th>2R Target</th>
-          <th>TM Target/Stop</th><th>TM Avg R</th><th>60d History</th><th>Candle</th><th>Verdict</th>
+          <th>TM Target/Stop</th><th>TM Avg R</th><th>200d History</th><th>Candle</th><th>Verdict</th>
         </tr>
         {''.join(rows_html)}
       </table>
