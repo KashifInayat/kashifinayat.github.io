@@ -1,194 +1,69 @@
 {
   "rules": [
     {
-      "id": "meta-plan-stop",
-      "symbol": "META",
+      "id": "csco-plan-stop",
+      "symbol": "CSCO",
       "type": "stop",
-      "price": 725.46,
-      "date": "2026-12-28",
+      "price": 132.83,
+      "date": "2026-12-29",
       "note": "exit plan stop (opening-range midpoint)"
     },
     {
-      "id": "meta-plan-target",
-      "symbol": "META",
+      "id": "csco-plan-target",
+      "symbol": "CSCO",
       "type": "target",
-      "price": 740.49,
-      "date": "2026-12-28",
+      "price": 136.01,
+      "date": "2026-12-29",
       "note": "exit plan target (2R (two times the risk))"
     },
     {
-      "id": "meta-plan-flat",
-      "symbol": "META",
+      "id": "csco-plan-flat",
+      "symbol": "CSCO",
       "type": "time",
       "at": "15:55",
       "before_close": true,
-      "date": "2026-12-28",
-      "label": "flat by close (META)"
+      "date": "2026-12-29",
+      "label": "flat by close (CSCO)"
     },
     {
-      "id": "avgo-plan-stop",
-      "symbol": "AVGO",
+      "id": "shop-plan-stop",
+      "symbol": "SHOP",
       "type": "stop",
-      "price": 397.06,
-      "date": "2026-12-28",
+      "price": 174.76,
+      "date": "2026-12-29",
       "note": "exit plan stop (opening-range midpoint)"
     },
     {
-      "id": "avgo-plan-target",
-      "symbol": "AVGO",
+      "id": "shop-plan-target",
+      "symbol": "SHOP",
       "type": "target",
-      "price": 408.49,
-      "date": "2026-12-28",
+      "price": 179.89,
+      "date": "2026-12-29",
       "note": "exit plan target (2R (two times the risk))"
     },
     {
-      "id": "avgo-plan-flat",
-      "symbol": "AVGO",
+      "id": "shop-plan-flat",
+      "symbol": "SHOP",
       "type": "time",
       "at": "15:55",
       "before_close": true,
-      "date": "2026-12-28",
-      "label": "flat by close (AVGO)"
-    },
-    {
-      "id": "intc-plan-stop",
-      "symbol": "INTC",
-      "type": "stop",
-      "price": 56.5,
-      "date": "2026-12-28",
-      "note": "exit plan stop (opening-range midpoint)"
-    },
-    {
-      "id": "intc-plan-target",
-      "symbol": "INTC",
-      "type": "target",
-      "price": 58.84,
-      "date": "2026-12-28",
-      "note": "exit plan target (2R (two times the risk))"
-    },
-    {
-      "id": "intc-plan-flat",
-      "symbol": "INTC",
-      "type": "time",
-      "at": "15:55",
-      "before_close": true,
-      "date": "2026-12-28",
-      "label": "flat by close (INTC)"
-    },
-    {
-      "id": "pltr-plan-stop",
-      "symbol": "PLTR",
-      "type": "stop",
-      "price": 204.5,
-      "date": "2026-12-28",
-      "note": "exit plan stop (opening-range midpoint)"
-    },
-    {
-      "id": "pltr-plan-target",
-      "symbol": "PLTR",
-      "type": "target",
-      "price": 209.6,
-      "date": "2026-12-28",
-      "note": "exit plan target (2R (two times the risk))"
-    },
-    {
-      "id": "pltr-plan-flat",
-      "symbol": "PLTR",
-      "type": "time",
-      "at": "15:55",
-      "before_close": true,
-      "date": "2026-12-28",
-      "label": "flat by close (PLTR)"
-    },
-    {
-      "id": "stx-plan-stop",
-      "symbol": "STX",
-      "type": "stop",
-      "price": 588.28,
-      "date": "2026-12-28",
-      "note": "exit plan stop (opening-range midpoint)"
-    },
-    {
-      "id": "stx-plan-target",
-      "symbol": "STX",
-      "type": "target",
-      "price": 611.5,
-      "date": "2026-12-28",
-      "note": "exit plan target (2R (two times the risk))"
-    },
-    {
-      "id": "stx-plan-flat",
-      "symbol": "STX",
-      "type": "time",
-      "at": "15:55",
-      "before_close": true,
-      "date": "2026-12-28",
-      "label": "flat by close (STX)"
-    },
-    {
-      "id": "brk.b-plan-stop",
-      "symbol": "BRK.B",
-      "type": "stop",
-      "price": 589.43,
-      "date": "2026-12-28",
-      "note": "exit plan stop (opening-range midpoint)"
-    },
-    {
-      "id": "brk.b-plan-target",
-      "symbol": "BRK.B",
-      "type": "target",
-      "price": 595.19,
-      "date": "2026-12-28",
-      "note": "exit plan target (2R (two times the risk))"
-    },
-    {
-      "id": "brk.b-plan-flat",
-      "symbol": "BRK.B",
-      "type": "time",
-      "at": "15:55",
-      "before_close": true,
-      "date": "2026-12-28",
-      "label": "flat by close (BRK.B)"
-    },
-    {
-      "id": "wdc-plan-stop",
-      "symbol": "WDC",
-      "type": "stop",
-      "price": 353.09,
-      "date": "2026-12-28",
-      "note": "exit plan stop (opening-range midpoint)"
-    },
-    {
-      "id": "wdc-plan-target",
-      "symbol": "WDC",
-      "type": "target",
-      "price": 364.07,
-      "date": "2026-12-28",
-      "note": "exit plan target (2R (two times the risk))"
-    },
-    {
-      "id": "wdc-plan-flat",
-      "symbol": "WDC",
-      "type": "time",
-      "at": "15:55",
-      "before_close": true,
-      "date": "2026-12-28",
-      "label": "flat by close (WDC)"
+      "date": "2026-12-29",
+      "label": "flat by close (SHOP)"
     },
     {
       "id": "mchp-plan-stop",
       "symbol": "MCHP",
       "type": "stop",
-      "price": 66.69,
-      "date": "2026-12-28",
+      "price": 67.21,
+      "date": "2026-12-29",
       "note": "exit plan stop (opening-range midpoint)"
     },
     {
       "id": "mchp-plan-target",
       "symbol": "MCHP",
       "type": "target",
-      "price": 67.77,
-      "date": "2026-12-28",
+      "price": 67.93,
+      "date": "2026-12-29",
       "note": "exit plan target (2R (two times the risk))"
     },
     {
@@ -197,58 +72,8 @@
       "type": "time",
       "at": "15:55",
       "before_close": true,
-      "date": "2026-12-28",
+      "date": "2026-12-29",
       "label": "flat by close (MCHP)"
-    },
-    {
-      "id": "dpz-plan-stop",
-      "symbol": "DPZ",
-      "type": "stop",
-      "price": 377.86,
-      "date": "2026-12-28",
-      "note": "exit plan stop (opening-range midpoint)"
-    },
-    {
-      "id": "dpz-plan-target",
-      "symbol": "DPZ",
-      "type": "target",
-      "price": 385.0,
-      "date": "2026-12-28",
-      "note": "exit plan target (2R (two times the risk))"
-    },
-    {
-      "id": "dpz-plan-flat",
-      "symbol": "DPZ",
-      "type": "time",
-      "at": "15:55",
-      "before_close": true,
-      "date": "2026-12-28",
-      "label": "flat by close (DPZ)"
-    },
-    {
-      "id": "cpng-plan-stop",
-      "symbol": "CPNG",
-      "type": "stop",
-      "price": 18.18,
-      "date": "2026-12-28",
-      "note": "exit plan stop (opening-range midpoint)"
-    },
-    {
-      "id": "cpng-plan-target",
-      "symbol": "CPNG",
-      "type": "target",
-      "price": 18.45,
-      "date": "2026-12-28",
-      "note": "exit plan target (2R (two times the risk))"
-    },
-    {
-      "id": "cpng-plan-flat",
-      "symbol": "CPNG",
-      "type": "time",
-      "at": "15:55",
-      "before_close": true,
-      "date": "2026-12-28",
-      "label": "flat by close (CPNG)"
     }
   ]
 }
