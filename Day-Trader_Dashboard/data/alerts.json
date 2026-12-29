@@ -101,6 +101,31 @@
       "label": "flat by close (CSCO)"
     },
     {
+      "id": "brk.b-plan-stop",
+      "symbol": "BRK.B",
+      "type": "stop",
+      "price": 589.85,
+      "date": "2026-12-29",
+      "note": "exit plan stop (opening-range midpoint)"
+    },
+    {
+      "id": "brk.b-plan-target",
+      "symbol": "BRK.B",
+      "type": "target",
+      "price": 592.55,
+      "date": "2026-12-29",
+      "note": "exit plan target (2R (two times the risk))"
+    },
+    {
+      "id": "brk.b-plan-flat",
+      "symbol": "BRK.B",
+      "type": "time",
+      "at": "15:55",
+      "before_close": true,
+      "date": "2026-12-29",
+      "label": "flat by close (BRK.B)"
+    },
+    {
       "id": "shop-plan-stop",
       "symbol": "SHOP",
       "type": "stop",
@@ -124,6 +149,31 @@
       "before_close": true,
       "date": "2026-12-29",
       "label": "flat by close (SHOP)"
+    },
+    {
+      "id": "ko-plan-stop",
+      "symbol": "KO",
+      "type": "stop",
+      "price": 94.49,
+      "date": "2026-12-29",
+      "note": "exit plan stop (opening-range midpoint)"
+    },
+    {
+      "id": "ko-plan-target",
+      "symbol": "KO",
+      "type": "target",
+      "price": 95.33,
+      "date": "2026-12-29",
+      "note": "exit plan target (2R (two times the risk))"
+    },
+    {
+      "id": "ko-plan-flat",
+      "symbol": "KO",
+      "type": "time",
+      "at": "15:55",
+      "before_close": true,
+      "date": "2026-12-29",
+      "label": "flat by close (KO)"
     },
     {
       "id": "mcd-plan-stop",

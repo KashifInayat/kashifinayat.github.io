@@ -1,6 +1,6 @@
 {
   "created_by": "trader-candle",
-  "created_at": "2026-12-29T19:45:18Z",
+  "created_at": "2026-12-29T20:00:38Z",
   "results": [
     {
       "verdict": "WARN",
@@ -224,6 +224,41 @@
       "verdict": "WARN",
       "bar": {
         "date": "2026-12-29",
+        "start": "14:45",
+        "close_time": "14:50",
+        "slot": 63,
+        "o": 94.73999786376953,
+        "h": 94.7699966430664,
+        "l": 94.73500061035156,
+        "c": 94.7699966430664,
+        "v": 32582.0
+      },
+      "opening_range": {
+        "high": 94.76,
+        "low": 94.22,
+        "avg_volume": 208143,
+        "minutes": 15
+      },
+      "metrics": {
+        "body_ratio": 0.857,
+        "upper_wick_ratio": 0.0,
+        "lower_wick_ratio": 0.143,
+        "close_pos": 1.0,
+        "atr14": 0.0407,
+        "range_atr": 0.86,
+        "vol_mult_or": 0.157
+      },
+      "reasons": [],
+      "warnings": [
+        "light volume 0.16x < 1.20x OR avg"
+      ],
+      "symbol": "KO",
+      "date": "2026-12-29"
+    },
+    {
+      "verdict": "WARN",
+      "bar": {
+        "date": "2026-12-29",
         "start": "10:05",
         "close_time": "10:10",
         "slot": 7,
@@ -292,6 +327,43 @@
         "light volume 0.39x < 1.20x OR avg"
       ],
       "symbol": "META",
+      "date": "2026-12-29"
+    },
+    {
+      "verdict": "FAIL",
+      "bar": {
+        "date": "2026-12-29",
+        "start": "14:55",
+        "close_time": "15:00",
+        "slot": 65,
+        "o": 590.6199951171875,
+        "h": 590.77001953125,
+        "l": 590.4600219726562,
+        "c": 590.75,
+        "v": 14008.0
+      },
+      "opening_range": {
+        "high": 590.61,
+        "low": 589.1,
+        "avg_volume": 52280,
+        "minutes": 15
+      },
+      "metrics": {
+        "body_ratio": 0.419,
+        "upper_wick_ratio": 0.065,
+        "lower_wick_ratio": 0.516,
+        "close_pos": 0.935,
+        "atr14": 0.2843,
+        "range_atr": 1.09,
+        "vol_mult_or": 0.268
+      },
+      "reasons": [
+        "body_ratio 0.42 < 0.50"
+      ],
+      "warnings": [
+        "light volume 0.27x < 1.20x OR avg"
+      ],
+      "symbol": "BRK.B",
       "date": "2026-12-29"
     }
   ]
