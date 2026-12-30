@@ -243,8 +243,9 @@ function renderPortfolio() {
       ? `<strong>${newsLen}</strong>${r.important8k ? ` <span class="badge b-amber">! 8-K</span>` : ""}`
       : `<span class="muted">0</span>`;
 
+    const secCcy = mt?.currency || "USD";
     const secHtml = mt
-      ? `<div>${fmtCompact(mt.revenue_ttm)}</div><div class="sub-tag ${mt.revenue_growth_yoy >= 0 ? "pos" : "neg"}">YoY ${fmtPct(mt.revenue_growth_yoy)}</div>`
+      ? `<div>${fmtCompact(mt.revenue_ttm, secCcy)}${mt.period_type === "annual" ? ' <span class="sub-tag">FY</span>' : ""}</div><div class="sub-tag ${mt.revenue_growth_yoy >= 0 ? "pos" : "neg"}">YoY ${fmtPct(mt.revenue_growth_yoy)}</div>`
       : `<span class="muted">--</span>`;
 
     return `<tr class="clickable" data-pf-idx="${r.idx}">
@@ -395,20 +396,21 @@ function openPortfolioDrawer(idx, fromHistory = false) {
       </div></div>`
     : `<div class="muted">No news or 8-K items found in the last 7 days.</div>`;
 
+  const secCcy = det?.currency || mt?.currency || "USD";
   const quartersHtml = det?.rows?.length
     ? `<div class="panel"><div class="table-wrap"><table>
         <thead><tr><th>Fiscal</th><th>Period End</th><th class="num">Revenue</th><th class="num">Rev YoY</th><th class="num">Net Inc</th><th class="num">EPS</th><th class="num">Net %</th></tr></thead>
         <tbody>${det.rows.slice(0, 6).map((qr) => `<tr>
           <td>${esc(qr.fiscal || "")}</td>
           <td>${esc(qr.end)}</td>
-          <td class="num">${fmtCompact(qr.revenue)}</td>
+          <td class="num">${fmtCompact(qr.revenue, secCcy)}</td>
           <td class="num ${qr.revenue_yoy >= 0 ? "pos" : "neg"}">${fmtPct(qr.revenue_yoy)}</td>
-          <td class="num">${fmtCompact(qr.net_income)}</td>
-          <td class="num">${qr.eps_diluted != null ? "$" + Number(qr.eps_diluted).toFixed(2) : "--"}</td>
+          <td class="num">${fmtCompact(qr.net_income, secCcy)}</td>
+          <td class="num">${fmtPrice(qr.eps_diluted, secCcy)}</td>
           <td class="num">${qr.net_margin != null ? qr.net_margin.toFixed(1) + "%" : "--"}</td>
         </tr>`).join("")}</tbody>
       </table></div></div>`
-    : `<div class="muted">No SEC XBRL quarterly facts available for ${esc(sym)}.</div>`;
+    : `<div class="muted">No SEC XBRL facts available for ${esc(sym)}.</div>`;
 
   document.getElementById("drawerBody").innerHTML = `
     <div class="drawer-head">
@@ -442,7 +444,7 @@ function openPortfolioDrawer(idx, fromHistory = false) {
       <div class="stat-box"><div class="k">Yahoo Finance</div><div class="v">${q.price != null ? fmtPrice(q.price, comp?.currency || "USD") : "--"}</div><div class="sub-tag ${chgCls}">${fmtPct(q.change_pct)} · ${esc((q.as_of || "").slice(0, 16))}</div></div>
       <div class="stat-box"><div class="k">${esc(mdQ?.source || "Alpaca / Twelve Data")}</div><div class="v">${mdQ?.price != null ? fmtPrice(mdQ.price, comp?.currency || "USD") : "--"}</div><div class="sub-tag">${esc(mdQ?.time ? String(mdQ.time).slice(0, 19) : "not returned")}</div></div>
       <div class="stat-box"><div class="k">Scanner RSI-14</div><div class="v">${sc.rsi != null ? Number(sc.rsi).toFixed(1) : "--"}</div><div class="sub-tag">${renderSetupBadges(sc.setups)}</div></div>
-      <div class="stat-box"><div class="k">SEC TTM Revenue</div><div class="v">${mt ? fmtCompact(mt.revenue_ttm) : "--"}</div><div class="sub-tag">${mt ? `YoY ${fmtPct(mt.revenue_growth_yoy)}` : "n/a"}</div></div>
+      <div class="stat-box"><div class="k">${mt?.period_type === "annual" ? "SEC FY Revenue" : "SEC TTM Revenue"}</div><div class="v">${mt ? fmtCompact(mt.revenue_ttm, secCcy) : "--"}</div><div class="sub-tag">${mt ? `YoY ${fmtPct(mt.revenue_growth_yoy)}` : "n/a"}</div></div>
     </div>
 
     <div class="section-title">Active Alerts (alerts.json)</div>
@@ -837,7 +839,7 @@ function esc(s) {
 
 function fmtPrice(val, currency = "USD") {
   if (val == null || Number.isNaN(val)) return "--";
-  const symMap = { USD: "$", EUR: "€", GBP: "£", CHF: "CHF ", GBp: "GBp " };
+  const symMap = { USD: "$", EUR: "€", GBP: "£", JPY: "¥", CHF: "CHF ", GBp: "GBp ", CNY: "CN¥", TWD: "NT$" };
   const prefix = symMap[currency] || (currency ? currency + " " : "$");
   const decimals = Math.abs(val) < 2 ? 4 : 2;
   return `${prefix}${Number(val).toLocaleString(undefined, {
@@ -846,13 +848,15 @@ function fmtPrice(val, currency = "USD") {
   })}`;
 }
 
-function fmtCompact(val) {
+function fmtCompact(val, currency = "USD") {
   if (val == null || Number.isNaN(val)) return "--";
+  const symMap = { USD: "$", EUR: "€", GBP: "£", JPY: "¥", CHF: "CHF ", CNY: "CN¥", TWD: "NT$" };
+  const prefix = symMap[currency] || (currency ? currency + " " : "$");
   const abs = Math.abs(val);
-  if (abs >= 1e12) return "$" + (val / 1e12).toFixed(2) + "T";
-  if (abs >= 1e9) return "$" + (val / 1e9).toFixed(2) + "B";
-  if (abs >= 1e6) return "$" + (val / 1e6).toFixed(1) + "M";
-  return "$" + Number(val).toLocaleString();
+  if (abs >= 1e12) return prefix + (val / 1e12).toFixed(2) + "T";
+  if (abs >= 1e9) return prefix + (val / 1e9).toFixed(2) + "B";
+  if (abs >= 1e6) return prefix + (val / 1e6).toFixed(1) + "M";
+  return prefix + Number(val).toLocaleString();
 }
 
 function fmtPct(val, plus = true) {
@@ -1095,7 +1099,7 @@ function renderOverview() {
         <td>${sparkSVG(sc.sparkline)}</td>
         <td class="num ${rsiCls}">${sc.rsi != null ? sc.rsi.toFixed(1) : "--"}</td>
         <td>${renderSetupBadges(sc.setups)}</td>
-        <td class="num">${mt ? fmtCompact(mt.revenue_ttm) : "--"}</td>
+        <td class="num">${mt ? fmtCompact(mt.revenue_ttm, mt.currency || "USD") : "--"}${mt?.period_type === "annual" ? ' <span class="sub-tag">FY</span>' : ""}</td>
         <td class="num ${mt?.revenue_growth_yoy >= 0 ? "pos" : "neg"}">${mt?.revenue_growth_yoy != null ? fmtPct(mt.revenue_growth_yoy) : "--"}</td>
         <td class="num">${mt?.net_margin != null ? mt.net_margin.toFixed(1) + "%" : "--"}</td>
         <td class="num">${newsBadge}</td>
@@ -1358,14 +1362,15 @@ function renderAnalyst() {
   const trs = rows
     .map((r) => {
       const m = r.analyst.summary;
+      const ccy = m.currency || "USD";
       return `<tr class="clickable" data-idx="${DATA.companies.indexOf(r)}">
-        <td><span class="sym">${esc(r.symbol)}</span> <span class="muted">${esc(m.name || r.company)}</span></td>
+        <td><span class="sym">${esc(r.symbol)}</span> <span class="muted">${esc(m.name || r.company)}</span>${m.period_type === "annual" ? ' <span class="badge b-cat">20-F FY</span>' : ""}</td>
         <td><span class="badge b-cat">${esc(r.category)}</span></td>
         <td class="num">${esc(m.period_end || "--")}</td>
-        <td class="num">${fmtCompact(m.revenue_ttm)}</td>
+        <td class="num">${fmtCompact(m.revenue_ttm, ccy)}</td>
         <td class="num ${m.revenue_growth_yoy >= 0 ? "pos" : "neg"}">${fmtPct(m.revenue_growth_yoy)}</td>
-        <td class="num">${fmtCompact(m.net_income_ttm)}</td>
-        <td class="num">${m.eps_ttm != null ? "$" + Number(m.eps_ttm).toFixed(2) : "--"}</td>
+        <td class="num">${fmtCompact(m.net_income_ttm, ccy)}</td>
+        <td class="num">${fmtPrice(m.eps_ttm, ccy)}</td>
         <td class="num">${m.gross_margin != null ? m.gross_margin.toFixed(1) + "%" : "--"}</td>
         <td class="num">${m.operating_margin != null ? m.operating_margin.toFixed(1) + "%" : "--"}</td>
         <td class="num">${m.net_margin != null ? m.net_margin.toFixed(1) + "%" : "--"}</td>
@@ -1573,7 +1578,7 @@ function renderGuide() {
         ["Rev / Net Inc / EPS YoY %", "Growth compared against the same quarter a year earlier.", "Avoids seasonal distortion (e.g. holiday Q4 vs Q1)."],
         ["Gross / Operating / Net Margin %", "Profitability ratios over revenue. If Net Margin > Operating Margin, one-off non-operating gains are inside.", "Shows pricing power and flags non-operating accounting noise."],
         ["derived Q4", "Q4 computed as annual 10-K minus (Q1 + Q2 + Q3) because firms don't file a Q4 10-Q.", "Transparently marks estimated Q4 figures."],
-        ["Foreign / IFRS (--) ", "Non-US 20-F IFRS filers (TSM, ASML, SAP, SHEL, BABA, TM, RACE, STM) lack US-GAAP quarterly XBRL tags.", "Check company IR / 20-F releases directly for those tickers."],
+        ["Foreign / FPI Filers (6-K & 20-F)", "SEC-registered foreign issuers (ARM, TSM, ASML, SAP, SHEL, BABA, TM, RACE, STM, VALE, NU) use 6-K quarterly XBRL where available or fall back to annual 20-F IFRS/US-GAAP filings (badged 20-F FY, in reporting currency).", "OTC Pink ADRs (KXIAY, SAABY, FINMY, BYDDY, MZDAY) and non-US exchange tickers do not file SEC XBRL."],
       ],
     },
     {
@@ -1747,8 +1752,9 @@ function openDrawer(idx, fromHistory = false) {
   const det = r.analyst?.detail;
   const chgCls = q.change_pct == null ? "muted" : q.change_pct >= 0 ? "pos" : "neg";
 
+  const secCcy = det?.currency || mt?.currency || "USD";
   const quartersHtml = det?.rows?.length
-    ? `<div class="section-title">SEC Quarterly Financials (${esc(det.entity)} · CIK ${esc(det.cik)})</div>
+    ? `<div class="section-title">SEC ${det.period_type === "annual" ? "Annual (20-F)" : "Quarterly"} Financials (${esc(det.entity)} · CIK ${esc(det.cik)})</div>
        <div class="panel"><div class="table-wrap"><table>
          <thead><tr><th>Fiscal</th><th>Period End</th><th class="num">Revenue</th><th class="num">Rev YoY</th><th class="num">Net Inc</th><th class="num">EPS</th><th class="num">Net %</th></tr></thead>
          <tbody>
@@ -1758,17 +1764,17 @@ function openDrawer(idx, fromHistory = false) {
                (row) => `<tr>
                  <td>${esc(row.fiscal || "")} ${row.derived ? '<span class="badge b-amber">derived</span>' : ""}</td>
                  <td>${esc(row.end)}</td>
-                 <td class="num">${fmtCompact(row.revenue)}</td>
+                 <td class="num">${fmtCompact(row.revenue, secCcy)}</td>
                  <td class="num ${row.revenue_yoy >= 0 ? "pos" : "neg"}">${fmtPct(row.revenue_yoy)}</td>
-                 <td class="num">${fmtCompact(row.net_income)}</td>
-                 <td class="num">${row.eps_diluted != null ? "$" + Number(row.eps_diluted).toFixed(2) : "--"}</td>
+                 <td class="num">${fmtCompact(row.net_income, secCcy)}</td>
+                 <td class="num">${fmtPrice(row.eps_diluted, secCcy)}</td>
                  <td class="num">${row.net_margin != null ? row.net_margin.toFixed(1) + "%" : "--"}</td>
                </tr>`
              )
              .join("")}
          </tbody>
        </table></div></div>`
-    : `<div class="section-title">SEC Fundamentals</div><div class="muted">No SEC XBRL quarterly facts available for ${esc(r.symbol)} (foreign/IFRS or non-SEC issuer).</div>`;
+    : `<div class="section-title">SEC Fundamentals</div><div class="muted">No SEC XBRL facts available for ${esc(r.symbol)} (OTC/non-SEC issuer).</div>`;
 
   const newsHtml = (r.news || []).length
     ? `<div class="panel"><div class="feed-list">

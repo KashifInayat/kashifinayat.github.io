@@ -60,16 +60,51 @@ UA_HELP = ("SEC requires a User-Agent with your name and email. Set \"sec_user_a
            "or export SEC_USER_AGENT, or pass --user-agent.")
 
 CONCEPTS = {
-    "revenue": ["RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues",
-                "RevenuesNetOfInterestExpense", "RevenueFromContractWithCustomerIncludingAssessedTax",
-                "SalesRevenueNet", "SalesRevenueGoodsNet", "SalesRevenueServicesNet"],
-    "cost_of_revenue": ["CostOfGoodsAndServicesSold", "CostOfRevenue", "CostOfGoodsSold"],
-    "gross_profit": ["GrossProfit"],
-    "operating_income": ["OperatingIncomeLoss"],
-    "net_income": ["NetIncomeLoss", "ProfitLoss", "NetIncomeLossAvailableToCommonStockholdersBasic"],
-    "eps_diluted": ["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted"],
+    "revenue": [
+        ("us-gaap", "RevenueFromContractWithCustomerExcludingAssessedTax"),
+        ("us-gaap", "Revenues"),
+        ("us-gaap", "RevenuesNetOfInterestExpense"),
+        ("us-gaap", "RevenueFromContractWithCustomerIncludingAssessedTax"),
+        ("us-gaap", "SalesRevenueNet"),
+        ("us-gaap", "SalesRevenueGoodsNet"),
+        ("us-gaap", "SalesRevenueServicesNet"),
+        ("ifrs-full", "Revenue"),
+        ("ifrs-full", "RevenueFromContractsWithCustomers"),
+        ("ifrs-full", "RevenueFromSaleOfGoods"),
+        ("ifrs-full", "RevenueFromRenderingOfServices"),
+        ("ifrs-full", "RevenueAndOperatingIncome"),
+    ],
+    "cost_of_revenue": [
+        ("us-gaap", "CostOfGoodsAndServicesSold"),
+        ("us-gaap", "CostOfRevenue"),
+        ("us-gaap", "CostOfGoodsSold"),
+        ("ifrs-full", "CostOfSales"),
+    ],
+    "gross_profit": [
+        ("us-gaap", "GrossProfit"),
+        ("ifrs-full", "GrossProfit"),
+    ],
+    "operating_income": [
+        ("us-gaap", "OperatingIncomeLoss"),
+        ("ifrs-full", "ProfitLossFromOperatingActivities"),
+    ],
+    "net_income": [
+        ("us-gaap", "NetIncomeLoss"),
+        ("us-gaap", "ProfitLoss"),
+        ("us-gaap", "NetIncomeLossAvailableToCommonStockholdersBasic"),
+        ("ifrs-full", "ProfitLossAttributableToOwnersOfParent"),
+        ("ifrs-full", "ProfitLoss"),
+        ("ifrs-full", "ProfitLossAttributableToOrdinaryEquityHoldersOfParentEntity"),
+    ],
+    "eps_diluted": [
+        ("us-gaap", "EarningsPerShareDiluted"),
+        ("us-gaap", "EarningsPerShareBasicAndDiluted"),
+        ("ifrs-full", "DilutedEarningsLossPerShare"),
+        ("ifrs-full", "DilutedEarningsLossPerShareFromContinuingOperations"),
+    ],
 }
 FLOWS = ("revenue", "cost_of_revenue", "gross_profit", "operating_income", "net_income")
+VALID_FORMS = ("10-Q", "10-K", "20-F", "40-F", "6-K")
 
 
 class FactsError(Exception):
@@ -128,25 +163,70 @@ def _date(s):
     return _dt.date.fromisoformat(s)
 
 
-def facts_for(companyfacts, concept, unit_hint=None):
-    """Raw facts for one us-gaap concept (USD, or USD/shares for EPS)."""
-    node = companyfacts.get("facts", {}).get("us-gaap", {}).get(concept)
+def _split_concept(concept, default_tax="us-gaap"):
+    if isinstance(concept, tuple):
+        return concept
+    return (default_tax, concept)
+
+
+def _choose_currency(companyfacts):
+    """Pick the primary reporting currency (preferring USD when equally fresh)."""
+    facts_root = companyfacts.get("facts", {})
+    best_end, counts = {}, {}
+    for key in ("revenue", "net_income"):
+        for item in CONCEPTS[key]:
+            tax, concept = _split_concept(item)
+            node = facts_root.get(tax, {}).get(concept)
+            if not node:
+                continue
+            for unit, vals in node.get("units", {}).items():
+                if not unit or unit == "pure" or "/shares" in unit:
+                    continue
+                for f in vals:
+                    if "start" not in f or "end" not in f:
+                        continue
+                    if f.get("form", "").split("/")[0] not in VALID_FORMS:
+                        continue
+                    days = (_date(f["end"]) - _date(f["start"])).days
+                    if not (80 <= days <= 100 or 350 <= days <= 380):
+                        continue
+                    end = f["end"]
+                    if unit not in best_end or end > best_end[unit]:
+                        best_end[unit] = end
+                    counts[unit] = counts.get(unit, 0) + 1
+        if best_end:
+            break
+    if not best_end:
+        return "USD"
+    freshest = max(_date(e) for e in best_end.values())
+    fresh = [u for u, e in best_end.items() if (freshest - _date(e)).days <= 180]
+    if "USD" in fresh:
+        return "USD"
+    return max(fresh, key=lambda u: (best_end[u], counts[u]))
+
+
+def facts_for(companyfacts, concept, unit_hint=None, taxonomy="us-gaap"):
+    """Raw facts for one us-gaap or ifrs-full concept in the requested unit."""
+    tax, name = _split_concept(concept, taxonomy)
+    node = companyfacts.get("facts", {}).get(tax, {}).get(name)
     if not node:
         return []
     units = node.get("units", {})
-    unit = unit_hint if unit_hint in units else next(iter(units), None)
+    if unit_hint is not None:
+        return units.get(unit_hint, [])
+    unit = next(iter(units), None)
     return units.get(unit, []) if unit else []
 
 
 def periods(facts):
-    """{(start, end): fact} for duration facts from 10-Q/10-K.
+    """{(start, end): fact} for duration facts from 10-Q/10-K/20-F/40-F/6-K.
 
     The value comes from the latest filing (restatements win). The fiscal
     label (fy, fp) comes from the first filing that reported the period: a
-    later 10-Q that repeats it as a comparison carries its own fy and fp."""
+    later filing that repeats it as a comparison carries its own fy and fp."""
     latest, first = {}, {}
     for f in facts:
-        if "start" not in f or f.get("form", "").split("/")[0] not in ("10-Q", "10-K", "20-F", "40-F"):
+        if "start" not in f or f.get("form", "").split("/")[0] not in VALID_FORMS:
             continue
         key = (f["start"], f["end"])
         stamp = (f.get("filed", ""), f.get("accn", ""))
@@ -192,21 +272,36 @@ def quarterly(facts, derive_q4=True):
     return q
 
 
-def series(companyfacts, key, derive_q4=True):
-    """Quarterly series for a metric, trying its concepts in order and filling gaps."""
-    unit = "USD/shares" if key == "eps_diluted" else "USD"
+def annual(facts):
+    """{end: {"value", "start", "end", "derived", "fy", "fp", "form"}} full-year values (20-F/10-K)."""
+    per = periods(facts)
+    y = {}
+    for (start, end), f in per.items():
+        days = (_date(end) - _date(start)).days
+        if 350 <= days <= 380:
+            y[end] = {"value": f["val"], "start": start, "end": end, "derived": False,
+                      "fy": f.get("fy"), "fp": "FY", "form": f.get("form"),
+                      "filed": f.get("filed")}
+    return y
+
+
+def series(companyfacts, key, derive_q4=True, currency="USD", annual_only=False):
+    """Quarterly (or annual) series for a metric, trying concepts in order and filling gaps."""
+    unit = "%s/shares" % currency if key == "eps_diluted" else currency
     merged, used = {}, []
-    for concept in CONCEPTS[key]:
-        q = quarterly(facts_for(companyfacts, concept, unit), derive_q4)
-        if not q:
+    for item in CONCEPTS[key]:
+        tax, name = _split_concept(item)
+        raw = facts_for(companyfacts, item, unit)
+        pts = annual(raw) if annual_only else quarterly(raw, derive_q4)
+        if not pts:
             continue
         added = False
-        for end, v in q.items():
+        for end, v in pts.items():
             if end not in merged:
-                merged[end] = dict(v, concept=concept)
+                merged[end] = dict(v, concept="%s:%s" % (tax, name))
                 added = True
         if added:
-            used.append(concept)
+            used.append(name)
     return merged, used
 
 
@@ -232,15 +327,37 @@ def margin(part, whole):
     return round(100.0 * part / whole, 1)
 
 
+def _has_valid_ttm(ser):
+    last4 = sorted(ser)[-4:]
+    return len(last4) == 4 and (_date(last4[-1]) - _date(last4[0])).days < 300
+
+
 def analyse(companyfacts, quarters=6, name=None):
-    """Every number in the report, as a dict."""
-    s = {}
-    concepts = {}
+    """Every number in the report, as a dict. Falls back to annual 20-F rows for FPIs."""
+    currency = _choose_currency(companyfacts)
+    q_s, q_concepts = {}, {}
     for key in CONCEPTS:
-        s[key], concepts[key] = series(companyfacts, key, derive_q4=True)
+        q_s[key], q_concepts[key] = series(companyfacts, key, derive_q4=True, currency=currency, annual_only=False)
+    q_primary = q_s["revenue"] or q_s["net_income"]
+
+    y_s, y_concepts = {}, {}
+    for key in CONCEPTS:
+        y_s[key], y_concepts[key] = series(companyfacts, key, derive_q4=False, currency=currency, annual_only=True)
+    y_primary = y_s["revenue"] or y_s["net_income"]
+
+    q_latest = max(q_primary) if q_primary else None
+    y_latest = max(y_primary) if y_primary else None
+    q_ttm_ok = _has_valid_ttm(q_primary) if q_primary else False
+    q_stale_vs_y = bool(q_latest and y_latest and (_date(y_latest) - _date(q_latest)).days > 180)
+
+    if q_primary and (q_ttm_ok and not q_stale_vs_y or not y_primary):
+        s, concepts, period_type = q_s, q_concepts, "quarterly"
+    elif y_primary:
+        s, concepts, period_type = y_s, y_concepts, "annual"
+    else:
+        raise FactsError("no quarterly or annual revenue or net income in the XBRL facts")
+
     rev = s["revenue"]
-    if not rev and not s["net_income"]:
-        raise FactsError("no quarterly revenue or net income in the XBRL facts")
     ends = sorted(set(rev) | set(s["net_income"]), reverse=True)[:quarters]
     rows = []
     for end in ends:
@@ -253,9 +370,11 @@ def analyse(companyfacts, quarters=6, name=None):
         eps = s["eps_diluted"].get(end, {}).get("value")
         prior = {k: _yoy_match(s[k], end) for k in ("revenue", "net_income", "eps_diluted")}
         base = rev.get(end) or s["net_income"].get(end) or {}
+        fp_label = "FY" if period_type == "annual" else (base.get("fp") or "")
+        fy_label = base.get("fy") or (end[:4] if period_type == "annual" else "")
         rows.append({
             "end": end, "start": base.get("start"),
-            "fiscal": "%s %s" % (base.get("fp") or "", base.get("fy") or ""),
+            "fiscal": ("%s %s" % (fp_label, fy_label)).strip(),
             "derived": any(s[k].get(end, {}).get("derived") for k in ("revenue", "net_income")),
             "revenue": r, "gross_profit": gp, "operating_income": oi, "net_income": ni,
             "eps_diluted": round(eps, 2) if eps is not None else None,
@@ -267,14 +386,21 @@ def analyse(companyfacts, quarters=6, name=None):
             "filed": base.get("filed"), "form": base.get("form"),
         })
     ttm = {}
-    for key in ("revenue", "net_income", "eps_diluted"):
-        last4 = sorted(s[key])[-4:]
-        if len(last4) == 4 and (_date(last4[-1]) - _date(last4[0])).days < 300:
-            ttm[key] = sum(s[key][e]["value"] for e in last4)
-    if "eps_diluted" in ttm:
-        ttm["eps_diluted"] = round(ttm["eps_diluted"], 2)
+    if period_type == "annual":
+        if rows:
+            for key, rkey in (("revenue", "revenue"), ("net_income", "net_income"), ("eps_diluted", "eps_diluted")):
+                if rows[0].get(rkey) is not None:
+                    ttm[key] = rows[0][rkey]
+    else:
+        for key in ("revenue", "net_income", "eps_diluted"):
+            last4 = sorted(s[key])[-4:]
+            if len(last4) == 4 and (_date(last4[-1]) - _date(last4[0])).days < 300:
+                ttm[key] = sum(s[key][e]["value"] for e in last4)
+        if "eps_diluted" in ttm:
+            ttm["eps_diluted"] = round(ttm["eps_diluted"], 2)
     return {"entity": name or companyfacts.get("entityName"),
             "cik": str(companyfacts.get("cik", "")).zfill(10),
+            "currency": currency, "period_type": period_type,
             "rows": rows, "ttm": ttm, "concepts": concepts}
 
 
@@ -450,7 +576,10 @@ def metrics_row(ticker, result):
             "revenue_growth_yoy": cur.get("revenue_yoy"), "eps_growth_yoy": cur.get("eps_yoy"),
             "net_income_growth_yoy": cur.get("net_income_yoy"),
             "gross_margin": cur.get("gross_margin"), "operating_margin": cur.get("operating_margin"),
-            "net_margin": cur.get("net_margin"), "source": "SEC XBRL company facts"}
+            "net_margin": cur.get("net_margin"),
+            "currency": result.get("currency", "USD"),
+            "period_type": result.get("period_type", "quarterly"),
+            "source": "SEC XBRL company facts"}
 
 
 def clean_title(title):

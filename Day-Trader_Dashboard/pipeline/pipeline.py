@@ -509,6 +509,8 @@ def _run_sec_metrics(catalog, prev_dash, refresh_sec=False):
                 "detail": {
                     "entity": res.get("entity"),
                     "cik": cik,
+                    "currency": res.get("currency", "USD"),
+                    "period_type": res.get("period_type", "quarterly"),
                     "rows": res.get("rows") or [],
                     "ttm": res.get("ttm") or {},
                     "concepts": res.get("concepts") or {},

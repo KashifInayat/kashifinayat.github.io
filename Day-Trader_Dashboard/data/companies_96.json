@@ -2021,7 +2021,7 @@
     "exchange": "NYQ",
     "currency": "USD",
     "instrument_type": "EQUITY",
-    "cik": null
+    "cik": "0000917851"
   },
   {
     "category": "Finance",
@@ -2032,6 +2032,6 @@
     "exchange": "NYQ",
     "currency": "USD",
     "instrument_type": "EQUITY",
-    "cik": null
+    "cik": "0001691493"
   }
 ]
