@@ -1,6 +1,6 @@
 {
   "created_by": "trader-candle",
-  "created_at": "2026-12-30T17:30:19Z",
+  "created_at": "2026-12-30T17:45:26Z",
   "results": [
     {
       "verdict": "FAIL",
@@ -57,7 +57,7 @@
       "opening_range": {
         "high": 632.61,
         "low": 625.39,
-        "avg_volume": 14365,
+        "avg_volume": 27910,
         "minutes": 15
       },
       "metrics": {
@@ -67,11 +67,11 @@
         "close_pos": 0.774,
         "atr14": 1.1952,
         "range_atr": 1.238,
-        "vol_mult_or": 1.14
+        "vol_mult_or": 0.587
       },
       "reasons": [],
       "warnings": [
-        "light volume 1.14x < 1.20x OR avg"
+        "light volume 0.59x < 1.20x OR avg"
       ],
       "symbol": "LMT",
       "date": "2026-12-30"
@@ -83,7 +83,7 @@
         "start": "10:05",
         "close_time": "10:10",
         "slot": 7,
-        "o": 179.00999450683594,
+        "o": 179.0,
         "h": 179.55499267578125,
         "l": 178.60000610351562,
         "c": 179.52999877929688,
@@ -96,9 +96,9 @@
         "minutes": 15
       },
       "metrics": {
-        "body_ratio": 0.545,
+        "body_ratio": 0.555,
         "upper_wick_ratio": 0.026,
-        "lower_wick_ratio": 0.429,
+        "lower_wick_ratio": 0.419,
         "close_pos": 0.974,
         "atr14": 0.7024,
         "range_atr": 1.36,
@@ -127,7 +127,7 @@
       "opening_range": {
         "high": 534.23,
         "low": 516.09,
-        "avg_volume": 424738,
+        "avg_volume": 424737,
         "minutes": 15
       },
       "metrics": {
@@ -198,7 +198,7 @@
       "opening_range": {
         "high": 138.3,
         "low": 136.22,
-        "avg_volume": 517178,
+        "avg_volume": 517188,
         "minutes": 15
       },
       "metrics": {
@@ -305,7 +305,7 @@
       "opening_range": {
         "high": 116.4,
         "low": 114.93,
-        "avg_volume": 519602,
+        "avg_volume": 519635,
         "minutes": 15
       },
       "metrics": {
