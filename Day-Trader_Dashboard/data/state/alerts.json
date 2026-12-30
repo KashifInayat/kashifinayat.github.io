@@ -63,7 +63,10 @@
     "mcd-plan-flat": "2026-12-29T21:15:17Z",
     "unp-plan-flat": "2026-12-29T21:15:17Z",
     "orcl-plan-stop": "2026-12-30T15:30:20Z",
-    "stx-plan-stop": "2026-12-30T15:45:18Z"
+    "stx-plan-stop": "2026-12-30T15:45:18Z",
+    "wdc-plan-stop": "2026-12-30T16:15:21Z",
+    "shop-plan-stop": "2026-12-30T16:15:21Z",
+    "drs-plan-stop": "2026-12-30T16:15:21Z"
   },
-  "last_check": "2026-12-30T16:00:26Z"
+  "last_check": "2026-12-30T16:15:21Z"
 }
