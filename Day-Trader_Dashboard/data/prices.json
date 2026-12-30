@@ -1,6 +1,6 @@
 {
   "created_by": "trader-alerts",
-  "updated_at": "2026-12-30T12:17:12Z",
+  "updated_at": "2026-12-30T13:51:24Z",
   "source": "yahoo+market_data",
   "quotes": {
     "QCOM": {
@@ -85,9 +85,9 @@
     },
     "HY9H.F": {
       "symbol": "HY9H.F",
-      "price": 792.0,
+      "price": 794.0,
       "prev_close": 782.0,
-      "time": "2026-12-30T12:00:27Z",
+      "time": "2026-12-30T12:57:27Z",
       "currency": "EUR",
       "source": "yahoo"
     },
@@ -151,7 +151,7 @@
       "symbol": "SMSN.IL",
       "price": 3310.0,
       "prev_close": 3382.0,
-      "time": "2026-12-30T12:00:01Z",
+      "time": "2026-12-30T13:30:24Z",
       "currency": "USD",
       "source": "yahoo"
     },
@@ -165,9 +165,9 @@
     },
     "IFX.DE": {
       "symbol": "IFX.DE",
-      "price": 49.23,
+      "price": 49.435,
       "prev_close": 49.17,
-      "time": "2026-12-30T12:00:00Z",
+      "time": "2026-12-30T13:06:46Z",
       "currency": "EUR",
       "source": "yahoo"
     },
@@ -221,9 +221,9 @@
     },
     "SIE.DE": {
       "symbol": "SIE.DE",
-      "price": 265.35,
+      "price": 266.65,
       "prev_close": 264.55,
-      "time": "2026-12-30T11:59:45Z",
+      "time": "2026-12-30T13:08:37Z",
       "currency": "EUR",
       "source": "yahoo"
     },
@@ -261,9 +261,9 @@
     },
     "IDR.MC": {
       "symbol": "IDR.MC",
-      "price": 72.54,
+      "price": 72.16,
       "prev_close": 72.4,
-      "time": "2026-12-30T12:01:34Z",
+      "time": "2026-12-30T13:34:41Z",
       "currency": "EUR",
       "source": "yahoo"
     },
@@ -277,9 +277,9 @@
     },
     "RHM.DE": {
       "symbol": "RHM.DE",
-      "price": 857.3,
+      "price": 863.0,
       "prev_close": 861.9,
-      "time": "2026-12-30T11:59:57Z",
+      "time": "2026-12-30T13:08:39Z",
       "currency": "EUR",
       "source": "yahoo"
     },
@@ -293,9 +293,9 @@
     },
     "HO.PA": {
       "symbol": "HO.PA",
-      "price": 285.8,
+      "price": 286.0,
       "prev_close": 286.9,
-      "time": "2026-12-30T12:01:40Z",
+      "time": "2026-12-30T13:33:40Z",
       "currency": "EUR",
       "source": "yahoo"
     },
@@ -317,9 +317,9 @@
     },
     "DSY.PA": {
       "symbol": "DSY.PA",
-      "price": 23.89,
+      "price": 23.87,
       "prev_close": 23.82,
-      "time": "2026-12-30T12:00:09Z",
+      "time": "2026-12-30T13:33:44Z",
       "currency": "EUR",
       "source": "yahoo"
     },
@@ -333,17 +333,17 @@
     },
     "SDV1.DE": {
       "symbol": "SDV1.DE",
-      "price": 68.27,
+      "price": 68.12,
       "prev_close": 68.0,
-      "time": "2026-12-30T09:31:01Z",
+      "time": "2026-12-30T13:05:34Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "AM.PA": {
       "symbol": "AM.PA",
-      "price": 370.8,
+      "price": 370.6,
       "prev_close": 372.4,
-      "time": "2026-12-30T12:00:22Z",
+      "time": "2026-12-30T13:35:35Z",
       "currency": "EUR",
       "source": "yahoo"
     },
@@ -365,17 +365,17 @@
     },
     "BA.L": {
       "symbol": "BA.L",
-      "price": 2156.0,
+      "price": 2161.0,
       "prev_close": 2164.0,
-      "time": "2026-12-30T12:02:07Z",
+      "time": "2026-12-30T13:35:26Z",
       "currency": "GBp",
       "source": "yahoo"
     },
     "SAF.PA": {
       "symbol": "SAF.PA",
-      "price": 329.5,
+      "price": 329.4,
       "prev_close": 331.2,
-      "time": "2026-12-30T12:01:53Z",
+      "time": "2026-12-30T13:36:00Z",
       "currency": "EUR",
       "source": "yahoo"
     },
@@ -405,33 +405,33 @@
     },
     "R3NK.DE": {
       "symbol": "R3NK.DE",
-      "price": 40.555,
+      "price": 40.4,
       "prev_close": 40.325,
-      "time": "2026-12-30T11:59:45Z",
+      "time": "2026-12-30T13:05:18Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "DFNG.L": {
       "symbol": "DFNG.L",
-      "price": 48.77,
+      "price": 48.701,
       "prev_close": 48.745,
-      "time": "2026-12-30T12:01:48Z",
+      "time": "2026-12-30T13:30:39Z",
       "currency": "GBP",
       "source": "yahoo"
     },
     "MTX.DE": {
       "symbol": "MTX.DE",
-      "price": 325.2,
+      "price": 327.6,
       "prev_close": 326.5,
-      "time": "2026-12-30T12:02:06Z",
+      "time": "2026-12-30T13:07:00Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "RRU.DE": {
       "symbol": "RRU.DE",
-      "price": 17.858,
+      "price": 17.878,
       "prev_close": 17.826,
-      "time": "2026-12-30T11:54:04Z",
+      "time": "2026-12-30T13:05:43Z",
       "currency": "EUR",
       "source": "yahoo"
     },
@@ -454,8 +454,8 @@
     "BYDDY": {
       "symbol": "BYDDY",
       "price": 7.28,
-      "prev_close": 7.0,
-      "time": "2026-12-29T21:00:00Z",
+      "prev_close": 7.28,
+      "time": "2026-12-30T13:03:24Z",
       "currency": "USD",
       "source": "yahoo"
     },
@@ -477,17 +477,17 @@
     },
     "2FE.DE": {
       "symbol": "2FE.DE",
-      "price": 388.05,
+      "price": 388.85,
       "prev_close": 386.25,
-      "time": "2026-12-30T11:06:08Z",
+      "time": "2026-12-30T13:05:45Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "RNO.PA": {
       "symbol": "RNO.PA",
-      "price": 29.1,
+      "price": 29.01,
       "prev_close": 28.96,
-      "time": "2026-12-30T12:00:11Z",
+      "time": "2026-12-30T13:36:04Z",
       "currency": "EUR",
       "source": "yahoo"
     },
@@ -509,33 +509,33 @@
     },
     "VOW.DE": {
       "symbol": "VOW.DE",
-      "price": 69.55,
+      "price": 69.15,
       "prev_close": 68.7,
-      "time": "2026-12-30T12:02:13Z",
+      "time": "2026-12-30T13:08:59Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "P911.DE": {
       "symbol": "P911.DE",
-      "price": 47.78,
+      "price": 47.99,
       "prev_close": 47.52,
-      "time": "2026-12-30T11:59:26Z",
+      "time": "2026-12-30T13:05:44Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "MBG.DE": {
       "symbol": "MBG.DE",
-      "price": 39.99,
+      "price": 39.9,
       "prev_close": 39.715,
-      "time": "2026-12-30T12:02:13Z",
+      "time": "2026-12-30T13:06:29Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "BMW.DE": {
       "symbol": "BMW.DE",
-      "price": 62.94,
+      "price": 62.74,
       "prev_close": 62.68,
-      "time": "2026-12-30T11:59:45Z",
+      "time": "2026-12-30T13:07:29Z",
       "currency": "EUR",
       "source": "yahoo"
     },
@@ -549,9 +549,9 @@
     },
     "ABBN.SW": {
       "symbol": "ABBN.SW",
-      "price": 70.5,
+      "price": 70.44,
       "prev_close": 70.76,
-      "time": "2026-12-30T12:02:04Z",
+      "time": "2026-12-30T13:35:49Z",
       "currency": "CHF",
       "source": "yahoo"
     },
@@ -693,9 +693,9 @@
     },
     "SHELL.AS": {
       "symbol": "SHELL.AS",
-      "price": 46.625,
+      "price": 46.59,
       "prev_close": 46.61,
-      "time": "2026-12-30T12:02:01Z",
+      "time": "2026-12-30T13:36:19Z",
       "currency": "EUR",
       "source": "yahoo"
     },
@@ -989,73 +989,73 @@
     },
     "ITX.MC": {
       "symbol": "ITX.MC",
-      "price": 59.84,
+      "price": 59.8,
       "prev_close": 59.8,
-      "time": "2026-12-30T11:57:38Z",
+      "time": "2026-12-30T13:31:34Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "VOW3.DE": {
       "symbol": "VOW3.DE",
-      "price": 70.38,
+      "price": 69.74,
       "prev_close": 69.58,
-      "time": "2026-12-30T11:59:56Z",
+      "time": "2026-12-30T13:08:58Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "STLAM.MI": {
       "symbol": "STLAM.MI",
-      "price": 2.941,
+      "price": 2.931,
       "prev_close": 2.91,
-      "time": "2026-12-30T12:01:58Z",
+      "time": "2026-12-30T13:36:24Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "ADS.DE": {
       "symbol": "ADS.DE",
-      "price": 165.2,
+      "price": 165.5,
       "prev_close": 164.15,
-      "time": "2026-12-30T12:02:11Z",
+      "time": "2026-12-30T13:05:08Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "HEIA.AS": {
       "symbol": "HEIA.AS",
-      "price": 81.58,
+      "price": 81.62,
       "prev_close": 81.62,
-      "time": "2026-12-30T12:00:50Z",
+      "time": "2026-12-30T13:36:03Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "DGE.L": {
       "symbol": "DGE.L",
-      "price": 1916.5,
+      "price": 1915.25,
       "prev_close": 1908.0,
-      "time": "2026-12-30T12:01:33Z",
+      "time": "2026-12-30T13:36:09Z",
       "currency": "GBp",
       "source": "yahoo"
     },
     "ULVR.L": {
       "symbol": "ULVR.L",
-      "price": 5107.0,
+      "price": 5105.0,
       "prev_close": 5100.0,
-      "time": "2026-12-30T12:01:47Z",
+      "time": "2026-12-30T13:36:11Z",
       "currency": "GBp",
       "source": "yahoo"
     },
     "ABI.BR": {
       "symbol": "ABI.BR",
-      "price": 69.5,
+      "price": 69.54,
       "prev_close": 69.42,
-      "time": "2026-12-30T12:00:52Z",
+      "time": "2026-12-30T13:35:55Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "BN.PA": {
       "symbol": "BN.PA",
-      "price": 66.32,
+      "price": 66.3,
       "prev_close": 66.2,
-      "time": "2026-12-30T12:00:19Z",
+      "time": "2026-12-30T13:36:18Z",
       "currency": "EUR",
       "source": "yahoo"
     },
@@ -1063,31 +1063,31 @@
       "symbol": "CA.PA",
       "price": 13.315,
       "prev_close": 13.29,
-      "time": "2026-12-30T12:02:09Z",
+      "time": "2026-12-30T13:35:42Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "IBE.MC": {
       "symbol": "IBE.MC",
-      "price": 23.84,
+      "price": 23.83,
       "prev_close": 23.82,
-      "time": "2026-12-30T12:01:56Z",
+      "time": "2026-12-30T13:36:22Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "ENEL.MI": {
       "symbol": "ENEL.MI",
-      "price": 10.07,
+      "price": 10.066,
       "prev_close": 10.034,
-      "time": "2026-12-30T12:01:14Z",
+      "time": "2026-12-30T13:35:08Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "EQNR.OL": {
       "symbol": "EQNR.OL",
-      "price": 393.7,
+      "price": 392.8,
       "prev_close": 396.4,
-      "time": "2026-12-30T12:02:00Z",
+      "time": "2026-12-30T13:35:56Z",
       "currency": "NOK",
       "source": "yahoo"
     },
@@ -1095,71 +1095,71 @@
       "symbol": "DTE.DE",
       "price": 29.37,
       "prev_close": 29.36,
-      "time": "2026-12-30T11:59:07Z",
+      "time": "2026-12-30T13:05:26Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "VOD.L": {
       "symbol": "VOD.L",
-      "price": 126.9,
+      "price": 126.85,
       "prev_close": 125.95,
-      "time": "2026-12-30T12:01:38Z",
+      "time": "2026-12-30T13:36:26Z",
       "currency": "GBp",
       "source": "yahoo"
     },
     "ORA.PA": {
       "symbol": "ORA.PA",
-      "price": 17.26,
+      "price": 17.265,
       "prev_close": 17.235,
-      "time": "2026-12-30T12:01:13Z",
+      "time": "2026-12-30T13:35:51Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "TEF.MC": {
       "symbol": "TEF.MC",
-      "price": 3.748,
+      "price": 3.738,
       "prev_close": 3.735,
-      "time": "2026-12-30T12:01:40Z",
+      "time": "2026-12-30T13:35:37Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "CS.PA": {
       "symbol": "CS.PA",
-      "price": 49.04,
+      "price": 49.08,
       "prev_close": 48.96,
-      "time": "2026-12-30T12:01:51Z",
+      "time": "2026-12-30T13:35:30Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "MUV2.DE": {
       "symbol": "MUV2.DE",
-      "price": 601.0,
+      "price": 600.0,
       "prev_close": 598.4,
-      "time": "2026-12-30T11:59:45Z",
+      "time": "2026-12-30T13:05:01Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "ZURN.SW": {
       "symbol": "ZURN.SW",
-      "price": 702.6,
+      "price": 703.2,
       "prev_close": 699.0,
-      "time": "2026-12-30T12:02:13Z",
+      "time": "2026-12-30T13:33:24Z",
       "currency": "CHF",
       "source": "yahoo"
     },
     "UBSG.SW": {
       "symbol": "UBSG.SW",
-      "price": 38.4,
+      "price": 38.38,
       "prev_close": 38.35,
-      "time": "2026-12-30T12:01:16Z",
+      "time": "2026-12-30T13:33:19Z",
       "currency": "CHF",
       "source": "yahoo"
     },
     "INGA.AS": {
       "symbol": "INGA.AS",
-      "price": 27.76,
+      "price": 27.778,
       "prev_close": 27.72,
-      "time": "2026-12-30T12:02:11Z",
+      "time": "2026-12-30T13:36:08Z",
       "currency": "EUR",
       "source": "yahoo"
     },
@@ -1167,15 +1167,15 @@
       "symbol": "ISP.MI",
       "price": 5.856,
       "prev_close": 5.84,
-      "time": "2026-12-30T12:01:39Z",
+      "time": "2026-12-30T13:36:22Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "UCG.MI": {
       "symbol": "UCG.MI",
-      "price": 82.98,
+      "price": 83.09,
       "prev_close": 82.94,
-      "time": "2026-12-30T11:59:59Z",
+      "time": "2026-12-30T13:36:04Z",
       "currency": "EUR",
       "source": "yahoo"
     },
@@ -1183,55 +1183,55 @@
       "symbol": "BARC.L",
       "price": 411.8,
       "prev_close": 410.35,
-      "time": "2026-12-30T12:01:51Z",
+      "time": "2026-12-30T13:36:26Z",
       "currency": "GBp",
       "source": "yahoo"
     },
     "LLOY.L": {
       "symbol": "LLOY.L",
-      "price": 95.19,
+      "price": 95.22,
       "prev_close": 95.1,
-      "time": "2026-12-30T12:02:01Z",
+      "time": "2026-12-30T13:36:26Z",
       "currency": "GBp",
       "source": "yahoo"
     },
     "SAN.PA": {
       "symbol": "SAN.PA",
-      "price": 100.8,
+      "price": 100.94,
       "prev_close": 100.5,
-      "time": "2026-12-30T12:01:53Z",
+      "time": "2026-12-30T13:35:40Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "GSK.L": {
       "symbol": "GSK.L",
-      "price": 1927.0,
+      "price": 1928.5,
       "prev_close": 1926.0,
-      "time": "2026-12-30T12:02:06Z",
+      "time": "2026-12-30T13:36:18Z",
       "currency": "GBp",
       "source": "yahoo"
     },
     "EL.PA": {
       "symbol": "EL.PA",
-      "price": 157.75,
+      "price": 157.55,
       "prev_close": 156.7,
-      "time": "2026-12-30T12:01:03Z",
+      "time": "2026-12-30T13:36:22Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "DG.PA": {
       "symbol": "DG.PA",
-      "price": 116.45,
+      "price": 116.6,
       "prev_close": 116.15,
-      "time": "2026-12-30T12:00:27Z",
+      "time": "2026-12-30T13:36:03Z",
       "currency": "EUR",
       "source": "yahoo"
     },
     "ATCO-A.ST": {
       "symbol": "ATCO-A.ST",
-      "price": 195.55,
+      "price": 195.6,
       "prev_close": 195.35,
-      "time": "2026-12-30T12:13:58Z",
+      "time": "2026-12-30T13:50:11Z",
       "currency": "SEK",
       "source": "yahoo"
     },
@@ -1239,15 +1239,15 @@
       "symbol": "VOLV-B.ST",
       "price": 354.2,
       "prev_close": 353.6,
-      "time": "2026-12-30T12:17:13Z",
+      "time": "2026-12-30T13:50:17Z",
       "currency": "SEK",
       "source": "yahoo"
     },
     "2222.SR": {
       "symbol": "2222.SR",
-      "price": 26.24,
+      "price": 26.28,
       "prev_close": 26.24,
-      "time": "2026-12-30T11:59:59Z",
+      "time": "2026-12-30T12:18:28Z",
       "currency": "SAR",
       "source": "yahoo"
     },
