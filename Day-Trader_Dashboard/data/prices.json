@@ -1,72 +1,72 @@
 {
-  "as_of": "2026-12-30T15:45:18Z",
+  "as_of": "2026-12-30T16:00:26Z",
   "source": "yahoo",
   "note": "Delayed quotes for alerts and sizing checks. Your broker's price is the one that fills. detail.fetched is when each price was read.",
   "prices": {
-    "ORCL": 114.618,
-    "PLTR": 214.85,
-    "STX": 604.717,
-    "WDC": 353.2,
-    "LMT": 633.83,
-    "DRS": 37.84,
-    "PANW": 533.332,
-    "CSCO": 138.68,
-    "SHOP": 179.29
+    "ORCL": 114.58,
+    "PLTR": 214.36,
+    "STX": 608.49,
+    "WDC": 352.83,
+    "LMT": 633.415,
+    "DRS": 37.82,
+    "PANW": 534.68,
+    "CSCO": 138.9,
+    "SHOP": 179.035
   },
   "detail": {
     "ORCL": {
       "prev_close": 115.26,
-      "time": "2026-12-30T15:45:18Z",
+      "time": "2026-12-30T16:00:26Z",
       "source": "yahoo",
-      "fetched": "2026-12-30T15:45:18Z"
+      "fetched": "2026-12-30T16:00:26Z"
     },
     "PLTR": {
       "prev_close": 208.53,
-      "time": "2026-12-30T15:45:18Z",
+      "time": "2026-12-30T16:00:26Z",
       "source": "yahoo",
-      "fetched": "2026-12-30T15:45:18Z"
+      "fetched": "2026-12-30T16:00:26Z"
     },
     "STX": {
       "prev_close": 602.76,
-      "time": "2026-12-30T15:45:18Z",
+      "time": "2026-12-30T16:00:26Z",
       "source": "yahoo",
-      "fetched": "2026-12-30T15:45:18Z"
+      "fetched": "2026-12-30T16:00:26Z"
     },
     "WDC": {
       "prev_close": 350.88,
-      "time": "2026-12-30T15:45:18Z",
+      "time": "2026-12-30T16:00:26Z",
       "source": "yahoo",
-      "fetched": "2026-12-30T15:45:18Z"
+      "fetched": "2026-12-30T16:00:26Z"
     },
     "LMT": {
       "prev_close": 627.32,
-      "time": "2026-12-30T15:45:18Z",
+      "time": "2026-12-30T16:00:26Z",
       "source": "yahoo",
-      "fetched": "2026-12-30T15:45:18Z"
+      "fetched": "2026-12-30T16:00:26Z"
     },
     "DRS": {
       "prev_close": 37.82,
-      "time": "2026-12-30T15:45:18Z",
+      "time": "2026-12-30T16:00:26Z",
       "source": "yahoo",
-      "fetched": "2026-12-30T15:45:18Z"
+      "fetched": "2026-12-30T16:00:26Z"
     },
     "PANW": {
       "prev_close": 507.71,
-      "time": "2026-12-30T15:45:18Z",
+      "time": "2026-12-30T16:00:26Z",
       "source": "yahoo",
-      "fetched": "2026-12-30T15:45:18Z"
+      "fetched": "2026-12-30T16:00:26Z"
     },
     "CSCO": {
       "prev_close": 134.95,
-      "time": "2026-12-30T15:45:18Z",
+      "time": "2026-12-30T16:00:26Z",
       "source": "yahoo",
-      "fetched": "2026-12-30T15:45:18Z"
+      "fetched": "2026-12-30T16:00:26Z"
     },
     "SHOP": {
       "prev_close": 177.28,
-      "time": "2026-12-30T15:45:18Z",
+      "time": "2026-12-30T16:00:26Z",
       "source": "yahoo",
-      "fetched": "2026-12-30T15:45:18Z"
+      "fetched": "2026-12-30T16:00:26Z"
     }
   }
 }
