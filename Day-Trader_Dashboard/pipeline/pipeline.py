@@ -25,6 +25,7 @@ import subprocess
 import sys
 import time
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 DASHBOARD_DIR = os.path.dirname(os.path.abspath(__file__))
 SKILL_ROOT = os.path.dirname(DASHBOARD_DIR)
@@ -262,6 +263,57 @@ def _build_spark_and_quotes(symbols, now_utc):
     return spark_data
 
 
+def _exchange_tz(meta):
+    """Resolve exchange timezone from Yahoo chart/spark meta, falling back to gmtoffset or ET."""
+    tz_name = (meta or {}).get("exchangeTimezoneName")
+    if tz_name:
+        try:
+            return ZoneInfo(tz_name)
+        except Exception:
+            pass
+    gmt_off = (meta or {}).get("gmtoffset")
+    if isinstance(gmt_off, (int, float)):
+        return datetime.timezone(datetime.timedelta(seconds=int(gmt_off)))
+    return ZoneInfo("America/New_York")
+
+
+def _prev_close_from_bars(bars, meta):
+    """Return the latest close strictly before regularMarketTime's local exchange date."""
+    if not bars:
+        return None
+    tz = _exchange_tz(meta)
+    by_date = {}
+    for ts, c in bars:
+        if ts is None or c is None:
+            continue
+        d = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).astimezone(tz).date()
+        by_date[d] = float(c)
+    if not by_date:
+        return None
+    mkt_t = (meta or {}).get("regularMarketTime")
+    if mkt_t:
+        ref_date = datetime.datetime.fromtimestamp(mkt_t, datetime.timezone.utc).astimezone(tz).date()
+    else:
+        ref_date = max(by_date)
+    prior_dates = [d for d in by_date if d < ref_date]
+    if not prior_dates:
+        return None
+    return by_date[max(prior_dates)]
+
+
+def _resolve_prev_close(meta, bars=None, fallback_prev=None):
+    """Resolve prior session close without using multi-day/3mo chartPreviousClose."""
+    meta = meta or {}
+    prev_close = meta.get("previousClose")
+    if prev_close is None and str(meta.get("range") or "").lower() == "1d":
+        prev_close = meta.get("chartPreviousClose")
+    if prev_close is None and bars:
+        prev_close = _prev_close_from_bars(bars, meta)
+    if prev_close is None:
+        prev_close = fallback_prev
+    return prev_close
+
+
 def _extract_quote_from_series(sym, series):
     meta = series.get("meta") or {}
     bars = [
@@ -272,9 +324,7 @@ def _extract_quote_from_series(sym, series):
     price = meta.get("regularMarketPrice")
     if price is None and bars:
         price = bars[-1][1]
-    prev_close = meta.get("previousClose") or meta.get("chartPreviousClose")
-    if prev_close is None and len(bars) >= 2:
-        prev_close = bars[-2][1]
+    prev_close = _resolve_prev_close(meta, bars=bars)
     vol = meta.get("regularMarketVolume")
     if vol is None and series.get("v"):
         vols = [v for v in series["v"] if v is not None]
@@ -717,11 +767,18 @@ def run_phase1(now_utc=None, refresh_sec=False, push=True, send_mail=True):
         q = _extract_quote_from_series(sym, s) if s else None
         md_q = md_quotes.get(sym)
         if q:
+            prev_c = q["prev_close"]
+            chg_pct = q["change_pct"]
+            moving = q["moving"]
+            if prev_c is None and md_q and md_q.get("prev_close"):
+                prev_c = round(float(md_q["prev_close"]), 4)
+                chg_pct = round((q["price"] / prev_c - 1.0) * 100.0, 2)
+                moving = abs(chg_pct) >= 3.0
             quotes_by_sym[sym] = {
                 "price": q["price"],
-                "prev_close": q["prev_close"],
-                "change_pct": q["change_pct"],
-                "moving": q["moving"],
+                "prev_close": prev_c,
+                "change_pct": chg_pct,
+                "moving": moving,
                 "volume": q["volume"],
                 "as_of": q["as_of"],
             }
@@ -731,7 +788,7 @@ def run_phase1(now_utc=None, refresh_sec=False, push=True, send_mail=True):
             prices_doc_quotes[sym] = {
                 "symbol": sym,
                 "price": q["price"],
-                "prev_close": q["prev_close"],
+                "prev_close": prev_c,
                 "time": q["as_of"],
                 "currency": q["currency"],
                 "source": "yahoo",
@@ -1093,12 +1150,17 @@ def run_phase23(now_utc=None, force=False, push=True, send_mail=True):
             continue
 
         # Capture latest price for alerts.py (Yahoo primary, Alpaca IEX / Twelve Data fallback)
-        res_meta = ((chart_raw.get("chart") or {}).get("result") or [{}])[0].get("meta") or {}
+        res_obj = ((chart_raw.get("chart") or {}).get("result") or [{}])[0]
+        res_meta = res_obj.get("meta") or {}
         if res_meta.get("regularMarketPrice") is not None:
+            res_ts = res_obj.get("timestamp") or []
+            res_closes = (((res_obj.get("indicators") or {}).get("quote") or [{}])[0]).get("close") or []
+            res_bars = [(ts, c) for ts, c in zip(res_ts, res_closes) if ts is not None and c is not None]
+            alp_prev = (alpaca_snaps.get(sym) or {}).get("prev_close")
             latest_quotes[sym] = {
                 "symbol": sym,
                 "price": float(res_meta["regularMarketPrice"]),
-                "prev_close": res_meta.get("previousClose") or res_meta.get("chartPreviousClose"),
+                "prev_close": _resolve_prev_close(res_meta, bars=res_bars, fallback_prev=alp_prev),
                 "open": None,
                 "high": res_meta.get("regularMarketDayHigh"),
                 "low": res_meta.get("regularMarketDayLow"),

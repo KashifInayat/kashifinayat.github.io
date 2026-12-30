@@ -348,7 +348,7 @@ def parse_chart(data, ticker):
     except (ValueError, KeyError, IndexError, TypeError):
         raise NewsError("chart for %s is not usable" % ticker)
     price = meta.get("regularMarketPrice")
-    prev = meta.get("chartPreviousClose") or meta.get("previousClose")
+    prev = meta.get("previousClose") or meta.get("chartPreviousClose")
     if not price or not prev:
         raise NewsError("chart for %s has no price" % ticker)
     when = meta.get("regularMarketTime")
