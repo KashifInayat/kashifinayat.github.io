@@ -1,30 +1,30 @@
 {
-  "updated_at": null,
+  "updated_at": "2026-12-30T23:27:33Z",
   "broker": "alpaca",
   "paper": true,
   "account": {
-    "account_number": null,
-    "status": "NOT_SYNCED",
+    "account_number": "PA3I4OH73",
+    "status": "ACTIVE",
     "currency": "USD",
-    "cash": null,
-    "equity": null,
-    "portfolio_value": null,
-    "buying_power": null,
-    "non_marginable_buying_power": null,
+    "cash": 100000.0,
+    "equity": 100000.0,
+    "portfolio_value": 100000.0,
+    "buying_power": 200000.0,
+    "non_marginable_buying_power": 100000.0,
     "daytrade_count": null,
     "pattern_day_trader": false,
     "trading_blocked": false,
-    "last_equity": null
+    "last_equity": 100000.0
   },
   "positions": [],
   "orders": [],
   "risk_today": {
-    "date": null,
+    "date": "2026-12-30",
     "trades_used": 0,
     "max_trades_per_day": 3,
     "orders_used": 0,
     "max_orders_per_day": 10,
-    "daily_loss_used": 0.0,
+    "daily_loss_used": 0,
     "max_daily_loss_usd": 150.0
   },
   "last_action": null
