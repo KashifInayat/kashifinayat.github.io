@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-30T23:28:26Z",
+  "updated_at": "2026-12-30T23:31:26Z",
   "broker": "alpaca",
   "paper": true,
   "account": {
@@ -27,5 +27,30 @@
     "daily_loss_used": 0,
     "max_daily_loss_usd": 150.0
   },
-  "last_action": null
+  "last_action": {
+    "at": "2026-12-30T23:31:26Z",
+    "action": "buy_bracket",
+    "symbol": "SHOP",
+    "status": "blocked",
+    "reasons": [
+      "window: the market is closed (Wed 2026-12-30 18:31 New York; the session is 09:30 to 16:00)"
+    ],
+    "warnings": [
+      "the SHOP price in trader/prices.json is older than 15 minutes: not used"
+    ],
+    "order": {
+      "symbol": "SHOP",
+      "side": "buy",
+      "qty": "20",
+      "type": "market",
+      "time_in_force": "day",
+      "order_class": "bracket",
+      "take_profit": {
+        "limit_price": "182.03"
+      },
+      "stop_loss": {
+        "stop_price": "178.28"
+      }
+    }
+  }
 }
