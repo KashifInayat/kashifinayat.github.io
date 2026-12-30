@@ -1,6 +1,31 @@
 {
   "rules": [
     {
+      "id": "csco-plan-stop",
+      "symbol": "CSCO",
+      "type": "stop",
+      "price": 137.26,
+      "date": "2026-12-30",
+      "note": "exit plan stop (opening-range midpoint)"
+    },
+    {
+      "id": "csco-plan-target",
+      "symbol": "CSCO",
+      "type": "target",
+      "price": 140.65,
+      "date": "2026-12-30",
+      "note": "exit plan target (2R (two times the risk))"
+    },
+    {
+      "id": "csco-plan-flat",
+      "symbol": "CSCO",
+      "type": "time",
+      "at": "15:55",
+      "before_close": true,
+      "date": "2026-12-30",
+      "label": "flat by close (CSCO)"
+    },
+    {
       "id": "panw-plan-stop",
       "symbol": "PANW",
       "type": "stop",
@@ -124,6 +149,31 @@
       "before_close": true,
       "date": "2026-12-30",
       "label": "flat by close (WDC)"
+    },
+    {
+      "id": "shop-plan-stop",
+      "symbol": "SHOP",
+      "type": "stop",
+      "price": 178.28,
+      "date": "2026-12-30",
+      "note": "exit plan stop (opening-range midpoint)"
+    },
+    {
+      "id": "shop-plan-target",
+      "symbol": "SHOP",
+      "type": "target",
+      "price": 182.03,
+      "date": "2026-12-30",
+      "note": "exit plan target (2R (two times the risk))"
+    },
+    {
+      "id": "shop-plan-flat",
+      "symbol": "SHOP",
+      "type": "time",
+      "at": "15:55",
+      "before_close": true,
+      "date": "2026-12-30",
+      "label": "flat by close (SHOP)"
     },
     {
       "id": "lmt-plan-stop",
