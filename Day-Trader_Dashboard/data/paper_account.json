@@ -1,0 +1,31 @@
+{
+  "updated_at": null,
+  "broker": "alpaca",
+  "paper": true,
+  "account": {
+    "account_number": null,
+    "status": "NOT_SYNCED",
+    "currency": "USD",
+    "cash": null,
+    "equity": null,
+    "portfolio_value": null,
+    "buying_power": null,
+    "non_marginable_buying_power": null,
+    "daytrade_count": null,
+    "pattern_day_trader": false,
+    "trading_blocked": false,
+    "last_equity": null
+  },
+  "positions": [],
+  "orders": [],
+  "risk_today": {
+    "date": null,
+    "trades_used": 0,
+    "max_trades_per_day": 3,
+    "orders_used": 0,
+    "max_orders_per_day": 10,
+    "daily_loss_used": 0.0,
+    "max_daily_loss_usd": 150.0
+  },
+  "last_action": null
+}

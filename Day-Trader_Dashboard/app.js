@@ -28,6 +28,26 @@ let alertsData = null;
 let PF_FILTER = "all";
 let PF_SEARCH = "";
 
+// State for Alpaca Paper Trading (GitHub Actions workflow_dispatch)
+let paperAccountData = null;
+let traderConfigData = null;
+const GH_PAT_KEY = "dts_gh_actions_pat";
+const GH_OWNER = "KashifInayat";
+const GH_REPO = "kashifinayat.github.io";
+const PAPER_WORKFLOW_FILE = "paper-order.yml";
+let PAPER_DRAFT = {
+  symbol: "",
+  orderType: "market",
+  entry: "",
+  limitPrice: "",
+  stop: "",
+  target: "",
+  qty: "",
+  confirm: "",
+};
+let PAPER_WF_STATUS = null;
+let PAPER_POLL_TIMER = null;
+
 async function loadOptionalJson(url) {
   try {
     const res = await fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
@@ -38,14 +58,18 @@ async function loadOptionalJson(url) {
 }
 
 async function loadPortfolioExtras() {
-  const [pf, md, al] = await Promise.all([
+  const [pf, md, al, pa, cfg] = await Promise.all([
     loadOptionalJson("./data/portfolio.json"),
     loadOptionalJson("./data/market_data.json"),
     loadOptionalJson("./data/alerts.json"),
+    loadOptionalJson("./data/paper_account.json"),
+    loadOptionalJson("./data/config.json"),
   ]);
   portfolioData = pf || DATA?.portfolio || null;
   marketData = md;
   alertsData = al;
+  paperAccountData = pa;
+  traderConfigData = cfg;
 }
 
 function matchPortfolioCompany(holding) {
@@ -424,6 +448,7 @@ function openPortfolioDrawer(idx, fromHistory = false) {
         <div style="font-size:16px;font-weight:600;margin-top:4px">${esc(comp?.yahoo_name || comp?.company || sym)}</div>
       </div>
       <div class="drawer-actions">
+        ${p.entry != null && p.stop != null && p.target != null ? `<button type="button" class="paper-btn paper-btn-primary" data-stage-paper="${esc(it.symbol)}">Stage Paper Order →</button>` : ""}
         <button type="button" class="close-btn" id="backDrawer">← Back</button>
         <button type="button" class="close-btn" id="closeDrawer">Close ✕</button>
       </div>
@@ -1485,6 +1510,8 @@ function renderFiles() {
     ["trader/prices.json", "./data/prices.json", "trader-alerts latest delayed quotes"],
     ["trader/market_data.json", "./data/market_data.json", "Alpaca IEX & Twelve Data market quotes"],
     ["trader/portfolio.json", "./data/portfolio.json", "Trading 212 synced portfolio holdings & cash"],
+    ["trader/paper_account.json", "./data/paper_account.json", "Alpaca Paper account, positions, orders & risk status"],
+    ["trader/config.json", "./data/config.json", "Risk rules, budget & Alpaca paper trading config"],
     ["trader/metrics.json", "./data/metrics.json", "trader-analyst SEC EDGAR TTM metrics"],
     ["trader/pelosi_index.json", "./data/pelosi_index.json", "trader-pelosi House Clerk PTR index"],
     ["trader/state/news.json", "./data/state/news.json", "trader-news seen state and CIK map"],
@@ -1808,6 +1835,7 @@ function openDrawer(idx, fromHistory = false) {
         <div class="muted" style="font-size:12px">Input: ${esc(r.company)} (${esc(r.input_ticker)})</div>
       </div>
       <div class="drawer-actions">
+        ${p.entry != null && p.stop != null && p.target != null ? `<button type="button" class="paper-btn paper-btn-primary" data-stage-paper="${esc(it.symbol)}">Stage Paper Order →</button>` : ""}
         <button type="button" class="close-btn" id="backDrawer">← Back</button>
         <button type="button" class="close-btn" id="closeDrawer">Close ✕</button>
       </div>
@@ -2148,6 +2176,7 @@ function openPhase23Drawer(sym, fromHistory = false) {
         <div class="muted" style="font-size:12px">${esc(it.entry_reason || "")}</div>
       </div>
       <div class="drawer-actions">
+        ${p.entry != null && p.stop != null && p.target != null ? `<button type="button" class="paper-btn paper-btn-primary" data-stage-paper="${esc(it.symbol)}">Stage Paper Order →</button>` : ""}
         <button type="button" class="close-btn" id="backDrawer">← Back</button>
         <button type="button" class="close-btn" id="closeDrawer">Close ✕</button>
       </div>
@@ -2172,6 +2201,434 @@ function openPhase23Drawer(sym, fromHistory = false) {
   `;
   openDrawerWithHistory("p23:" + it.symbol, fromHistory);
   bindDrawerHeaderActions();
+  const stageBtn = document.querySelector("[data-stage-paper]");
+  if (stageBtn) {
+    stageBtn.onclick = () => stagePaperOrderFromPhase23(stageBtn.dataset.stagePaper);
+  }
+}
+
+function getGhToken() {
+  return (sessionStorage.getItem(GH_PAT_KEY) || "").trim();
+}
+
+async function fetchPaperAccountFresh() {
+  const token = getGhToken();
+  if (token) {
+    try {
+      const apiUrl = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/Day-Trader_Dashboard/data/paper_account.json?ref=master&t=${Date.now()}`;
+      const res = await fetch(apiUrl, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github.raw+json",
+        },
+        cache: "no-store",
+      });
+      if (res.ok) {
+        paperAccountData = await res.json();
+        return paperAccountData;
+      }
+    } catch {
+      // Fall back to static Pages URL below
+    }
+  }
+  const pa = await loadOptionalJson("./data/paper_account.json");
+  if (pa) paperAccountData = pa;
+  return paperAccountData;
+}
+
+function stagePaperOrderFromPhase23(sym) {
+  const items = DATA?.phase23?.items || [];
+  const it = items.find((x) => String(x.symbol).toUpperCase() === String(sym || "").toUpperCase());
+  const p = it?.plan || {};
+  PAPER_DRAFT = {
+    symbol: (it?.symbol || sym || "").toUpperCase(),
+    orderType: "market",
+    entry: p.entry != null ? Number(p.entry).toFixed(2) : "",
+    limitPrice: "",
+    stop: p.stop != null ? Number(p.stop).toFixed(2) : "",
+    target: p.target != null ? Number(p.target).toFixed(2) : "",
+    qty: "",
+    confirm: "",
+  };
+  setDrawerOpen(false);
+  selectTab("paper", true);
+}
+
+function computePaperSizing(draft, cfg, acctCash) {
+  const c = cfg || {};
+  const budget = Number(c.budget || 5000);
+  const bufPct = Number(c.cash_buffer_pct ?? 10);
+  const maxLossUsd = Number(c.max_loss_per_trade_usd ?? 50);
+  const maxPosPct = Number(c.max_position_pct ?? 75);
+  const maxOrderUsd = Number(c.max_order_usd ?? 4000);
+  const minOrderUsd = Number(c.min_order_usd ?? 5);
+  const minRR = Number(c.min_reward_risk ?? 1.0);
+
+  const sym = String(draft.symbol || "").trim().toUpperCase();
+  const entryPlan = Number(draft.entry);
+  const stop = Number(draft.stop);
+  const target = Number(draft.target);
+  const limitVal = draft.orderType === "limit" && draft.limitPrice !== "" ? Number(draft.limitPrice) : null;
+  const ref = limitVal && limitVal > 0 ? Math.round(limitVal * 100) / 100 : Math.round(entryPlan * 100) / 100;
+  const stopR = Math.round(stop * 100) / 100;
+  const targetR = Math.round(target * 100) / 100;
+
+  if (!sym) return { ok: false, error: "Enter a US ticker symbol (e.g. SHOP)." };
+  if (!(ref > 0) || !(stopR > 0) || !(targetR > 0)) {
+    return { ok: false, error: "Enter positive Entry, Stop Loss, and Take Profit prices." };
+  }
+  if (stopR >= ref) return { ok: false, error: `Stop ($${stopR.toFixed(2)}) must be below Entry ($${ref.toFixed(2)}).` };
+  if (targetR <= ref) return { ok: false, error: `Target ($${targetR.toFixed(2)}) must be above Entry ($${ref.toFixed(2)}).` };
+
+  const riskC = Math.round((ref - stopR) * 100);
+  const rewardC = Math.round((targetR - ref) * 100);
+  const risk = riskC / 100;
+  const rr = rewardC / riskC;
+
+  const cashBuffer = Math.round(budget * bufPct) / 100;
+  let available = budget - cashBuffer;
+  if (acctCash != null && Number.isFinite(Number(acctCash)) && Number(acctCash) - cashBuffer < available) {
+    available = Math.max(0, Number(acctCash) - cashBuffer);
+  }
+  const sharesFor = (usd, per) => (per > 0 ? Math.max(0, Math.floor((usd + 1e-9) / per)) : 0);
+  const capUsd = Math.round(budget * maxPosPct) / 100;
+  const limits = [
+    { name: "max loss", shares: sharesFor(maxLossUsd, risk), detail: `$${maxLossUsd} / $${risk.toFixed(2)} risk` },
+    { name: "position cap", shares: sharesFor(capUsd, ref), detail: `${maxPosPct}% of $${budget.toLocaleString()} ($${capUsd.toLocaleString()}) / $${ref.toFixed(2)}` },
+    { name: "max order", shares: sharesFor(maxOrderUsd, ref), detail: `$${maxOrderUsd.toLocaleString()} / $${ref.toFixed(2)}` },
+    { name: "cash buffer", shares: sharesFor(available, ref), detail: `$${available.toLocaleString()} avail / $${ref.toFixed(2)}` },
+  ];
+  const autoQty = Math.min(...limits.map((l) => l.shares));
+  const bound = limits.find((l) => l.shares === autoQty)?.name || "max loss";
+  const overrideQty = draft.qty !== "" && Number(draft.qty) > 0 ? Math.floor(Number(draft.qty)) : null;
+  const qty = overrideQty ?? autoQty;
+  const cost = Math.round(qty * ref * 100) / 100;
+  const maxLoss = Math.round(qty * riskC) / 100;
+
+  let error = null;
+  if (qty <= 0) error = `Sized to 0 shares (bound by ${bound}). Stop is too wide for $${maxLossUsd} max loss or price exceeds order cap.`;
+  else if (rr < minRR - 1e-9) error = `Reward:Risk ${rr.toFixed(2)} is below minimum ${minRR}.`;
+  else if (cost < minOrderUsd) error = `Order value $${cost.toFixed(2)} is below $${minOrderUsd} minimum.`;
+  else if (maxLoss > maxLossUsd + 0.005) error = `Qty override ${qty} risks $${maxLoss.toFixed(2)}, above $${maxLossUsd} max loss per trade (check.py will block).`;
+  else if (cost > maxOrderUsd + 0.005) error = `Order value $${cost.toFixed(2)} exceeds $${maxOrderUsd} max order (check.py will block).`;
+
+  return {
+    ok: !error,
+    error,
+    sym,
+    ref,
+    stopR,
+    targetR,
+    risk,
+    rr,
+    limits,
+    bound,
+    autoQty,
+    qty,
+    cost,
+    maxLoss,
+  };
+}
+
+function renderPaperSizingHtml(sz) {
+  if (!sz.limits) {
+    return `<div class="muted">${esc(sz.error || "Enter order details to preview sizing.")}</div>`;
+  }
+  const limRows = sz.limits.map((l) => {
+    const isB = l.name === sz.bound;
+    return `<div class="paper-limit-row" style="${isB ? "color:#38bdf8;font-weight:700" : "color:var(--muted)"}">
+      <span>${esc(l.name)}${isB ? " ← binds" : ""}</span>
+      <span>${esc(l.detail)} → <b>${l.shares}</b> sh</span>
+    </div>`;
+  }).join("");
+  const msgHtml = sz.error
+    ? `<div style="margin-top:8px;color:#f87171;font-weight:600">${esc(sz.error)}</div>`
+    : `<div style="margin-top:8px;color:#34d399;font-weight:600">Preview: BUY ${sz.qty} ${esc(sz.sym)} ($${sz.cost.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}) · Max Loss $${sz.maxLoss.toFixed(2)} · ${sz.rr.toFixed(2)}R</div>`;
+  return `${limRows}${msgHtml}`;
+}
+
+function updatePaperSizingBox() {
+  const box = document.getElementById("paperSizingBox");
+  const sz = computePaperSizing(PAPER_DRAFT, traderConfigData, paperAccountData?.account?.cash);
+  if (box) box.innerHTML = renderPaperSizingHtml(sz);
+  const submitBtn = document.getElementById("paperSubmitBtn");
+  if (submitBtn) {
+    const hasTok = Boolean(getGhToken());
+    const confirmed = String(PAPER_DRAFT.confirm || "").trim().toUpperCase() === "YES";
+    submitBtn.disabled = !hasTok || !confirmed || !sz.sym || !(sz.ref > 0) || !(sz.stopR > 0) || !(sz.targetR > 0);
+  }
+}
+
+async function dispatchPaperWorkflow(inputs) {
+  const token = getGhToken();
+  if (!token) {
+    PAPER_WF_STATUS = { state: "error", msg: "Save your GitHub Fine-Grained Token (Actions: Read & Write) first.", runUrl: "" };
+    render();
+    return;
+  }
+  if (PAPER_POLL_TIMER) {
+    clearTimeout(PAPER_POLL_TIMER);
+    PAPER_POLL_TIMER = null;
+  }
+  const startedAt = Date.now() - 8000;
+  PAPER_WF_STATUS = { state: "running", msg: `Dispatching ${inputs.action} to GitHub Actions...`, runUrl: "" };
+  render();
+
+  try {
+    const dispUrl = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${PAPER_WORKFLOW_FILE}/dispatches`;
+    const res = await fetch(dispUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ ref: "master", inputs }),
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(`GitHub dispatch HTTP ${res.status}: ${txt.slice(0, 200)}`);
+    }
+    PAPER_WF_STATUS = { state: "running", msg: "Workflow queued on GitHub Actions (~20–40s)...", runUrl: `https://github.com/${GH_OWNER}/${GH_REPO}/actions/workflows/${PAPER_WORKFLOW_FILE}` };
+    render();
+    pollPaperWorkflowRun(startedAt, 0);
+  } catch (err) {
+    PAPER_WF_STATUS = { state: "error", msg: String(err.message || err), runUrl: "" };
+    render();
+  }
+}
+
+async function pollPaperWorkflowRun(startedAt, attempt) {
+  const token = getGhToken();
+  if (!token || attempt > 45) {
+    if (attempt > 45) {
+      PAPER_WF_STATUS = { state: "error", msg: "Timed out waiting for workflow completion. Check GitHub Actions tab.", runUrl: `https://github.com/${GH_OWNER}/${GH_REPO}/actions` };
+      render();
+    }
+    return;
+  }
+  try {
+    const runsUrl = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${PAPER_WORKFLOW_FILE}/runs?event=workflow_dispatch&per_page=5&t=${Date.now()}`;
+    const res = await fetch(runsUrl, {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
+      cache: "no-store",
+    });
+    if (res.ok) {
+      const doc = await res.json();
+      const run = (doc.workflow_runs || []).find((r) => Date.parse(r.created_at) >= startedAt);
+      if (run) {
+        if (run.status === "completed") {
+          await fetchPaperAccountFresh();
+          const ok = run.conclusion === "success";
+          PAPER_WF_STATUS = {
+            state: ok ? "done" : "error",
+            msg: ok ? "GitHub Actions completed and synced paper_account.json." : `Workflow finished with conclusion: ${run.conclusion}`,
+            runUrl: run.html_url,
+          };
+          PAPER_DRAFT.confirm = "";
+          render();
+          return;
+        }
+        PAPER_WF_STATUS = {
+          state: "running",
+          msg: `GitHub Actions status: ${run.status}...`,
+          runUrl: run.html_url,
+        };
+        if (ACTIVE_TAB === "paper") render();
+      }
+    }
+  } catch {
+    // Retry on next poll
+  }
+  PAPER_POLL_TIMER = setTimeout(() => pollPaperWorkflowRun(startedAt, attempt + 1), 4000);
+}
+
+function renderPaper() {
+  const pa = paperAccountData || {};
+  const acct = pa.account || {};
+  const positions = pa.positions || [];
+  const orders = pa.orders || [];
+  const risk = pa.risk_today || {};
+  const last = pa.last_action;
+  const hasToken = Boolean(getGhToken());
+
+  const p23Items = (DATA?.phase23?.items || []).filter((x) => x.plan && x.plan.entry && x.plan.stop && x.plan.target);
+  const setupOpts = p23Items.map((it) => {
+    const avgR = it.timemachine?.mc?.avg_R;
+    const cdl = findCandleResult(it.symbol)?.verdict || "--";
+    const rTxt = avgR != null ? ` · avg ${avgR >= 0 ? "+" : ""}${Number(avgR).toFixed(3)}R` : "";
+    return `<option value="${esc(it.symbol)}" ${PAPER_DRAFT.symbol === it.symbol ? "selected" : ""}>${esc(it.symbol)} [${esc(it.entry_status)}] Entry $${Number(it.plan.entry).toFixed(2)} · Candle ${esc(cdl)}${rTxt}</option>`;
+  }).join("");
+
+  const sz = computePaperSizing(PAPER_DRAFT, traderConfigData, acct.cash);
+
+  let wfBanner = "";
+  if (PAPER_WF_STATUS) {
+    const cls = PAPER_WF_STATUS.state === "done" ? "ok" : PAPER_WF_STATUS.state === "error" ? "err" : "warn";
+    wfBanner = `<div class="paper-banner ${cls}">
+      <strong>Workflow:</strong> ${esc(PAPER_WF_STATUS.msg)}
+      ${PAPER_WF_STATUS.runUrl ? ` · <a href="${esc(PAPER_WF_STATUS.runUrl)}" target="_blank" rel="noopener">View Run ↗</a>` : ""}
+    </div>`;
+  }
+
+  let lastBanner = "";
+  if (last) {
+    const isOk = last.status === "placed" || last.status === "canceled";
+    const cls = isOk ? "ok" : "err";
+    const detail = last.reasons?.length
+      ? last.reasons.join("; ")
+      : last.broker_id
+        ? `Broker ID ${last.broker_id} (${last.broker_status || "accepted"})${last.max_loss != null ? ` · Max Loss $${last.max_loss}` : ""}`
+        : (last.canceled_ids ? `Canceled ${last.canceled_ids.length} order(s)` : "");
+    lastBanner = `<div class="paper-banner ${cls}">
+      <strong>Last Action (${esc((last.at || "").slice(0, 19).replace("T", " "))} UTC):</strong>
+      <span class="badge ${isOk ? "b-green" : "b-red"}">${esc(String(last.status || "").toUpperCase())}</span>
+      ${esc(last.action || "")} ${esc(last.symbol || "")} ${detail ? `— ${esc(detail)}` : ""}
+    </div>`;
+  }
+
+  const posRows = positions.length
+    ? positions.map((p) => {
+        const pl = p.unrealized_pl;
+        const plCls = pl == null ? "muted" : pl >= 0 ? "pos" : "neg";
+        return `<tr>
+          <td><b>${esc(p.symbol)}</b></td>
+          <td class="num">${esc(String(p.qty ?? "--"))}</td>
+          <td class="num">${fmtMoney(p.avg_entry_price)}</td>
+          <td class="num">${fmtMoney(p.current_price)}</td>
+          <td class="num">${fmtMoney(p.market_value)}</td>
+          <td class="num ${plCls}">${fmtMoneySigned(pl)}${p.unrealized_plpc != null ? ` (${p.unrealized_plpc >= 0 ? "+" : ""}${Number(p.unrealized_plpc).toFixed(2)}%)` : ""}</td>
+          <td class="num"><button type="button" class="paper-btn paper-btn-danger" data-paper-flatten="${esc(p.symbol)}" ${hasToken ? "" : "disabled"}>Flatten</button></td>
+        </tr>`;
+      }).join("")
+    : `<tr><td colspan="7" class="muted">No open Alpaca Paper positions.</td></tr>`;
+
+  const ordRows = orders.length
+    ? orders.slice(0, 15).map((o) => {
+        const legs = (o.legs || []).map((lg) => {
+          if (lg.stop_price != null) return `SL $${Number(lg.stop_price).toFixed(2)} (${lg.status})`;
+          if (lg.limit_price != null) return `TP $${Number(lg.limit_price).toFixed(2)} (${lg.status})`;
+          return `${lg.type} (${lg.status})`;
+        }).join(" · ");
+        const canCancel = ["new", "accepted", "held", "partially_filled", "pending_new", "accepted_for_bidding"].includes(String(o.status || "").toLowerCase());
+        return `<tr>
+          <td><b>${esc(o.symbol)}</b></td>
+          <td>${esc(String(o.side || "").toUpperCase())} ${esc(String(o.qty ?? ""))}</td>
+          <td>${esc(o.type || "")}${o.limit_price != null ? ` @$${Number(o.limit_price).toFixed(2)}` : ""}</td>
+          <td><span class="badge ${o.status === "filled" ? "b-green" : o.status === "canceled" ? "b-cat" : "b-blue"}">${esc(o.status || "")}</span></td>
+          <td class="muted" style="font-size:12px">${esc(legs || (o.filled_avg_price != null ? `Filled @$${Number(o.filled_avg_price).toFixed(2)}` : "--"))}</td>
+          <td class="num">${canCancel ? `<button type="button" class="paper-btn paper-btn-danger" data-paper-cancel="${esc(o.id)}" ${hasToken ? "" : "disabled"}>Cancel</button>` : "--"}</td>
+        </tr>`;
+      }).join("")
+    : `<tr><td colspan="6" class="muted">No Alpaca Paper orders yet.</td></tr>`;
+
+  return `
+    <div class="stat-grid" style="margin-bottom:14px">
+      <div class="stat-box"><div class="k">Alpaca Paper Account</div><div class="v">${esc(acct.account_number || "Not Synced")}</div><div class="sub-tag">${esc(acct.status || "--")} · Updated ${esc((pa.updated_at || "--").slice(0, 16).replace("T", " "))}</div></div>
+      <div class="stat-box"><div class="k">Paper Cash</div><div class="v">${fmtMoney(acct.cash)}</div><div class="sub-tag">Buying Power ${fmtMoney(acct.buying_power)}</div></div>
+      <div class="stat-box"><div class="k">Paper Equity</div><div class="v">${fmtMoney(acct.equity)}</div><div class="sub-tag">Last Equity ${fmtMoney(acct.last_equity)}</div></div>
+      <div class="stat-box"><div class="k">Daily Trades (${esc(risk.date || "today")})</div><div class="v">${risk.trades_used ?? 0} / ${risk.max_trades_per_day ?? 3}</div><div class="sub-tag">Orders ${risk.orders_used ?? 0} / ${risk.max_orders_per_day ?? 10}</div></div>
+      <div class="stat-box"><div class="k">Daily Risk Used</div><div class="v">${fmtMoney(risk.daily_loss_used ?? 0)} / ${fmtMoney(risk.max_daily_loss_usd ?? 150)}</div><div class="sub-tag">Budget $${Number(traderConfigData?.budget || 5000).toLocaleString()} · Max Loss $${Number(traderConfigData?.max_loss_per_trade_usd || 50)}</div></div>
+    </div>
+
+    <div class="paper-toolbar">
+      <div class="paper-token-row">
+        <span style="font-weight:600;font-size:12px">GitHub Actions Token (Session Only):</span>
+        <input id="paperGhTokenInput" type="password" class="paper-input" style="flex:1 1 220px" placeholder="${hasToken ? "Token saved in this browser session (enter new to replace)" : "Paste fine-grained PAT (Actions: Read & Write on this repo)"}" />
+        <button type="button" class="paper-btn paper-btn-primary" id="paperSaveTokenBtn">Save Token</button>
+        ${hasToken ? `<button type="button" class="paper-btn" id="paperClearTokenBtn">Clear</button>` : ""}
+        <span class="badge ${hasToken ? "b-green" : "b-amber"}">${hasToken ? "Session Ready" : "Token Needed"}</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="paper-btn" id="paperSyncBtn" ${hasToken ? "" : "disabled"}>Sync Alpaca Paper</button>
+        <button type="button" class="paper-btn" id="paperRefreshBtn">Refresh Data</button>
+      </div>
+    </div>
+
+    ${wfBanner}
+    ${lastBanner}
+
+    <div class="paper-grid">
+      <section class="card">
+        <h2 style="margin-top:0">Paper Bracket Order Ticket</h2>
+        <p class="muted" style="font-size:12px;margin-top:-4px">Previewed locally via <code>size.py</code> rules, then verified by <code>check.py</code> inside GitHub Actions before hitting <code>paper-api.alpaca.markets</code>.</p>
+        <div class="paper-form-grid">
+          <div class="paper-field full">
+            <label for="paperSetupSelect">Pre-fill from Today's ORB Setups</label>
+            <select id="paperSetupSelect" class="paper-input">
+              <option value="">-- Select a setup or enter manually --</option>
+              ${setupOpts}
+            </select>
+          </div>
+          <div class="paper-field">
+            <label for="paperSymInput">Symbol (US)</label>
+            <input id="paperSymInput" class="paper-input" value="${esc(PAPER_DRAFT.symbol)}" placeholder="e.g. SHOP" />
+          </div>
+          <div class="paper-field">
+            <label for="paperTypeSelect">Order Type</label>
+            <select id="paperTypeSelect" class="paper-input">
+              <option value="market" ${PAPER_DRAFT.orderType === "market" ? "selected" : ""}>Market (Day Bracket)</option>
+              <option value="limit" ${PAPER_DRAFT.orderType === "limit" ? "selected" : ""}>Limit (Day Bracket)</option>
+            </select>
+          </div>
+          <div class="paper-field">
+            <label for="paperEntryInput">Plan Entry ($)</label>
+            <input id="paperEntryInput" type="number" step="0.01" class="paper-input" value="${esc(PAPER_DRAFT.entry)}" placeholder="179.53" />
+          </div>
+          <div class="paper-field">
+            <label for="paperLimitInput">Limit Price (if Limit)</label>
+            <input id="paperLimitInput" type="number" step="0.01" class="paper-input" value="${esc(PAPER_DRAFT.limitPrice)}" placeholder="Optional" ${PAPER_DRAFT.orderType === "limit" ? "" : "disabled"} />
+          </div>
+          <div class="paper-field">
+            <label for="paperStopInput">Stop Loss ($)</label>
+            <input id="paperStopInput" type="number" step="0.01" class="paper-input" value="${esc(PAPER_DRAFT.stop)}" placeholder="178.28" />
+          </div>
+          <div class="paper-field">
+            <label for="paperTargetInput">Take Profit 2R ($)</label>
+            <input id="paperTargetInput" type="number" step="0.01" class="paper-input" value="${esc(PAPER_DRAFT.target)}" placeholder="182.03" />
+          </div>
+          <div class="paper-field">
+            <label for="paperQtyInput">Qty Override (blank = auto)</label>
+            <input id="paperQtyInput" type="number" step="1" min="0" class="paper-input" value="${esc(PAPER_DRAFT.qty)}" placeholder="Auto (${sz.autoQty ?? "--"})" />
+          </div>
+          <div class="paper-field">
+            <label for="paperConfirmInput">Type YES to Authorize</label>
+            <input id="paperConfirmInput" class="paper-input" value="${esc(PAPER_DRAFT.confirm)}" placeholder="YES" />
+          </div>
+        </div>
+
+        <div class="paper-sizing-box" id="paperSizingBox">${renderPaperSizingHtml(sz)}</div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button type="button" class="paper-btn paper-btn-primary" id="paperSubmitBtn" ${!hasToken || String(PAPER_DRAFT.confirm || "").trim().toUpperCase() !== "YES" || !sz.sym || !(sz.ref > 0) || !(sz.stopR > 0) || !(sz.targetR > 0) ? "disabled" : ""}>Submit Paper Bracket Order</button>
+          <span class="muted" style="font-size:11px">Runs server-side <code>check.py</code> (09:45–15:30 ET window, $50 max loss) in GitHub Actions.</span>
+        </div>
+      </section>
+
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <section class="panel">
+          <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+            <strong>Open Alpaca Paper Positions (${positions.length})</strong>
+            <span class="muted" style="font-size:12px">Flat-by ${esc(traderConfigData?.flat_by || "15:55")} ET</span>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Symbol</th><th class="num">Qty</th><th class="num">Avg</th><th class="num">Price</th><th class="num">Value</th><th class="num">Unrealized P&amp;L</th><th class="num">Action</th></tr></thead>
+            <tbody>${posRows}</tbody>
+          </table></div>
+        </section>
+
+        <section class="panel">
+          <div style="padding:12px 16px;border-bottom:1px solid var(--border)">
+            <strong>Recent Paper Orders (${orders.length})</strong>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Symbol</th><th>Side / Qty</th><th>Type</th><th>Status</th><th>Legs / Fill</th><th class="num">Action</th></tr></thead>
+            <tbody>${ordRows}</tbody>
+          </table></div>
+        </section>
+      </div>
+    </div>
+  `;
 }
 
 function bindSearchInput(id, onUpdate) {
@@ -2193,6 +2650,7 @@ function render() {
   const main = document.getElementById("mainView");
   if (ACTIVE_TAB === "overview") main.innerHTML = renderOverview();
   else if (ACTIVE_TAB === "portfolio") main.innerHTML = renderPortfolio();
+  else if (ACTIVE_TAB === "paper") main.innerHTML = renderPaper();
   else if (ACTIVE_TAB === "scanner") main.innerHTML = renderScanner();
   else if (ACTIVE_TAB === "phase23") main.innerHTML = renderPhase23();
   else if (ACTIVE_TAB === "candle") {
@@ -2356,6 +2814,99 @@ function render() {
   main.querySelectorAll("[data-open-idx]").forEach((el) => {
     el.onclick = () => openDrawer(Number(el.dataset.openIdx));
   });
+
+  // Alpaca Paper Trading tab bindings
+  const pSaveTok = document.getElementById("paperSaveTokenBtn");
+  if (pSaveTok) {
+    pSaveTok.onclick = () => {
+      const val = (document.getElementById("paperGhTokenInput")?.value || "").trim();
+      if (val) {
+        sessionStorage.setItem(GH_PAT_KEY, val);
+        PAPER_WF_STATUS = { state: "done", msg: "GitHub token saved in this browser session.", runUrl: "" };
+        render();
+      }
+    };
+  }
+  const pClearTok = document.getElementById("paperClearTokenBtn");
+  if (pClearTok) {
+    pClearTok.onclick = () => {
+      sessionStorage.removeItem(GH_PAT_KEY);
+      PAPER_WF_STATUS = null;
+      render();
+    };
+  }
+  const pSyncBtn = document.getElementById("paperSyncBtn");
+  if (pSyncBtn) {
+    pSyncBtn.onclick = () => dispatchPaperWorkflow({ action: "sync" });
+  }
+  const pRefreshBtn = document.getElementById("paperRefreshBtn");
+  if (pRefreshBtn) {
+    pRefreshBtn.onclick = async () => {
+      await fetchPaperAccountFresh();
+      render();
+    };
+  }
+  const pSetupSel = document.getElementById("paperSetupSelect");
+  if (pSetupSel) {
+    pSetupSel.onchange = (e) => {
+      const sym = e.target.value;
+      if (sym) stagePaperOrderFromPhase23(sym);
+    };
+  }
+  const bindDraftField = (id, key, upper = false) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.oninput = (e) => {
+      PAPER_DRAFT[key] = upper ? e.target.value.toUpperCase() : e.target.value;
+      updatePaperSizingBox();
+    };
+  };
+  bindDraftField("paperSymInput", "symbol", true);
+  bindDraftField("paperEntryInput", "entry");
+  bindDraftField("paperLimitInput", "limitPrice");
+  bindDraftField("paperStopInput", "stop");
+  bindDraftField("paperTargetInput", "target");
+  bindDraftField("paperQtyInput", "qty");
+  bindDraftField("paperConfirmInput", "confirm", true);
+  const pTypeSel = document.getElementById("paperTypeSelect");
+  if (pTypeSel) {
+    pTypeSel.onchange = (e) => {
+      PAPER_DRAFT.orderType = e.target.value;
+      render();
+    };
+  }
+  const pSubmitBtn = document.getElementById("paperSubmitBtn");
+  if (pSubmitBtn) {
+    pSubmitBtn.onclick = () => {
+      dispatchPaperWorkflow({
+        action: "buy_bracket",
+        symbol: PAPER_DRAFT.symbol.trim().toUpperCase(),
+        entry: String(PAPER_DRAFT.entry || ""),
+        stop: String(PAPER_DRAFT.stop || ""),
+        target: String(PAPER_DRAFT.target || ""),
+        order_type: PAPER_DRAFT.orderType || "market",
+        limit_price: PAPER_DRAFT.orderType === "limit" ? String(PAPER_DRAFT.limitPrice || "") : "",
+        qty: String(PAPER_DRAFT.qty || ""),
+        confirm: "YES",
+      });
+    };
+  }
+  main.querySelectorAll("[data-paper-flatten]").forEach((btn) => {
+    btn.onclick = () => {
+      const sym = btn.dataset.paperFlatten;
+      if (window.confirm(`Cancel open legs and flatten full Paper position in ${sym}?`)) {
+        dispatchPaperWorkflow({ action: "flatten", symbol: sym, confirm: "YES" });
+      }
+    };
+  });
+  main.querySelectorAll("[data-paper-cancel]").forEach((btn) => {
+    btn.onclick = () => {
+      const oid = btn.dataset.paperCancel;
+      if (window.confirm(`Cancel Paper order ${oid}?`)) {
+        dispatchPaperWorkflow({ action: "cancel", order_id: oid, confirm: "YES" });
+      }
+    };
+  });
 }
 
 const STATIC_CRED_HASH = "d926a3ee8e7ea522fffb1ea9b2f1e8eb4628f1283c7bc4c348b68e7150faddc0";
@@ -2450,6 +3001,7 @@ const NAV_GROUPS = [
     items: [
       { value: "overview", text: "Companies & Screener" },
       { value: "portfolio", text: "My Portfolio" },
+      { value: "paper", text: "Alpaca Paper Trading" },
     ],
   },
   {
@@ -2726,6 +3278,7 @@ async function boot() {
 
   document.getElementById("logoutBtn").onclick = () => {
     sessionStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(GH_PAT_KEY);
     showLogin();
   };
 

@@ -1,0 +1,159 @@
+name: Alpaca Paper Order
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Paper action (sync, buy_bracket, flatten, cancel)"
+        required: true
+        default: "sync"
+        type: choice
+        options:
+          - sync
+          - buy_bracket
+          - flatten
+          - cancel
+      symbol:
+        description: "US ticker symbol (e.g. SHOP)"
+        required: false
+        default: ""
+        type: string
+      entry:
+        description: "Plan entry price"
+        required: false
+        default: ""
+        type: string
+      stop:
+        description: "Stop-loss price"
+        required: false
+        default: ""
+        type: string
+      target:
+        description: "Take-profit price"
+        required: false
+        default: ""
+        type: string
+      order_type:
+        description: "Order type (market or limit)"
+        required: false
+        default: "market"
+        type: choice
+        options:
+          - market
+          - limit
+      limit_price:
+        description: "Limit price (optional for limit orders)"
+        required: false
+        default: ""
+        type: string
+      qty:
+        description: "Optional share qty override (0 or blank = auto-size)"
+        required: false
+        default: ""
+        type: string
+      order_id:
+        description: "Alpaca order ID (for cancel)"
+        required: false
+        default: ""
+        type: string
+      confirm:
+        description: "Type YES to authorize buy_bracket, flatten, or cancel"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alpaca-paper-order
+  cancel-in-progress: false
+
+jobs:
+  paper-order:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Execute Alpaca Paper action
+        working-directory: Day-Trader_Dashboard
+        env:
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_API_SECRET: ${{ secrets.ALPACA_API_SECRET }}
+          ALPACA_BASE_URL: ${{ secrets.ALPACA_BASE_URL }}
+          ALPACA_DATA_URL: ${{ secrets.ALPACA_DATA_URL }}
+          TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
+          ACT: ${{ inputs.action }}
+          IN_SYMBOL: ${{ inputs.symbol }}
+          IN_ENTRY: ${{ inputs.entry }}
+          IN_STOP: ${{ inputs.stop }}
+          IN_TARGET: ${{ inputs.target }}
+          IN_ORDER_TYPE: ${{ inputs.order_type }}
+          IN_LIMIT_PRICE: ${{ inputs.limit_price }}
+          IN_QTY: ${{ inputs.qty }}
+          IN_ORDER_ID: ${{ inputs.order_id }}
+          IN_CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$ACT" = "sync" ]; then
+            python3 pipeline/paper_broker.py sync
+          elif [ "$ACT" = "buy_bracket" ]; then
+            ARGS=(
+              "buy-bracket"
+              "--symbol" "$IN_SYMBOL"
+              "--entry" "$IN_ENTRY"
+              "--stop" "$IN_STOP"
+              "--target" "$IN_TARGET"
+              "--order-type" "${IN_ORDER_TYPE:-market}"
+              "--confirm" "$IN_CONFIRM"
+              "--record-blocks"
+            )
+            if [ -n "${IN_LIMIT_PRICE:-}" ]; then
+              ARGS+=("--limit-price" "$IN_LIMIT_PRICE")
+            fi
+            if [ -n "${IN_QTY:-}" ] && [ "$IN_QTY" != "0" ]; then
+              ARGS+=("--qty" "$IN_QTY")
+            fi
+            python3 pipeline/paper_broker.py "${ARGS[@]}"
+          elif [ "$ACT" = "flatten" ]; then
+            ARGS=("flatten" "--symbol" "$IN_SYMBOL" "--confirm" "$IN_CONFIRM" "--record-blocks")
+            if [ -n "${IN_QTY:-}" ] && [ "$IN_QTY" != "0" ]; then
+              ARGS+=("--qty" "$IN_QTY")
+            fi
+            python3 pipeline/paper_broker.py "${ARGS[@]}"
+          elif [ "$ACT" = "cancel" ]; then
+            ARGS=("cancel" "--confirm" "$IN_CONFIRM")
+            if [ -n "${IN_ORDER_ID:-}" ]; then
+              ARGS+=("--order-id" "$IN_ORDER_ID")
+            fi
+            if [ -n "${IN_SYMBOL:-}" ]; then
+              ARGS+=("--symbol" "$IN_SYMBOL")
+            fi
+            python3 pipeline/paper_broker.py "${ARGS[@]}"
+          else
+            echo "Unknown action: $ACT"
+            exit 1
+          fi
+
+      - name: Commit and push paper account state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Day-Trader_Dashboard/data/paper_account.json
+          if [ -f Day-Trader_Dashboard/data/state/paper_broker.json ]; then
+            git add Day-Trader_Dashboard/data/state/paper_broker.json
+          fi
+          if git diff --cached --quiet; then
+            echo "No paper account changes to commit."
+            exit 0
+          fi
+          git commit -m "Alpaca Paper update ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+          git pull --rebase -X theirs origin master
+          git push origin master

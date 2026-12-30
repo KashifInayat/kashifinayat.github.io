@@ -63,6 +63,16 @@ jobs:
           echo "T212 secret check -> KEY: $([ -n "${T212_API_KEY:-}" ] && echo set || echo EMPTY), SECRET: $([ -n "${T212_API_SECRET:-}" ] && echo set || echo EMPTY), ENV: ${T212_ENV:-live}"
           python3 pipeline/sync_t212.py
 
+      - name: Sync Alpaca Paper account state
+        working-directory: Day-Trader_Dashboard
+        env:
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_API_SECRET: ${{ secrets.ALPACA_API_SECRET }}
+          ALPACA_BASE_URL: ${{ secrets.ALPACA_BASE_URL }}
+          ALPACA_DATA_URL: ${{ secrets.ALPACA_DATA_URL }}
+        run: |
+          python3 pipeline/paper_broker.py sync --soft
+
       - name: Sync Alpaca and Twelve Data market quotes
         working-directory: Day-Trader_Dashboard
         env:
