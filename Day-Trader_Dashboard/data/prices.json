@@ -1,51 +1,58 @@
 {
-  "as_of": "2026-12-30T14:51:16Z",
+  "as_of": "2026-12-30T15:00:25Z",
   "source": "yahoo",
   "note": "Delayed quotes for alerts and sizing checks. Your broker's price is the one that fills. detail.fetched is when each price was read.",
   "prices": {
-    "ORCL": 116.65,
-    "PLTR": 215.0,
-    "STX": 612.445,
-    "WDC": 354.735,
-    "LMT": 633.375,
-    "DRS": 37.87
+    "ORCL": 116.675,
+    "PLTR": 215.55,
+    "STX": 611.495,
+    "WDC": 354.61,
+    "LMT": 634.5,
+    "DRS": 38.035,
+    "PANW": 531.63
   },
   "detail": {
     "ORCL": {
       "prev_close": 115.26,
-      "time": "2026-12-30T14:51:16Z",
+      "time": "2026-12-30T15:00:25Z",
       "source": "yahoo",
-      "fetched": "2026-12-30T14:51:16Z"
+      "fetched": "2026-12-30T15:00:25Z"
     },
     "PLTR": {
       "prev_close": 208.53,
-      "time": "2026-12-30T14:51:16Z",
+      "time": "2026-12-30T15:00:25Z",
       "source": "yahoo",
-      "fetched": "2026-12-30T14:51:16Z"
+      "fetched": "2026-12-30T15:00:25Z"
     },
     "STX": {
       "prev_close": 602.76,
-      "time": "2026-12-30T14:51:16Z",
+      "time": "2026-12-30T15:00:25Z",
       "source": "yahoo",
-      "fetched": "2026-12-30T14:51:16Z"
+      "fetched": "2026-12-30T15:00:25Z"
     },
     "WDC": {
       "prev_close": 350.88,
-      "time": "2026-12-30T14:51:16Z",
+      "time": "2026-12-30T15:00:25Z",
       "source": "yahoo",
-      "fetched": "2026-12-30T14:51:16Z"
+      "fetched": "2026-12-30T15:00:25Z"
     },
     "LMT": {
       "prev_close": 627.32,
-      "time": "2026-12-30T14:51:16Z",
+      "time": "2026-12-30T15:00:25Z",
       "source": "yahoo",
-      "fetched": "2026-12-30T14:51:16Z"
+      "fetched": "2026-12-30T15:00:25Z"
     },
     "DRS": {
       "prev_close": 37.82,
-      "time": "2026-12-30T14:51:16Z",
+      "time": "2026-12-30T15:00:25Z",
       "source": "yahoo",
-      "fetched": "2026-12-30T14:51:16Z"
+      "fetched": "2026-12-30T15:00:25Z"
+    },
+    "PANW": {
+      "prev_close": 507.71,
+      "time": "2026-12-30T15:00:25Z",
+      "source": "yahoo",
+      "fetched": "2026-12-30T15:00:25Z"
     }
   }
 }

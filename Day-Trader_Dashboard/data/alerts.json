@@ -1,6 +1,31 @@
 {
   "rules": [
     {
+      "id": "panw-plan-stop",
+      "symbol": "PANW",
+      "type": "stop",
+      "price": 525.16,
+      "date": "2026-12-30",
+      "note": "exit plan stop (opening-range midpoint)"
+    },
+    {
+      "id": "panw-plan-target",
+      "symbol": "PANW",
+      "type": "target",
+      "price": 555.88,
+      "date": "2026-12-30",
+      "note": "exit plan target (2R (two times the risk))"
+    },
+    {
+      "id": "panw-plan-flat",
+      "symbol": "PANW",
+      "type": "time",
+      "at": "15:55",
+      "before_close": true,
+      "date": "2026-12-30",
+      "label": "flat by close (PANW)"
+    },
+    {
       "id": "orcl-plan-stop",
       "symbol": "ORCL",
       "type": "stop",

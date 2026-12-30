@@ -1,6 +1,6 @@
 {
   "created_by": "trader-candle",
-  "created_at": "2026-12-30T14:51:16Z",
+  "created_at": "2026-12-30T15:00:25Z",
   "results": [
     {
       "verdict": "FAIL",
@@ -42,7 +42,7 @@
       "date": "2026-12-30"
     },
     {
-      "verdict": "FAIL",
+      "verdict": "WARN",
       "bar": {
         "date": "2026-12-30",
         "start": "09:45",
@@ -50,32 +50,65 @@
         "slot": 3,
         "o": 632.52001953125,
         "h": 633.6849975585938,
-        "l": 625.9500122070312,
+        "l": 632.219970703125,
         "c": 633.364990234375,
-        "v": 16816.0
+        "v": 15463.0
       },
       "opening_range": {
         "high": 632.61,
         "low": 625.39,
-        "avg_volume": 13853,
+        "avg_volume": 27910,
         "minutes": 15
       },
       "metrics": {
-        "body_ratio": 0.109,
-        "upper_wick_ratio": 0.041,
-        "lower_wick_ratio": 0.849,
-        "close_pos": 0.959,
-        "atr14": 1.6059,
-        "range_atr": 4.817,
-        "vol_mult_or": 1.214
+        "body_ratio": 0.577,
+        "upper_wick_ratio": 0.218,
+        "lower_wick_ratio": 0.205,
+        "close_pos": 0.782,
+        "atr14": 1.1941,
+        "range_atr": 1.227,
+        "vol_mult_or": 0.554
       },
-      "reasons": [
-        "body_ratio 0.11 < 0.50"
-      ],
+      "reasons": [],
       "warnings": [
-        "extended range_atr 4.82 > 2.50"
+        "light volume 0.55x < 1.20x OR avg"
       ],
       "symbol": "LMT",
+      "date": "2026-12-30"
+    },
+    {
+      "verdict": "WARN",
+      "bar": {
+        "date": "2026-12-30",
+        "start": "09:50",
+        "close_time": "09:55",
+        "slot": 4,
+        "o": 532.4520263671875,
+        "h": 535.8499755859375,
+        "l": 532.4520263671875,
+        "c": 535.4000244140625,
+        "v": 181567.0
+      },
+      "opening_range": {
+        "high": 534.23,
+        "low": 516.09,
+        "avg_volume": 424737,
+        "minutes": 15
+      },
+      "metrics": {
+        "body_ratio": 0.868,
+        "upper_wick_ratio": 0.132,
+        "lower_wick_ratio": 0.0,
+        "close_pos": 0.868,
+        "atr14": 2.6949,
+        "range_atr": 1.261,
+        "vol_mult_or": 0.427
+      },
+      "reasons": [],
+      "warnings": [
+        "light volume 0.43x < 1.20x OR avg"
+      ],
+      "symbol": "PANW",
       "date": "2026-12-30"
     },
     {
@@ -197,12 +230,12 @@
         "h": 116.8676986694336,
         "l": 115.88670349121094,
         "c": 116.80500030517578,
-        "v": 366582.0
+        "v": 218589.0
       },
       "opening_range": {
         "high": 116.4,
         "low": 114.93,
-        "avg_volume": 484477,
+        "avg_volume": 519635,
         "minutes": 15
       },
       "metrics": {
@@ -210,13 +243,13 @@
         "upper_wick_ratio": 0.064,
         "lower_wick_ratio": 0.054,
         "close_pos": 0.936,
-        "atr14": 0.421,
-        "range_atr": 2.33,
-        "vol_mult_or": 0.728
+        "atr14": 0.4229,
+        "range_atr": 2.32,
+        "vol_mult_or": 0.421
       },
       "reasons": [],
       "warnings": [
-        "light volume 0.73x < 1.20x OR avg"
+        "light volume 0.42x < 1.20x OR avg"
       ],
       "symbol": "ORCL",
       "date": "2026-12-30"
