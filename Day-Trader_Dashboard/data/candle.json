@@ -1,328 +1,76 @@
 {
   "created_by": "trader-candle",
-  "created_at": "2026-12-30T21:15:19Z",
+  "created_at": "2026-12-31T14:51:14Z",
   "results": [
     {
-      "verdict": "FAIL",
+      "verdict": "WARN",
       "bar": {
-        "date": "2026-12-30",
+        "date": "2026-12-31",
         "start": "09:45",
         "close_time": "09:50",
         "slot": 3,
-        "o": 213.80999755859375,
-        "h": 216.17999267578125,
-        "l": 213.74009704589844,
-        "c": 214.67999267578125,
-        "v": 1256487.0
+        "o": 527.0850219726562,
+        "h": 531.4000244140625,
+        "l": 526.0,
+        "c": 530.4149780273438,
+        "v": 127330.0
       },
       "opening_range": {
-        "high": 214.09,
-        "low": 209.43,
-        "avg_volume": 909648,
+        "high": 528.99,
+        "low": 521.01,
+        "avg_volume": 234986,
         "minutes": 15
       },
       "metrics": {
-        "body_ratio": 0.357,
-        "upper_wick_ratio": 0.615,
-        "lower_wick_ratio": 0.029,
-        "close_pos": 0.385,
-        "atr14": 0.9676,
-        "range_atr": 2.521,
-        "vol_mult_or": 1.381
-      },
-      "reasons": [
-        "body_ratio 0.36 < 0.50",
-        "upper_wick 0.61 > 0.30",
-        "close_pos 0.39 < 0.70"
-      ],
-      "warnings": [
-        "extended range_atr 2.52 > 2.50"
-      ],
-      "symbol": "PLTR",
-      "date": "2026-12-30"
-    },
-    {
-      "verdict": "WARN",
-      "bar": {
-        "date": "2026-12-30",
-        "start": "09:45",
-        "close_time": "09:50",
-        "slot": 3,
-        "o": 632.52001953125,
-        "h": 633.7000122070312,
-        "l": 632.219970703125,
-        "c": 633.364990234375,
-        "v": 16372.0
-      },
-      "opening_range": {
-        "high": 632.61,
-        "low": 625.39,
-        "avg_volume": 27910,
-        "minutes": 15
-      },
-      "metrics": {
-        "body_ratio": 0.571,
-        "upper_wick_ratio": 0.226,
-        "lower_wick_ratio": 0.203,
-        "close_pos": 0.774,
-        "atr14": 1.1952,
-        "range_atr": 1.238,
-        "vol_mult_or": 0.587
+        "body_ratio": 0.617,
+        "upper_wick_ratio": 0.182,
+        "lower_wick_ratio": 0.201,
+        "close_pos": 0.818,
+        "atr14": 2.5314,
+        "range_atr": 2.133,
+        "vol_mult_or": 0.542
       },
       "reasons": [],
       "warnings": [
-        "light volume 0.59x < 1.20x OR avg"
-      ],
-      "symbol": "LMT",
-      "date": "2026-12-30"
-    },
-    {
-      "verdict": "WARN",
-      "bar": {
-        "date": "2026-12-30",
-        "start": "10:05",
-        "close_time": "10:10",
-        "slot": 7,
-        "o": 179.0,
-        "h": 179.55499267578125,
-        "l": 178.60000610351562,
-        "c": 179.52999877929688,
-        "v": 55568.0
-      },
-      "opening_range": {
-        "high": 179.41,
-        "low": 177.16,
-        "avg_volume": 129246,
-        "minutes": 15
-      },
-      "metrics": {
-        "body_ratio": 0.555,
-        "upper_wick_ratio": 0.026,
-        "lower_wick_ratio": 0.419,
-        "close_pos": 0.974,
-        "atr14": 0.7024,
-        "range_atr": 1.36,
-        "vol_mult_or": 0.43
-      },
-      "reasons": [],
-      "warnings": [
-        "light volume 0.43x < 1.20x OR avg"
-      ],
-      "symbol": "SHOP",
-      "date": "2026-12-30"
-    },
-    {
-      "verdict": "WARN",
-      "bar": {
-        "date": "2026-12-30",
-        "start": "09:50",
-        "close_time": "09:55",
-        "slot": 4,
-        "o": 532.4520263671875,
-        "h": 535.8499755859375,
-        "l": 532.4520263671875,
-        "c": 535.4000244140625,
-        "v": 181567.0
-      },
-      "opening_range": {
-        "high": 534.23,
-        "low": 516.09,
-        "avg_volume": 424737,
-        "minutes": 15
-      },
-      "metrics": {
-        "body_ratio": 0.868,
-        "upper_wick_ratio": 0.132,
-        "lower_wick_ratio": 0.0,
-        "close_pos": 0.868,
-        "atr14": 2.6949,
-        "range_atr": 1.261,
-        "vol_mult_or": 0.427
-      },
-      "reasons": [],
-      "warnings": [
-        "light volume 0.43x < 1.20x OR avg"
+        "light volume 0.54x < 1.20x OR avg"
       ],
       "symbol": "PANW",
-      "date": "2026-12-30"
+      "date": "2026-12-31"
     },
     {
       "verdict": "WARN",
       "bar": {
-        "date": "2026-12-30",
+        "date": "2026-12-31",
         "start": "09:45",
         "close_time": "09:50",
         "slot": 3,
-        "o": 606.260009765625,
-        "h": 613.8900146484375,
-        "l": 604.6749877929688,
-        "c": 612.3200073242188,
-        "v": 52013.0
+        "o": 274.32000732421875,
+        "h": 277.1099853515625,
+        "l": 273.57330322265625,
+        "c": 276.4100036621094,
+        "v": 239036.0
       },
       "opening_range": {
-        "high": 609.51,
-        "low": 601.79,
-        "avg_volume": 51425,
+        "high": 275.88,
+        "low": 270.38,
+        "avg_volume": 319183,
         "minutes": 15
       },
       "metrics": {
-        "body_ratio": 0.658,
-        "upper_wick_ratio": 0.17,
-        "lower_wick_ratio": 0.172,
-        "close_pos": 0.83,
-        "atr14": 3.1183,
-        "range_atr": 2.955,
-        "vol_mult_or": 1.011
+        "body_ratio": 0.591,
+        "upper_wick_ratio": 0.198,
+        "lower_wick_ratio": 0.211,
+        "close_pos": 0.802,
+        "atr14": 1.6692,
+        "range_atr": 2.119,
+        "vol_mult_or": 0.749
       },
       "reasons": [],
       "warnings": [
-        "extended range_atr 2.96 > 2.50",
-        "light volume 1.01x < 1.20x OR avg"
+        "light volume 0.75x < 1.20x OR avg"
       ],
-      "symbol": "STX",
-      "date": "2026-12-30"
-    },
-    {
-      "verdict": "WARN",
-      "bar": {
-        "date": "2026-12-30",
-        "start": "10:00",
-        "close_time": "10:05",
-        "slot": 6,
-        "o": 138.07000732421875,
-        "h": 138.38999938964844,
-        "l": 138.00999450683594,
-        "c": 138.38999938964844,
-        "v": 184595.0
-      },
-      "opening_range": {
-        "high": 138.3,
-        "low": 136.22,
-        "avg_volume": 517188,
-        "minutes": 15
-      },
-      "metrics": {
-        "body_ratio": 0.842,
-        "upper_wick_ratio": 0.0,
-        "lower_wick_ratio": 0.158,
-        "close_pos": 1.0,
-        "atr14": 0.4946,
-        "range_atr": 0.768,
-        "vol_mult_or": 0.357
-      },
-      "reasons": [],
-      "warnings": [
-        "light volume 0.36x < 1.20x OR avg"
-      ],
-      "symbol": "CSCO",
-      "date": "2026-12-30"
-    },
-    {
-      "verdict": "WARN",
-      "bar": {
-        "date": "2026-12-30",
-        "start": "09:45",
-        "close_time": "09:50",
-        "slot": 3,
-        "o": 352.260009765625,
-        "h": 355.8999938964844,
-        "l": 350.5400085449219,
-        "c": 355.8999938964844,
-        "v": 48346.0
-      },
-      "opening_range": {
-        "high": 354.9,
-        "low": 348.81,
-        "avg_volume": 81003,
-        "minutes": 15
-      },
-      "metrics": {
-        "body_ratio": 0.679,
-        "upper_wick_ratio": 0.0,
-        "lower_wick_ratio": 0.321,
-        "close_pos": 1.0,
-        "atr14": 1.8572,
-        "range_atr": 2.886,
-        "vol_mult_or": 0.597
-      },
-      "reasons": [],
-      "warnings": [
-        "extended range_atr 2.89 > 2.50",
-        "light volume 0.60x < 1.20x OR avg"
-      ],
-      "symbol": "WDC",
-      "date": "2026-12-30"
-    },
-    {
-      "verdict": "WARN",
-      "bar": {
-        "date": "2026-12-30",
-        "start": "09:45",
-        "close_time": "09:50",
-        "slot": 3,
-        "o": 37.89500045776367,
-        "h": 38.189998626708984,
-        "l": 37.89500045776367,
-        "c": 38.119998931884766,
-        "v": 3336.0
-      },
-      "opening_range": {
-        "high": 37.89,
-        "low": 37.6,
-        "avg_volume": 16563,
-        "minutes": 15
-      },
-      "metrics": {
-        "body_ratio": 0.763,
-        "upper_wick_ratio": 0.237,
-        "lower_wick_ratio": 0.0,
-        "close_pos": 0.763,
-        "atr14": 0.1139,
-        "range_atr": 2.589,
-        "vol_mult_or": 0.201
-      },
-      "reasons": [],
-      "warnings": [
-        "extended range_atr 2.59 > 2.50",
-        "light volume 0.20x < 1.20x OR avg"
-      ],
-      "symbol": "DRS",
-      "date": "2026-12-30"
-    },
-    {
-      "verdict": "WARN",
-      "bar": {
-        "date": "2026-12-30",
-        "start": "09:45",
-        "close_time": "09:50",
-        "slot": 3,
-        "o": 115.94000244140625,
-        "h": 116.8676986694336,
-        "l": 115.88670349121094,
-        "c": 116.80500030517578,
-        "v": 366406.0
-      },
-      "opening_range": {
-        "high": 116.4,
-        "low": 114.93,
-        "avg_volume": 519635,
-        "minutes": 15
-      },
-      "metrics": {
-        "body_ratio": 0.882,
-        "upper_wick_ratio": 0.064,
-        "lower_wick_ratio": 0.054,
-        "close_pos": 0.936,
-        "atr14": 0.4229,
-        "range_atr": 2.32,
-        "vol_mult_or": 0.705
-      },
-      "reasons": [],
-      "warnings": [
-        "light volume 0.71x < 1.20x OR avg"
-      ],
-      "symbol": "ORCL",
-      "date": "2026-12-30"
+      "symbol": "CRWD",
+      "date": "2026-12-31"
     }
   ]
 }
