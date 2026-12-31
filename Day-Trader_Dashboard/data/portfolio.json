@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-31T19:45:11Z",
+  "updated_at": "2026-12-31T20:00:23Z",
   "source": "trading212_live",
   "cash": {
     "free": 12.06,
-    "total": 4233.31,
-    "ppl": -1505.77
+    "total": 4241.58,
+    "ppl": -1497.5
   },
   "holdings": [
     {
@@ -20,40 +20,40 @@
       "t212_ticker": "MU_US_EQ",
       "quantity": 0.13553539,
       "average_price": 1031.02222969,
-      "current_price": 677.38,
-      "ppl": -35.41
+      "current_price": 679.85,
+      "ppl": -35.1
     },
     {
       "symbol": "STX",
       "t212_ticker": "STX_US_EQ",
       "quantity": 0.64513948,
       "average_price": 864.72773299,
-      "current_price": 596.68,
-      "ppl": -119.76
+      "current_price": 598.76,
+      "ppl": -118.55
     },
     {
       "symbol": "WDC",
       "t212_ticker": "WDC_US_EQ",
       "quantity": 1.30274773,
       "average_price": 477.32955942,
-      "current_price": 345.85,
-      "ppl": -112.71
+      "current_price": 346.75,
+      "ppl": -111.67
     },
     {
       "symbol": "SNDK",
       "t212_ticker": "SNDK1_US_EQ",
       "quantity": 2.5565484,
       "average_price": 174.09410281,
-      "current_price": 83.13,
-      "ppl": -185.24
+      "current_price": 83.49,
+      "ppl": -184.41
     },
     {
       "symbol": "QCOM",
       "t212_ticker": "QCOM_US_EQ",
       "quantity": 16.4616361,
       "average_price": 219.34393265,
-      "current_price": 156.57,
-      "ppl": -684.56
+      "current_price": 156.92,
+      "ppl": -679.54
     },
     {
       "symbol": "KXIAY",
@@ -61,15 +61,15 @@
       "quantity": 13.55915826,
       "average_price": 13.26999778,
       "current_price": 5.37,
-      "ppl": -87.91
+      "ppl": -87.92
     },
     {
       "symbol": "KINS",
       "t212_ticker": "KINS_US_EQ",
       "quantity": 1.16114106,
       "average_price": 20.4626301,
-      "current_price": 20.05,
-      "ppl": 1.41
+      "current_price": 20.02,
+      "ppl": 1.37
     },
     {
       "symbol": "HY9H.F",
@@ -96,8 +96,8 @@
       "t212_ticker": "MU_US_EQ",
       "shares": 0.13553539,
       "avg_price": 1031.02222969,
-      "current_price": 677.38,
-      "ppl": -35.41
+      "current_price": 679.85,
+      "ppl": -35.1
     },
     {
       "ticker": "STX",
@@ -105,8 +105,8 @@
       "t212_ticker": "STX_US_EQ",
       "shares": 0.64513948,
       "avg_price": 864.72773299,
-      "current_price": 596.68,
-      "ppl": -119.76
+      "current_price": 598.76,
+      "ppl": -118.55
     },
     {
       "ticker": "WDC",
@@ -114,8 +114,8 @@
       "t212_ticker": "WDC_US_EQ",
       "shares": 1.30274773,
       "avg_price": 477.32955942,
-      "current_price": 345.85,
-      "ppl": -112.71
+      "current_price": 346.75,
+      "ppl": -111.67
     },
     {
       "ticker": "SNDK",
@@ -123,8 +123,8 @@
       "t212_ticker": "SNDK1_US_EQ",
       "shares": 2.5565484,
       "avg_price": 174.09410281,
-      "current_price": 83.13,
-      "ppl": -185.24
+      "current_price": 83.49,
+      "ppl": -184.41
     },
     {
       "ticker": "QCOM",
@@ -132,8 +132,8 @@
       "t212_ticker": "QCOM_US_EQ",
       "shares": 16.4616361,
       "avg_price": 219.34393265,
-      "current_price": 156.57,
-      "ppl": -684.56
+      "current_price": 156.92,
+      "ppl": -679.54
     },
     {
       "ticker": "KXIAY",
@@ -142,7 +142,7 @@
       "shares": 13.55915826,
       "avg_price": 13.26999778,
       "current_price": 5.37,
-      "ppl": -87.91
+      "ppl": -87.92
     },
     {
       "ticker": "KINS",
@@ -150,8 +150,8 @@
       "t212_ticker": "KINS_US_EQ",
       "shares": 1.16114106,
       "avg_price": 20.4626301,
-      "current_price": 20.05,
-      "ppl": 1.41
+      "current_price": 20.02,
+      "ppl": 1.37
     },
     {
       "ticker": "HY9H.F",
