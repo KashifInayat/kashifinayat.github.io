@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-30T23:34:32Z",
+  "updated_at": "2026-12-31T13:51:16Z",
   "broker": "alpaca",
   "paper": true,
   "account": {
@@ -19,7 +19,7 @@
   "positions": [],
   "orders": [],
   "risk_today": {
-    "date": "2026-12-30",
+    "date": "2026-12-31",
     "trades_used": 0,
     "max_trades_per_day": 3,
     "orders_used": 0,
