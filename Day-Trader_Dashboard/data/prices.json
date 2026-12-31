@@ -1,23 +1,37 @@
 {
-  "as_of": "2026-12-31T15:00:22Z",
+  "as_of": "2026-12-31T15:15:35Z",
   "source": "yahoo",
   "note": "Delayed quotes for alerts and sizing checks. Your broker's price is the one that fills. detail.fetched is when each price was read.",
   "prices": {
-    "PANW": 528.477,
-    "CRWD": 276.5
+    "PANW": 524.38,
+    "CRWD": 274.82,
+    "STM": 44.62,
+    "TM": 222.55
   },
   "detail": {
     "PANW": {
       "prev_close": 522.92,
-      "time": "2026-12-31T15:00:22Z",
+      "time": "2026-12-31T15:15:35Z",
       "source": "yahoo",
-      "fetched": "2026-12-31T15:00:22Z"
+      "fetched": "2026-12-31T15:15:35Z"
     },
     "CRWD": {
       "prev_close": 272.1,
-      "time": "2026-12-31T15:00:22Z",
+      "time": "2026-12-31T15:15:35Z",
       "source": "yahoo",
-      "fetched": "2026-12-31T15:00:22Z"
+      "fetched": "2026-12-31T15:15:35Z"
+    },
+    "STM": {
+      "prev_close": 44.28,
+      "time": "2026-12-31T15:15:35Z",
+      "source": "yahoo",
+      "fetched": "2026-12-31T15:15:35Z"
+    },
+    "TM": {
+      "prev_close": 222.43,
+      "time": "2026-12-31T15:15:35Z",
+      "source": "yahoo",
+      "fetched": "2026-12-31T15:15:35Z"
     }
   }
 }

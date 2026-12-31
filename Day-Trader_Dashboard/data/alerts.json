@@ -49,6 +49,56 @@
       "before_close": true,
       "date": "2026-12-31",
       "label": "flat by close (CRWD)"
+    },
+    {
+      "id": "stm-plan-stop",
+      "symbol": "STM",
+      "type": "stop",
+      "price": 44.21,
+      "date": "2026-12-31",
+      "note": "exit plan stop (opening-range midpoint)"
+    },
+    {
+      "id": "stm-plan-target",
+      "symbol": "STM",
+      "type": "target",
+      "price": 45.11,
+      "date": "2026-12-31",
+      "note": "exit plan target (2R (two times the risk))"
+    },
+    {
+      "id": "stm-plan-flat",
+      "symbol": "STM",
+      "type": "time",
+      "at": "15:55",
+      "before_close": true,
+      "date": "2026-12-31",
+      "label": "flat by close (STM)"
+    },
+    {
+      "id": "tm-plan-stop",
+      "symbol": "TM",
+      "type": "stop",
+      "price": 222.37,
+      "date": "2026-12-31",
+      "note": "exit plan stop (opening-range midpoint)"
+    },
+    {
+      "id": "tm-plan-target",
+      "symbol": "TM",
+      "type": "target",
+      "price": 223.54,
+      "date": "2026-12-31",
+      "note": "exit plan target (2R (two times the risk))"
+    },
+    {
+      "id": "tm-plan-flat",
+      "symbol": "TM",
+      "type": "time",
+      "at": "15:55",
+      "before_close": true,
+      "date": "2026-12-31",
+      "label": "flat by close (TM)"
     }
   ]
 }
