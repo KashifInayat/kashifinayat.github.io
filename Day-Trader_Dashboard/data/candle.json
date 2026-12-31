@@ -1,6 +1,6 @@
 {
   "created_by": "trader-candle",
-  "created_at": "2026-12-31T15:15:35Z",
+  "created_at": "2026-12-31T15:30:18Z",
   "results": [
     {
       "verdict": "WARN",
@@ -80,7 +80,7 @@
         "close_time": "10:10",
         "slot": 7,
         "o": 44.369998931884766,
-        "h": 44.540000915527344,
+        "h": 44.54999923706055,
         "l": 44.369998931884766,
         "c": 44.51499938964844,
         "v": 63717.0
@@ -88,16 +88,16 @@
       "opening_range": {
         "high": 44.44,
         "low": 43.99,
-        "avg_volume": 102007,
+        "avg_volume": 102014,
         "minutes": 15
       },
       "metrics": {
-        "body_ratio": 0.853,
-        "upper_wick_ratio": 0.147,
+        "body_ratio": 0.806,
+        "upper_wick_ratio": 0.194,
         "lower_wick_ratio": 0.0,
-        "close_pos": 0.853,
-        "atr14": 0.1936,
-        "range_atr": 0.878,
+        "close_pos": 0.806,
+        "atr14": 0.1943,
+        "range_atr": 0.926,
         "vol_mult_or": 0.625
       },
       "reasons": [],
@@ -108,17 +108,17 @@
       "date": "2026-12-31"
     },
     {
-      "verdict": "FAIL",
+      "verdict": "WARN",
       "bar": {
         "date": "2026-12-31",
         "start": "10:00",
         "close_time": "10:05",
         "slot": 6,
-        "o": 222.57000732421875,
+        "o": 222.0518035888672,
         "h": 222.75999450683594,
         "l": 222.0518035888672,
         "c": 222.75999450683594,
-        "v": 1160.0
+        "v": 1817.0
       },
       "opening_range": {
         "high": 222.57,
@@ -127,17 +127,15 @@
         "minutes": 15
       },
       "metrics": {
-        "body_ratio": 0.268,
+        "body_ratio": 1.0,
         "upper_wick_ratio": 0.0,
-        "lower_wick_ratio": 0.732,
+        "lower_wick_ratio": 0.0,
         "close_pos": 1.0,
         "atr14": 0.2681,
         "range_atr": 2.642,
-        "vol_mult_or": 4.684
+        "vol_mult_or": 7.336
       },
-      "reasons": [
-        "body_ratio 0.27 < 0.50"
-      ],
+      "reasons": [],
       "warnings": [
         "extended range_atr 2.64 > 2.50"
       ],
