@@ -24,7 +24,7 @@
     "saaby-plan-stop": "2026-12-22T18:40:10Z",
     "avgo-plan-flat": "2026-12-28T21:55:32Z",
     "amzn-plan-flat": "2026-12-22T23:33:36Z",
-    "panw-plan-flat": "2026-12-30T21:15:19Z",
+    "panw-plan-flat": "2026-12-31T21:15:16Z",
     "orcl-plan-flat": "2026-12-30T21:15:19Z",
     "arm-plan-flat": "2026-12-23T23:29:05Z",
     "shel-plan-flat": "2026-12-22T23:33:36Z",
@@ -32,7 +32,7 @@
     "noc-plan-flat": "2026-12-22T23:33:36Z",
     "pins-plan-flat": "2026-12-22T23:33:36Z",
     "race-plan-flat": "2026-12-24T18:13:52Z",
-    "tm-plan-flat": "2026-12-22T23:33:36Z",
+    "tm-plan-flat": "2026-12-31T21:15:16Z",
     "saaby-plan-flat": "2026-12-23T23:29:05Z",
     "finmy-plan-flat": "2026-12-24T18:13:52Z",
     "arm-plan-stop": "2026-12-23T18:35:29Z",
@@ -71,7 +71,9 @@
     "drs-plan-flat": "2026-12-30T21:15:19Z",
     "crwd-plan-stop": "2026-12-31T15:30:18Z",
     "tm-plan-stop": "2026-12-31T15:30:18Z",
-    "stm-plan-stop": "2026-12-31T16:30:31Z"
+    "stm-plan-stop": "2026-12-31T16:30:31Z",
+    "crwd-plan-flat": "2026-12-31T21:15:16Z",
+    "stm-plan-flat": "2026-12-31T21:15:16Z"
   },
-  "last_check": "2026-12-31T20:45:36Z"
+  "last_check": "2026-12-31T21:15:16Z"
 }
