@@ -70,7 +70,8 @@
     "csco-plan-stop": "2026-12-30T19:30:23Z",
     "drs-plan-flat": "2026-12-30T21:15:19Z",
     "crwd-plan-stop": "2026-12-31T15:30:18Z",
-    "tm-plan-stop": "2026-12-31T15:30:18Z"
+    "tm-plan-stop": "2026-12-31T15:30:18Z",
+    "stm-plan-stop": "2026-12-31T16:30:31Z"
   },
-  "last_check": "2026-12-31T16:15:13Z"
+  "last_check": "2026-12-31T16:30:31Z"
 }
